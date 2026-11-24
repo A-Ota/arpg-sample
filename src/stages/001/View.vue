@@ -75,10 +75,10 @@ export default Vue.extend({
 
     PIXI.Loader.shared
       .reset()
-      .add('/arpg-sample/images/chara01.json')
+      .add('/arpg-sample/images/witch.json')
       .load(() => {
-        const sheet = PIXI.Loader.shared.resources["/arpg-sample/images/chara01.json"].spritesheet;
-        this.chara = new Character(PIXI.Loader.shared.resources["/arpg-sample/images/chara01.json"].spritesheet!)
+        const sheet = PIXI.Loader.shared.resources["/arpg-sample/images/witch.json"].spritesheet;
+        this.chara = new Character(PIXI.Loader.shared.resources["/arpg-sample/images/witch.json"].spritesheet!)
         this.chara.position.set(160, 120)
         pixiApp.stage.addChild(this.chara)
       })
