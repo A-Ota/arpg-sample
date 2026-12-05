@@ -84,9 +84,17 @@ export default Vue.extend({
       })
 
     // アニメーション開始
-    pixiApp.ticker.add((delta) => {
-      this.updateCharaState()
-      this.chara?.update()
+    // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
+    // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
+    const STEP_MS = 1000 / 60
+    let accumulator = 0
+    pixiApp.ticker.add(() => {
+      accumulator += pixiApp.ticker.elapsedMS
+      while (accumulator >= STEP_MS) {
+        accumulator -= STEP_MS
+        this.updateCharaState()
+        this.chara?.update()
+      }
     })
   },
   methods: {
