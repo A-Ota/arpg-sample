@@ -51,19 +51,35 @@
 
 ### フェーズ 0：基盤
 
-- [ ] `package.json`
+- [x] `package.json`
   - `pixi.js` を `^8`（feature/pixi8 のロックは 8.16.0。`@pixi/tilemap` の要件で 8.5.0 以上）、`@pixi/sound` を `^6`、`pixi-ease` を `^4` に上げる
   - `@pixi/tilemap` `^5` を追加する
   - `@types/pixi.js`、`pixi-layers`、`pixi-fps` を外す
   - `npm install` で `package-lock.json` を更新する
-- [ ] `postinstall`（patch-package）の扱いを決める。pixi-layers のパッチが不要になる
-- [ ] `vue.config.js`：feature/pixi8 と同じく、`.mjs` を `javascript/auto` で読むルールと `transpileDependencies` を追加する。`transpileDependencies` には `pixi.js` に加えて `@pixi/tilemap`、`@pixi/sound`、`pixi-ease` も入れる（webpack 4 は新しい構文を解釈できない可能性があるため）
-- [ ] `src/main.ts`：`import 'pixi-layers'` を削除し、`window.PIXI` への代入を型エラーにならない形にする
-- [ ] TypeScript：現在は 4.1。PixiJS 8 の型定義は TS 5 以上を前提にしている（TS 5 では `@webgpu/types` を自動で取り込む）。以下の順で対処する
+  - 結果：`pixi.js` 8.23.0、`@pixi/sound` 6.0.3、`pixi-ease` 4.0.0、`@pixi/tilemap` 5.0.2 がインストールされた
+- [x] `postinstall`（patch-package）の扱いを決める。pixi-layers のパッチが不要になる
+  - 決定：`postinstall` スクリプトと devDependencies の `patch-package` を外した。パッチは pixi-layers 用の 1 件だけで、pixi-layers を外すと patch-package がパッチの適用に失敗するため。`patches/` の削除はフェーズ 10 のユーザー作業に入れてある
+- [x] `vue.config.js`：feature/pixi8 と同じく、`.mjs` を `javascript/auto` で読むルールと `transpileDependencies` を追加する。`transpileDependencies` には `pixi.js` に加えて `@pixi/tilemap`、`@pixi/sound`、`pixi-ease` も入れる（webpack 4 は新しい構文を解釈できない可能性があるため）
+- [x] `src/main.ts`：`import 'pixi-layers'` を削除し、`window.PIXI` への代入を型エラーにならない形にする
+  - `src/pixi-global.d.ts` で `Window.PIXI` を宣言した（`as any` は lint で警告になるため）
+- [x] TypeScript：現在は 4.1。PixiJS 8 の型定義は TS 5 以上を前提にしている（TS 5 では `@webgpu/types` を自動で取り込む）。以下の順で対処する
   1. TS 4.1 のままビルドが通るか試す（`tsconfig.json` は既に `skipLibCheck: true`。feature/pixi8 も TS 4.1.6 と同じ tsconfig のままだった）。ただし、利用側のコードが参照する pixi の型を TS 4.1 が解釈できないとエラーになる
+     - 結果：通らない。`node_modules/pixi.js/lib/**/*.d.ts` で 205 件の構文エラー（`import { type X }` は TS 4.5、インターフェース内の get/set アクセサは TS 4.3 以降が必要）。`skipLibCheck` では構文エラーを回避できない
   2. 通らなければ TS 5 への更新を検討する。`@vue/cli-plugin-typescript` 4.2 と、その下の ts-loader / fork-ts-checker との互換性も確認する
+     - 結果：`typescript` を `~5.9.3` に上げた。TS 7 は Go 実装なので ts-loader から使えない。TS 6 は pixi.js の `typesVersions`（`<6.0` で `index.legacy.d.ts` を使う）の境界をまたぐため見送った。TS 5.9 の動作要件は Node.js 14.17 以上で、既存環境の 14.21.3 で動く
+     - ts-loader 6.2.2、fork-ts-checker-webpack-plugin 1.6.0、@typescript-eslint 2.34 は TS 5.9 で動いた（ビルドと `vue-cli-service lint` を実行して確認）
   - `moduleResolution: "node"` では `exports` のサブパスを解決できない。ただし今回はサブパスを import しないので影響はない見込み
 - 確認：`npm run build` の出力に、`node_modules/pixi.js` などライブラリ由来のエラーがないこと
+  - 結果：ライブラリ由来のエラーはない。`npx tsc --noEmit -p .` の出力に `node_modules` のエラーはなく、エラーはすべて src 側の v5 API の使用箇所（約 50 ファイル、後続フェーズで対応する）
+  - `npm run build` は、`src/pixi-tilemap/` が import する `@pixi/core` などと `pixi-fps` が見つからないモジュール未解決エラーで止まる（フェーズ 1、4、7、8 で解消する）。vue-cli は構文エラーをモジュール未解決より優先して表示するので、ライブラリの Babel 変換で構文エラーが出ていないことはこの出力から判断できる
+
+**フェーズ 0 で分かった注意点**
+
+- **tsconfig の変更**：TS 5 に合わせて次の 2 点を変えた
+  - `target` を `esnext` から `es2020` にした。TS 5 は target が ES2022 以上だと static フィールドを `static { }` ブロックで出力し、Babel 7.12（`@vue/cli-plugin-babel` 4.2）がこの構文を解釈できないため（`src/mikan/filter/OutlineFilter.ts`、`src/stages/015/Character.ts` で失敗した）
+  - `useDefineForClassFields: false` を明示した。TS 4.1 と同じクラスフィールドの出力（コンストラクタ内での代入）を保つため
+- **npm のキャッシュ**：サンドボックス内では `~/.npm` に書き込めないため、`npm install --cache <scratchpad>/npm-cache` で実行した
+- **`.vue` の型チェック**：`npx tsc --noEmit -p .` は `.vue` ファイル内のスクリプトを検査しない。`.vue` の型エラーは、モジュール未解決エラーが解消して `npm run build` の型チェック結果が表示されるようになってから確認する
 
 ### フェーズ 1：共通部品
 

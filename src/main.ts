@@ -10,7 +10,6 @@ Vue.use(VueCompositionAPI)
 
 import * as PIXI from 'pixi.js'
 window.PIXI = PIXI
-import 'pixi-layers'
 
 console.log('main.ts')
 

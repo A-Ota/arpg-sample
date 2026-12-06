@@ -2,7 +2,8 @@
   "compilerOptions": {
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "target": "esnext",
+    "useDefineForClassFields": false,
+    "target": "es2020",
     "module": "esnext",
     "strict": true,
     "jsx": "preserve",
