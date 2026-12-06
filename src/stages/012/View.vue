@@ -21,6 +21,7 @@
 // 高速歩きで壁にぶつかった場合、移動しないのではなくx, yについて移動できるところまで戻してあげる。
 import Vue from "vue"
 import * as PIXI from "pixi.js"
+import { createPixiApp } from "@/common/createPixiApp"
 import { Character, PlayerRoutine, UroUroRoutine } from '@/stages/012/Character'
 import { Field } from '@/stages/012/Field'
 
@@ -44,7 +45,6 @@ class FpsCounter {
 
 export default Vue.extend({
   data(): {
-    pixiApp: PIXI.Application | null;
     field: Field | null;
     pressedKeyCodeSet: Set<number>;
     fpsCounter: FpsCounter;
@@ -52,7 +52,6 @@ export default Vue.extend({
     isDebugMode: boolean;
     } {
     return {
-      pixiApp: null,
       field: null,
       pressedKeyCodeSet: new Set(),
       fpsCounter: new FpsCounter(),
@@ -60,94 +59,109 @@ export default Vue.extend({
       isDebugMode: false
     }
   },
-  mounted() {
-    PIXI.settings.RESOLUTION = window.devicePixelRatio
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
-    // PIXI.settings.TARGET_FPMS = 1
+  async mounted() {
+    // ルートを離れたら Pixi アプリとキー入力を片付ける。
+    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    this.$once("hook:beforeDestroy", () => {
+      destroyed = true
+      window.onkeydown = null
+      window.onkeyup = null
+      this.field = null
+      this.npc = null
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
+    })
 
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const opt = { 
-      width: 640,
-      height: 480,
-      autoDensity: true
+    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 640, height: 480 })
+    if (destroyed) {
+      app.destroy(true, { children: true })
+      return
     }
-    this.pixiApp = new PIXI.Application(opt)
-    this.pixiApp.ticker.maxFPS = 60
-    this.pixiApp.ticker.minFPS = 60
-
-    const container = this.$refs["pixi_area"] as any
-    container.appendChild(this.pixiApp.view)
+    pixiApp = app
+    app.ticker.maxFPS = 60
+    app.ticker.minFPS = 60
 
     // 背景色
     const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
     bg.width = 320
     bg.height = 240
     bg.tint = 0xcccccc
-    this.pixiApp.stage.addChild(bg)
+    app.stage.addChild(bg)
 
-    PIXI.utils.clearTextureCache()
-    PIXI.Loader.shared
-      .reset()
-      .add("/arpg-sample/images/stages/009/chara01.png")
-      .add("/arpg-sample/images/stages/009/chara02.png")
-      .add("/arpg-sample/images/stages/012/mapchip.png")
-      .add("/arpg-sample/images/stages/012/mapchip.json")
-      .add("/arpg-sample/images/stages/012/map01.json")
-      .load(() => {
+    // 画像は Texture、Tiled の JSON（マップチップ定義とマップ）はオブジェクトとして読み込まれる
+    const [textures, json] = await Promise.all([
+      PIXI.Assets.load<PIXI.Texture>([
+        "/arpg-sample/images/stages/009/chara01.png",
+        "/arpg-sample/images/stages/009/chara02.png",
+        "/arpg-sample/images/stages/012/mapchip.png"
+      ]),
+      PIXI.Assets.load([
+        "/arpg-sample/images/stages/012/mapchip.json",
+        "/arpg-sample/images/stages/012/map01.json"
+      ])
+    ])
+    if (destroyed) {
+      return
+    }
 
-        // RenderTextureに必要な画像すべてを描き込む
-        const renderTexture = PIXI.RenderTexture.create({ width: 1024, height: 1024 })
-        const renderSprite = PIXI.Sprite.from(renderTexture)
+    // RenderTextureに必要な画像すべてを描き込む
+    const renderTexture = PIXI.RenderTexture.create({ width: 1024, height: 1024 })
 
-        // mapchipを描き込む
-        const spriteMapChip = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/012/mapchip.png"].texture)
-        this.pixiApp!.renderer.render(spriteMapChip, renderTexture, false)
-        // chara01を書き込む
-        const sprite01 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/009/chara01.png"].texture)
-        sprite01.position.set(256, 0)
-        this.pixiApp!.renderer.render(sprite01, renderTexture, false)
-        // chara02を書き込む
-        const sprite02 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/009/chara02.png"].texture)
-        sprite02.position.set(256 + 192, 0)
-        this.pixiApp!.renderer.render(sprite02, renderTexture, false)
+    // mapchipを描き込む
+    const spriteMapChip = new PIXI.Sprite(textures["/arpg-sample/images/stages/012/mapchip.png"])
+    app.renderer.render({ container: spriteMapChip, target: renderTexture, clear: false })
+    // chara01を書き込む
+    const sprite01 = new PIXI.Sprite(textures["/arpg-sample/images/stages/009/chara01.png"])
+    sprite01.position.set(256, 0)
+    app.renderer.render({ container: sprite01, target: renderTexture, clear: false })
+    // chara02を書き込む
+    const sprite02 = new PIXI.Sprite(textures["/arpg-sample/images/stages/009/chara02.png"])
+    sprite02.position.set(256 + 192, 0)
+    app.renderer.render({ container: sprite02, target: renderTexture, clear: false })
+    // 描き込み用のスプライトは不要になるので破棄する（元のテクスチャは Assets のキャッシュに残す）
+    spriteMapChip.destroy()
+    sprite01.destroy()
+    sprite02.destroy()
 
 
-        // フィールド
-        this.field = new Field(
-          renderTexture,
-          PIXI.Loader.shared.resources["/arpg-sample/images/stages/012/mapchip.json"].data,
-          PIXI.Loader.shared.resources["/arpg-sample/images/stages/012/map01.json"].data)
-        this.pixiApp!.stage.addChild(this.field)
+    // フィールド
+    this.field = new Field(
+      renderTexture,
+      json["/arpg-sample/images/stages/012/mapchip.json"],
+      json["/arpg-sample/images/stages/012/map01.json"])
+    app.stage.addChild(this.field)
 
-        // プレイヤー
-        const chara1 = new Character(renderTexture, new PIXI.Point(256, 0), new PlayerRoutine(this.pressedKeyCodeSet))
-        chara1.x = 200
-        chara1.y = 120
-        this.field.addCharacter(chara1, true)
+    // プレイヤー
+    const chara1 = new Character(renderTexture, new PIXI.Point(256, 0), new PlayerRoutine(this.pressedKeyCodeSet))
+    chara1.x = 200
+    chara1.y = 120
+    this.field.addCharacter(chara1, true)
 
-        // NPC
-        for (let i = 0; i < 1000; ++i) {
-          const npc = new Character(renderTexture, new PIXI.Point(256 + 192, 0), new UroUroRoutine())
-          npc.currentDirection = 4
-          this.field.addCharacter(npc)
-          for(;;) {
-            npc.x = 32 + 16 * Math.floor(Math.random() * (this.field!.horizontalGridNum - 4))
-            npc.y = 32 + 16 * Math.floor(Math.random() * (this.field!.verticalGridNum - 4))
-            npc.update()
-            const [hit, x, y] = this.field.hitWall(npc, 0, 0)
-            if (!hit) {
-              break;
-            } else {
-              console.log(hit)
-            }
-          }
+    // NPC
+    for (let i = 0; i < 1000; ++i) {
+      const npc = new Character(renderTexture, new PIXI.Point(256 + 192, 0), new UroUroRoutine())
+      npc.currentDirection = 4
+      this.field.addCharacter(npc)
+      for(;;) {
+        npc.x = 32 + 16 * Math.floor(Math.random() * (this.field!.horizontalGridNum - 4))
+        npc.y = 32 + 16 * Math.floor(Math.random() * (this.field!.verticalGridNum - 4))
+        npc.update()
+        const [hit, x, y] = this.field.hitWall(npc, 0, 0)
+        if (!hit) {
+          break;
+        } else {
+          console.log(hit)
         }
-      })
+      }
+    }
 
     // メインループ
-    this.pixiApp.ticker.add(this.update)
+    app.ticker.add(this.update)
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
@@ -156,7 +170,7 @@ export default Vue.extend({
     onKeyUp(event: any) {
       this.pressedKeyCodeSet.delete(event.keyCode)
     },
-    update(delta: number) {
+    update() {
       this.fpsCounter.checkPoint()
       if (this.field != null) {
         this.field.update()
@@ -166,10 +180,6 @@ export default Vue.extend({
       this.isDebugMode = !this.isDebugMode
       this.field!.setDebugMode(this.isDebugMode)
     }
-  },
-  beforeDestroy() {
-    // this.pixiApp!.ticker.remove(this.update)
-    this.pixiApp!.destroy(true)
   },
   components: {},
   computed: {},

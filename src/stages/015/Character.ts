@@ -1,6 +1,5 @@
 import * as PIXI from "pixi.js"
 
-import { SortableSprite } from '@/stages/005/SortableSprite'
 import InputManager from '@/stages/014/InputManager'
 import { Field } from '@/stages/015/Field'
 
@@ -54,7 +53,7 @@ const DIRECTION_OFFSET_MAP = new Map(
 export class Weapon {
   public character!: Character
   public field!: Field
-  private sprite!: SortableSprite
+  private sprite!: PIXI.Sprite
   private frameCount = -1
   public isAttacking = false
   public attackCircles: Array<PIXI.Circle> = []
@@ -62,19 +61,28 @@ export class Weapon {
   static HIT_OFFSET_Y = 10
   static DISTANCE = 26
   constructor(private textureInfo: TextureInfo) {
-    this.sprite = new SortableSprite()
-    this.sprite.texture = new PIXI.Texture(textureInfo.texture.baseTexture, new PIXI.Rectangle(textureInfo.offset.x, textureInfo.offset.y, textureInfo.width, textureInfo.height))
+    // フレームを書き換えてアニメーションするので dynamic にする（v8 では Texture.frame に代入できない）
+    this.sprite = new PIXI.Sprite(new PIXI.Texture({
+      source: textureInfo.texture.source,
+      frame: new PIXI.Rectangle(textureInfo.offset.x, textureInfo.offset.y, textureInfo.width, textureInfo.height),
+      dynamic: true
+    }))
     this.sprite.anchor.set(0.5, 0.5)
+  }
+  // 武器のフレームを切り替える（v8 では Texture.frame に代入できないので中身を書き換える）
+  private setFrame(frame: PIXI.Rectangle) {
+    this.sprite.texture.frame.copyFrom(frame)
+    this.sprite.texture.update()
   }
   public onAddToField() {
     this.isAttacking = true
     this.frameCount = 0
     const offset = DIRECTION_OFFSET_MAP.get(this.character.currentDirection)!
     ;[this.sprite.position.x, this.sprite.position.y] = [this.character.x + offset.x * Weapon.DISTANCE, this.character.y + offset.y * Weapon.DISTANCE - Weapon.HIT_OFFSET_Y]
-    this.sprite.texture.frame = new PIXI.Rectangle(this.textureInfo.offset.x, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height)
+    this.setFrame(new PIXI.Rectangle(this.textureInfo.offset.x, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height))
     this.sprite.rotation = DIRECTION_RADIAN_MAP.get(this.character.currentDirection)!
     this.field.layerContainer.addChildZ(this.sprite, 0)
-    this.sprite.zOrder = this.sprite.y
+    this.sprite.zIndex = this.sprite.y
   }
   public onRemoveFromField() {
     this.isAttacking = false
@@ -86,26 +94,25 @@ export class Weapon {
       return
     }
     if (this.frameCount === 5) {
-      this.sprite.texture.frame = new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height)
+      this.setFrame(new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height))
     }
     else if (this.frameCount === 10) {
       // 攻撃判定出現
       this.attackCircles.push(new PIXI.Circle(0, 0, 5))
       const attackCircleGraphic = new PIXI.Graphics()
-      attackCircleGraphic.lineStyle(2, 0x55FF55, 1)
       attackCircleGraphic.alpha = 0.7
-      attackCircleGraphic.drawCircle(0, 0, 5)
+      attackCircleGraphic.circle(0, 0, 5).stroke({ width: 2, color: 0x55FF55, alpha: 1 })
       attackCircleGraphic.position.set(this.sprite.x, this.sprite.y + Weapon.HIT_OFFSET_Y)
       this.attackCircleGraphics.push(attackCircleGraphic)
       this.field.debugLayerContainer.addChild(attackCircleGraphic)
-      this.sprite.texture.frame = new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width * 2, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height)
+      this.setFrame(new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width * 2, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height))
     }
     else if (this.frameCount === 15) {
-      this.sprite.texture.frame = new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width * 3, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height)
+      this.setFrame(new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width * 3, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height))
       this.attackCircleGraphics.forEach(attackCircleGraphic => this.field.debugLayerContainer.removeChild(attackCircleGraphic))
     }
     else if (this.frameCount === 20) {
-      this.sprite.texture.frame = new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width * 4, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height)
+      this.setFrame(new PIXI.Rectangle(this.textureInfo.offset.x + this.textureInfo.width * 4, this.textureInfo.offset.y, this.textureInfo.width, this.textureInfo.height))
     }
     else if (this.frameCount === 25) {
       this.field.layerContainer.removeChild(this.sprite)
@@ -126,8 +133,8 @@ export class Character {
   private animationFrame = 0
   private _currentDirection = 2
   public preUpdateInfo: PreUpdateInfo | null = null
-  public bodySprite!: SortableSprite
-  public shadowSprite!: SortableSprite
+  public bodySprite!: PIXI.Sprite
+  public shadowSprite!: PIXI.Sprite
   public debugCircle!: PIXI.Graphics
   public debugRect!: PIXI.Graphics
   private _routine!: BaseRoutine
@@ -151,26 +158,27 @@ export class Character {
   private animationStep = 0
   constructor(private textureInfo: TextureInfo, private field: Field) {
     // 体
-    this.bodySprite = new SortableSprite()
-    this.bodySprite.texture = new PIXI.Texture(textureInfo.texture.baseTexture, new PIXI.Rectangle(textureInfo.offset.x, textureInfo.offset.y, textureInfo.width, textureInfo.height))
+    // フレームを書き換えてアニメーションするので dynamic にする（v8 では Texture.frame に代入できない）
+    this.bodySprite = new PIXI.Sprite(new PIXI.Texture({
+      source: textureInfo.texture.source,
+      frame: new PIXI.Rectangle(textureInfo.offset.x, textureInfo.offset.y, textureInfo.width, textureInfo.height),
+      dynamic: true
+    }))
     this.bodySprite.anchor.set(0.5, 1)
 
     // 影
-    const shadowTexture = new PIXI.Texture(textureInfo.texture.baseTexture, new PIXI.Rectangle(224, 0, 32, 32))
-    this.shadowSprite = new SortableSprite()
-    this.shadowSprite.texture = shadowTexture
+    const shadowTexture = new PIXI.Texture({ source: textureInfo.texture.source, frame: new PIXI.Rectangle(224, 0, 32, 32) })
+    this.shadowSprite = PIXI.Sprite.from(shadowTexture)
     this.shadowSprite.alpha = 0.5
     this.shadowSprite.anchor.set(0.5, 0.5)
 
     // 当たり判定
     this.debugCircle = new PIXI.Graphics()
-    this.debugCircle.lineStyle(2, 0xFF5555, 1)
     this.debugCircle.alpha = 0.7
-    this.debugCircle.drawCircle(0, 0, 11)
+    this.debugCircle.circle(0, 0, 11).stroke({ width: 2, color: 0xFF5555, alpha: 1 })
     this.debugRect = new PIXI.Graphics()
-    this.debugRect.lineStyle(2, 0x5555FF, 1)
     this.debugRect.alpha = 0.7
-    this.debugRect.drawRect(this.hitRect.x, this.hitRect.y, this.hitRect.width, this.hitRect.height)
+    this.debugRect.rect(this.hitRect.x, this.hitRect.y, this.hitRect.width, this.hitRect.height).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
   }
   public onAddToField() {
     this.field.debugLayerContainer.addChild(this.debugCircle)
@@ -224,7 +232,8 @@ export class Character {
       this.textureInfo.width,
       this.textureInfo.height
     )
-    this.bodySprite.texture.frame = frame
+    this.bodySprite.texture.frame.copyFrom(frame)
+    this.bodySprite.texture.update()
   }
   public preUpdate() {
     if (this._weapon == null || !this._weapon.isAttacking) {
@@ -241,7 +250,7 @@ export class Character {
     ;[this.debugCircle.x, this.debugCircle.y] = [this.x, this.y]
     ;[this.hitRect.x, this.hitRect.y] = [this.x - 12, this.y - 12]
     ;[this.debugRect.x, this.debugRect.y] = [this.x, this.y]
-    this.bodySprite.zOrder = this.shadowSprite.zOrder = this.bodySprite.position.y
+    this.bodySprite.zIndex = this.shadowSprite.zIndex = this.bodySprite.position.y
     ++this.animationFrame
     if (this.animationFrame > 30) {
       this.animationFrame = 0

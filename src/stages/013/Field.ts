@@ -1,7 +1,7 @@
 import { Character } from '@/stages/013/Character'
-import { SortableParticleContainer } from '@/stages/005/SortableParticleContainer'
+import { SortableContainer } from '@/common/SortableContainer'
 import * as PIXI from "pixi.js"
-import * as PIXITilemap from '@/pixi-tilemap/index'
+import { CompositeTilemap, settings as tilemapSettings } from '@pixi/tilemap'
 
 const AREA_DIVIDE_GRID_NUM = 3
 const GAME_AREA_WIDTH = 640
@@ -29,9 +29,9 @@ class FieldCharacter {
 }
 
 export class Field extends PIXI.Container {
-  private bgLayerContainer!: PIXITilemap.CompositeRectTileLayer
-  private airLayerContainer!: PIXITilemap.CompositeRectTileLayer
-  private layerContainer!: SortableParticleContainer
+  private bgLayerContainer!: CompositeTilemap
+  private airLayerContainer!: CompositeTilemap
+  private layerContainer!: SortableContainer
   private debugLayerContainer!: PIXI.Container
   public horizontalGridNum = 200
   public verticalGridNum = 200
@@ -50,12 +50,12 @@ export class Field extends PIXI.Container {
     super()
 
     // 150,000チップ以上使えるようにする
-    PIXITilemap.Constant.use32bitIndex = true;
+    tilemapSettings.use32bitIndex = true
 
     this.sortableChildren = true
-    this.bgLayerContainer = new PIXITilemap.CompositeRectTileLayer(0, [texture])
-    this.layerContainer = new SortableParticleContainer(20000, { uvs: true, vertices: true, tint: true })
-    this.airLayerContainer = new PIXITilemap.CompositeRectTileLayer(0, [texture])
+    this.bgLayerContainer = new CompositeTilemap([texture.source])
+    this.layerContainer = new SortableContainer()
+    this.airLayerContainer = new CompositeTilemap([texture.source])
     this.debugLayerContainer = new PIXI.Container()
     this.debugLayerContainer.visible = false
     this.addChild(this.bgLayerContainer)
@@ -65,8 +65,7 @@ export class Field extends PIXI.Container {
 
     // 矢印
     {
-      const arrowTexture = this.texture.clone()
-      arrowTexture.frame = new PIXI.Rectangle(224, 32, 16, 16)
+      const arrowTexture = this.cutTexture(224, 32, 16, 16)
       this.targetArrow = new PIXI.Sprite(arrowTexture)
       this.targetArrow.anchor.set(0.5, 0.5)
       this.targetArrow.alpha = 0
@@ -100,8 +99,7 @@ export class Field extends PIXI.Container {
 
     for (let gridY = 0, gridYCount = Math.floor(this.mapChipData.imageheight / this.mapChipData.tileheight); gridY < gridYCount; ++gridY) {
       for (let gridX = 0, gridXCount = Math.floor(this.mapChipData.imagewidth / this.mapChipData.tilewidth); gridX < gridXCount; ++gridX) {
-        const texture = this.texture.clone()
-        texture.frame = new PIXI.Rectangle(
+        const texture = this.cutTexture(
           this.mapChipData.tilewidth * gridX,
           this.mapChipData.tileheight * gridY,
           this.mapChipData.tilewidth,
@@ -120,14 +118,14 @@ export class Field extends PIXI.Container {
           for (let layerIndex = 0; layerIndex < 3; ++layerIndex) {
             const textureIndex = this.mapData.layers[layerIndex].data[mapChipIndex]
             if (textureIndex > 0) {
-              this.bgLayerContainer.addFrame(this.textureList[textureIndex - 1], gridX * this.mapChipData.tilewidth, gridY * this.mapChipData.tileheight)
+              this.bgLayerContainer.tile(this.textureList[textureIndex - 1], gridX * this.mapChipData.tilewidth, gridY * this.mapChipData.tileheight)
             }
           }
           // 上空
           {
             const textureIndex = this.mapData.layers[3].data[mapChipIndex]
             if (textureIndex > 0) {
-              this.airLayerContainer.addFrame(this.textureList[textureIndex - 1], gridX * this.mapChipData.tilewidth, gridY * this.mapChipData.tileheight)
+              this.airLayerContainer.tile(this.textureList[textureIndex - 1], gridX * this.mapChipData.tilewidth, gridY * this.mapChipData.tileheight)
             }
           }
           // 衝突判定
@@ -167,6 +165,10 @@ export class Field extends PIXI.Container {
   public setTargetCharacter(character: Character) {
     this.targetCharacter = character
     this.targetArrow!.alpha = 1
+  }
+  // 画像から指定範囲を切り出す（v8 では Texture.frame が読み取り専用）
+  private cutTexture(x: number, y: number, width: number, height: number) {
+    return new PIXI.Texture({ source: this.texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
   }
   public addCharacter(character: Character, isTarget = false) {
     const [areaGridX, areaGridY] = this.positionToAreaGrid(character.x, character.y)

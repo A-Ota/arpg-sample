@@ -168,10 +168,27 @@
 
 ### フェーズ 5：stage 012〜015
 
-- [ ] 012、013（タイルマップ、SortableParticleContainer）
-- [ ] 014（InputManager あり）
-- [ ] 015（`rotation` 付きの ParticleContainer、武器画像）
-- 確認：各ルートで表示、移動、攻撃などの操作、再訪
+- [x] 012、013（タイルマップ、SortableParticleContainer）
+  - View は 009〜011 と同じ形にした（`createPixiApp`、`$once('hook:beforeDestroy')` で片付け、`destroyed` フラグ、`pixiApp` を `data` から外す、ticker の登録は読み込み後、RenderTexture への描き込みは `app.renderer.render({ container, target, clear: false })` で、描き込み用のスプライトは描画後に破棄）
+  - Loader で読み込んでいた Tiled の JSON（`mapchip.json` / `map01.json`）は、画像とは別の `PIXI.Assets.load([...])` で読み込み、戻り値のオブジェクトを `Field` に渡す（v5 の `resources[url].data` に当たる）。どちらの JSON も `frames` を持たないので、Spritesheet としては解釈されない
+  - `Field`：`CompositeRectTileLayer(0, [texture])` → `new CompositeTilemap([texture.source])`、`addFrame` → `tile`、`Constant.use32bitIndex` → `settings.use32bitIndex`、`SortableParticleContainer` → `SortableContainer`、`texture.clone()` ＋ `frame` 代入 → `cutTexture()`（013 の対象キャラの矢印も同じ）
+  - `Character`：005〜011 と同じ置き換え。影も体と同じ値の `zIndex` にする（移行前と同じく、同じ値なら先に追加した影が下になる）
+  - 013 の `components/CharacterCell.vue` は `bodySprite.alpha` しか使っておらず、変更不要
+- [x] 014（InputManager あり）
+  - `InputManager.ts` は Pixi を使っておらず、変更不要。入力の順序（`update()` の最後で `inputManager.endTurn()`）は変えていない
+  - `Character` は `TextureInfo` 経由でテクスチャを受け取るので、`textureInfo.texture.source` から切り出す
+- [x] 015（`rotation` 付きの ParticleContainer、武器画像）
+  - `rotation: true` の `SortableParticleContainer` は `SortableContainer` にした（通常の `Container` なので回転はそのまま効く）
+  - `Weapon` は攻撃中に 5 回フレームを切り替えるので、テクスチャを `dynamic: true` で作り、`setFrame(rect)`（`frame.copyFrom` → `texture.update()`）で切り替える。攻撃判定のデバッグ表示の Graphics は `circle().stroke()` にした
+- [ ] 確認：各ルートで表示、移動、攻撃などの操作、再訪
+  - スクリプト部分を `./tmp` に取り出し、`src/stages/012〜015/*.ts` とあわせて `npx tsc --noEmit -p tmp/tsconfig.phase5.json` で型チェックし、エラーなし
+  - `vue-cli-service lint --no-fix src/stages/012 src/stages/013 src/stages/014 src/stages/015`：エラー 8 件はすべて HEAD 版でも出る（`Character.ts` / `Field.ts` のタプル型の Parsing error）。警告は 109 件から 70 件に減った
+  - 画面での確認は未実施。012 は NPC が 1000 体いるので、v8 の `sortableChildren` による並べ替えで FPS が落ちないかも見る
+
+**フェーズ 5 で分かった注意点**
+
+- **Vue の `data` に Pixi オブジェクトが残っている**：013〜015 は `renderTexture` と `characters`（Sprite を持つ Character の配列）、012〜015 は `field` を `data` に置いたままにしている。013 のキャラクター一覧が `character.x` / `y` を表示するのに `characters` のリアクティブ化が必要なため、今回は構造を変えていない。画面確認で、Vue のリアクティブ化による例外や重さがないかを見る
+- **`SortableParticleContainer.ts` / `SortableSprite.ts` の残りの参照**：017、999（`Character.ts` / `Field.ts`）。`src/pixi-tilemap/` は 017、999 の `Field.ts` と 997、998 の `View.vue` から参照されている
 
 ### フェーズ 6：stage 016、017
 
