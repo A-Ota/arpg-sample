@@ -1,41 +1,37 @@
 import { Character } from '@/stages/008/Character'
-import { SortableParticleContainer } from '@/stages/005/SortableParticleContainer'
+import { SortableContainer } from '@/common/SortableContainer'
 import * as PIXI from "pixi.js"
-import PixiFps from "pixi-fps";
+import { FpsText } from '@/common/FpsText'
 
 export class Field extends PIXI.Container {
-  private bgLayerContainer!: PIXI.ParticleContainer
-  private layerContainer!: SortableParticleContainer
+  private bgLayerContainer!: PIXI.Container
+  private layerContainer!: SortableContainer
   private debugLayerContainer!: PIXI.Container
-  private fpsCounter!: PixiFps 
+  private fpsCounter!: FpsText
   private horizontalGridNum = 26
   private verticalGridNum = 22
   private targetCharacter: Character | null = null
   private characters: Array<Character> = []
   private walls: Array<PIXI.Rectangle> = []
-  constructor(private texture: PIXI.Texture) {
+  // ticker は FPS 表示の計測対象（View から app.ticker を渡す）
+  constructor(private texture: PIXI.Texture, ticker?: PIXI.Ticker) {
     super()
     this.sortableChildren = true
 
-    // XXX:uvsをtrueにするとtextureのframeの変更が即時反映される
-    this.bgLayerContainer = new PIXI.ParticleContainer(20000, { uvs: false })
-    this.layerContainer = new SortableParticleContainer(20000, { uvs: true, vertices: true, tint: true })
+    // v8 の ParticleContainer は Sprite を保持できないため、通常の Container にする
+    this.bgLayerContainer = new PIXI.Container()
+    this.layerContainer = new SortableContainer()
     this.debugLayerContainer = new PIXI.Container()
     this.debugLayerContainer.visible = false
     this.addChild(this.bgLayerContainer)
     this.addChild(this.layerContainer)
     this.addChild(this.debugLayerContainer)
     // FPSカウンタ
-    this.fpsCounter = new PixiFps()
+    this.fpsCounter = new FpsText(ticker)
     this.fpsCounter.position.set(4, 220)
-    this.fpsCounter.style = {
-      fontSize: 16,
-      fill: '#FFF'
-    } as PIXI.TextStyle
     this.fpsCounter.visible = false
 
-    const fieldTexture = texture.clone()
-    fieldTexture.frame = new PIXI.Rectangle(176, 0, 16, 16)
+    const fieldTexture = this.cutTexture(176, 0, 16, 16)
     // 地面
     for (let y = 0; y < this.verticalGridNum; ++y) {
       for (let x = 0; x < this.horizontalGridNum; ++x) {
@@ -46,10 +42,8 @@ export class Field extends PIXI.Container {
     }
     // 壁
     {
-      const upperWallTexture = texture.clone()
-      upperWallTexture.frame = new PIXI.Rectangle(176, 48, 16, 48)
-      const bottomWallTexture = texture.clone()
-      bottomWallTexture.frame = new PIXI.Rectangle(176, 16, 16, 32)
+      const upperWallTexture = this.cutTexture(176, 48, 16, 48)
+      const bottomWallTexture = this.cutTexture(176, 16, 16, 32)
       // 上下
       for (let x = 1; x < this.horizontalGridNum - 1; ++x) {
         const upperWallSprite = PIXI.Sprite.from(upperWallTexture)
@@ -59,10 +53,8 @@ export class Field extends PIXI.Container {
         bottomWallSprite.position.set(x * 16, this.verticalGridNum * 16 - 32)
         this.layerContainer.addChildZ(bottomWallSprite, Number.MAX_VALUE)
       }
-      const leftWallTexture = texture.clone()
-      leftWallTexture.frame = new PIXI.Rectangle(192, 32, 16, 16)
-      const rightWallTexture = texture.clone()
-      rightWallTexture.frame = new PIXI.Rectangle(160, 32, 16, 32)
+      const leftWallTexture = this.cutTexture(192, 32, 16, 16)
+      const rightWallTexture = this.cutTexture(160, 32, 16, 32)
       // 左右
       for (let y = 1; y < this.verticalGridNum - 2; ++y) {
         const leftWallSprite = PIXI.Sprite.from(leftWallTexture)
@@ -72,22 +64,18 @@ export class Field extends PIXI.Container {
         rightWallSprite.position.set(this.horizontalGridNum * 16 - 16, y * 16)
         this.layerContainer.addChildZ(rightWallSprite, Number.MAX_VALUE)
       }
-      const blackTexture = texture.clone()
-      blackTexture.frame = new PIXI.Rectangle(176, 32, 16, 16)
+      const blackTexture = this.cutTexture(176, 32, 16, 16)
       // 左上
-      const leftTopWallTexture = texture.clone()
-      leftTopWallTexture.frame = new PIXI.Rectangle(192, 64, 16, 16)
+      const leftTopWallTexture = this.cutTexture(192, 64, 16, 16)
       const leftTopWallSprite = PIXI.Sprite.from(leftTopWallTexture)
       this.layerContainer.addChildZ(leftTopWallSprite, Number.MAX_VALUE)
       // 右上
-      const rightTopWallTexture = texture.clone()
-      rightTopWallTexture.frame = new PIXI.Rectangle(208, 64, 16, 16)
+      const rightTopWallTexture = this.cutTexture(208, 64, 16, 16)
       const rightTopWallSprite = PIXI.Sprite.from(rightTopWallTexture)
       rightTopWallSprite.position.set(this.horizontalGridNum * 16 - 16, 0)
       this.layerContainer.addChildZ(rightTopWallSprite, Number.MAX_VALUE)
       // 左下
-      const leftBottomWallTexture = texture.clone()
-      leftBottomWallTexture.frame = new PIXI.Rectangle(192, 80, 16, 16)
+      const leftBottomWallTexture = this.cutTexture(192, 80, 16, 16)
       const leftBottomWallSprite = PIXI.Sprite.from(leftBottomWallTexture)
       leftBottomWallSprite.position.set(0, this.verticalGridNum * 16 - 32)
       this.layerContainer.addChildZ(leftBottomWallSprite, Number.MAX_VALUE)
@@ -95,8 +83,7 @@ export class Field extends PIXI.Container {
       leftBottomBlackSprite.position.set(0, this.verticalGridNum * 16 - 16)
       this.layerContainer.addChildZ(leftBottomBlackSprite, Number.MAX_VALUE)
       // 右下
-      const rightBottomWallTexture = texture.clone()
-      rightBottomWallTexture.frame = new PIXI.Rectangle(208, 80, 16, 16)
+      const rightBottomWallTexture = this.cutTexture(208, 80, 16, 16)
       const rightBottomWallSprite = PIXI.Sprite.from(rightBottomWallTexture)
       rightBottomWallSprite.position.set(this.horizontalGridNum * 16 -16, this.verticalGridNum * 16 - 32)
       this.layerContainer.addChildZ(rightBottomWallSprite, Number.MAX_VALUE)
@@ -105,8 +92,7 @@ export class Field extends PIXI.Container {
       this.layerContainer.addChildZ(rightBottomBlackSprite, Number.MAX_VALUE)
       // 木箱
       {
-        const hakoTexture = texture.clone()
-        hakoTexture.frame = new PIXI.Rectangle(128, 32, 32, 32)
+        const hakoTexture = this.cutTexture(128, 32, 32, 32)
         for (let x = 0; x < 3; ++x) {
           const hakoSprite = PIXI.Sprite.from(hakoTexture)
           hakoSprite.position.set(16 + (x * 32), 16 * 12)
@@ -114,8 +100,7 @@ export class Field extends PIXI.Container {
         }
       }
       // 影
-      const shadowTexture = texture.clone()
-      shadowTexture.frame = new PIXI.Rectangle(0, 208, 16, 16)
+      const shadowTexture = this.cutTexture(0, 208, 16, 16)
       for (let x = 1; x < this.horizontalGridNum - 1; ++x) {
         const shadowSprite = PIXI.Sprite.from(shadowTexture)
         shadowSprite.alpha = 0.3
@@ -128,12 +113,9 @@ export class Field extends PIXI.Container {
         shadowSprite.position.set(16, 16 * y)
         this.bgLayerContainer.addChild(shadowSprite)
       }
-      const shadowSmallBottomTexture = texture.clone()
-      shadowSmallBottomTexture.frame = new PIXI.Rectangle(16, 192, 16, 16)
-      const shadowSmallRightTexture = texture.clone()
-      shadowSmallRightTexture.frame = new PIXI.Rectangle(32, 192, 16, 16)
-      const shadowSmallRightBottomTexture = texture.clone()
-      shadowSmallRightBottomTexture.frame = new PIXI.Rectangle(16, 208, 16, 16)
+      const shadowSmallBottomTexture = this.cutTexture(16, 192, 16, 16)
+      const shadowSmallRightTexture = this.cutTexture(32, 192, 16, 16)
+      const shadowSmallRightBottomTexture = this.cutTexture(16, 208, 16, 16)
       for (let x = 2; x < 7; ++x) {
         const shadowSprite = PIXI.Sprite.from(shadowSmallBottomTexture)
         shadowSprite.alpha = 0.3
@@ -153,8 +135,7 @@ export class Field extends PIXI.Container {
         this.bgLayerContainer.addChild(shadowSprite)
       }
       {
-        const shadowSmallCornerTexture = texture.clone()
-        shadowSmallCornerTexture.frame = new PIXI.Rectangle(0, 192, 16, 16)
+        const shadowSmallCornerTexture = this.cutTexture(0, 192, 16, 16)
         const shadowSprite = PIXI.Sprite.from(shadowSmallCornerTexture)
         shadowSprite.alpha = 0.3
         shadowSprite.position.set(16 * 7, 192)
@@ -169,16 +150,19 @@ export class Field extends PIXI.Container {
       this.addWall(new PIXI.Rectangle(16, this.verticalGridNum * 16, this.horizontalGridNum * 16 - 32, 16))
       this.addWall(new PIXI.Rectangle(16, 16 * 12, 96, 32))
     }
-    this.on('added', () => {
-      this.parent.addChild(this.fpsCounter)
+    this.on('added', (parent: PIXI.Container) => {
+      parent.addChild(this.fpsCounter)
     })
   }
   private addWall(rect: PIXI.Rectangle) {
     this.walls.push(rect)
     const wallGraphic = new PIXI.Graphics()
-    wallGraphic.lineStyle(2, 0x5555FF, 1)
-    wallGraphic.drawRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2)
+    wallGraphic.rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
     this.debugLayerContainer.addChild(wallGraphic)
+  }
+  // 画像から指定範囲を切り出す（v8 では Texture.frame が読み取り専用）
+  private cutTexture(x: number, y: number, width: number, height: number) {
+    return new PIXI.Texture({ source: this.texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
   }
   public addCharacter(character: Character, isTarget: boolean = false) {
     this.characters.push(character)

@@ -21,6 +21,7 @@
 // 高速歩きで壁にぶつかった場合、移動しないのではなくx, yについて移動できるところまで戻してあげる。
 import Vue from "vue"
 import * as PIXI from "pixi.js"
+import { createPixiApp } from "@/common/createPixiApp"
 import { Character, PlayerRoutine, UroUroRoutine } from '@/stages/010/Character'
 import { Field } from '@/stages/010/Field'
 
@@ -44,7 +45,6 @@ class FpsCounter {
 
 export default Vue.extend({
   data(): {
-    pixiApp: PIXI.Application | null;
     field: Field | null;
     pressedKeyCodeSet: Set<number>;
     fpsCounter: FpsCounter;
@@ -52,7 +52,6 @@ export default Vue.extend({
     isDebugMode: boolean;
     } {
     return {
-      pixiApp: null,
       field: null,
       pressedKeyCodeSet: new Set(),
       fpsCounter: new FpsCounter(),
@@ -60,69 +59,82 @@ export default Vue.extend({
       isDebugMode: false
     }
   },
-  mounted() {
-    PIXI.settings.RESOLUTION = window.devicePixelRatio
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
-    // PIXI.settings.TARGET_FPMS = 1
+  async mounted() {
+    // ルートを離れたら Pixi アプリとキー入力を片付ける。
+    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    this.$once("hook:beforeDestroy", () => {
+      destroyed = true
+      window.onkeydown = null
+      window.onkeyup = null
+      this.field = null
+      this.npc = null
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
+    })
 
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const size = { width: 640, height: 480 }
-    this.pixiApp = new PIXI.Application(size)
-    this.pixiApp.ticker.maxFPS = 60
-    this.pixiApp.ticker.minFPS = 60
-
-    const container = this.$refs["pixi_area"] as any
-    container.appendChild(this.pixiApp.view)
+    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 640, height: 480 })
+    if (destroyed) {
+      app.destroy(true, { children: true })
+      return
+    }
+    pixiApp = app
+    app.ticker.maxFPS = 60
+    app.ticker.minFPS = 60
 
     // 背景色
     const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
     bg.width = 320
     bg.height = 240
     bg.tint = 0xcccccc
-    this.pixiApp.stage.addChild(bg)
+    app.stage.addChild(bg)
 
-    PIXI.utils.clearTextureCache()
-    PIXI.Loader.shared
-      .reset()
-      .add("/arpg-sample/images/stages/009/chara01.png")
-      .add("/arpg-sample/images/stages/009/chara02.png")
-      .add("/arpg-sample/images/stages/009/mapchip.png")
-      .load(() => {
+    const [mapchipTexture, chara01Texture, chara02Texture] = await Promise.all([
+      PIXI.Assets.load<PIXI.Texture>("/arpg-sample/images/stages/009/mapchip.png"),
+      PIXI.Assets.load<PIXI.Texture>("/arpg-sample/images/stages/009/chara01.png"),
+      PIXI.Assets.load<PIXI.Texture>("/arpg-sample/images/stages/009/chara02.png")
+    ])
+    if (destroyed) {
+      return
+    }
 
-        // RenderTextureに必要な画像すべてを描き込む
-        const renderTexture = PIXI.RenderTexture.create({ width: 512, height: 512 })
-        const renderSprite = PIXI.Sprite.from(renderTexture)
+    // RenderTextureに必要な画像すべてを描き込む
+    const renderTexture = PIXI.RenderTexture.create({ width: 512, height: 512 })
+    // mapchipを描き込む
+    const spriteMapChip = new PIXI.Sprite(mapchipTexture)
+    app.renderer.render({ container: spriteMapChip, target: renderTexture, clear: false })
+    // chara01を書き込む
+    const sprite01 = new PIXI.Sprite(chara01Texture)
+    sprite01.position.set(0, 128)
+    app.renderer.render({ container: sprite01, target: renderTexture, clear: false })
+    // chara02を書き込む
+    const sprite02 = new PIXI.Sprite(chara02Texture)
+    sprite02.position.set(192, 128)
+    app.renderer.render({ container: sprite02, target: renderTexture, clear: false })
+    // 描き込み用のスプライトは不要になるので破棄する（元のテクスチャは Assets のキャッシュに残す）
+    spriteMapChip.destroy()
+    sprite01.destroy()
+    sprite02.destroy()
 
-        // mapchipを描き込む
-        const spriteMapChip = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/009/mapchip.png"].texture)
-        this.pixiApp!.renderer.render(spriteMapChip, renderTexture, false)
-        // chara01を書き込む
-        const sprite01 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/009/chara01.png"].texture)
-        sprite01.position.set(0, 128)
-        this.pixiApp!.renderer.render(sprite01, renderTexture, false)
-        // chara02を書き込む
-        const sprite02 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/009/chara02.png"].texture)
-        sprite02.position.set(192, 128)
-        this.pixiApp!.renderer.render(sprite02, renderTexture, false)
+    // フィールド
+    this.field = new Field(renderTexture)
+    app.stage.addChild(this.field)
 
-        // フィールド
-        this.field = new Field(renderTexture)
-        this.pixiApp!.stage.addChild(this.field)
-
-        // NPC
-        for (let i = 0; i < 200; ++i) {
-          this.npc = new Character(renderTexture, Math.random() < 0.5 ? new PIXI.Point(0, 128) : new PIXI.Point(192, 128), new UroUroRoutine())
-          this.npc.x = 16 + 16 * Math.floor(Math.random() * (this.field!.horizontalGridNum - 2));
-          this.npc.y = 16 + 16 * Math.floor(Math.random() * (this.field!.verticalGridNum - 2));
-          this.npc.currentDirection = 4
-          this.field.addCharacter(this.npc)
-        }
-      })
+    // NPC
+    for (let i = 0; i < 200; ++i) {
+      this.npc = new Character(renderTexture, Math.random() < 0.5 ? new PIXI.Point(0, 128) : new PIXI.Point(192, 128), new UroUroRoutine())
+      this.npc.x = 16 + 16 * Math.floor(Math.random() * (this.field!.horizontalGridNum - 2));
+      this.npc.y = 16 + 16 * Math.floor(Math.random() * (this.field!.verticalGridNum - 2));
+      this.npc.currentDirection = 4
+      this.field.addCharacter(this.npc)
+    }
 
     // メインループ
-    this.pixiApp.ticker.add(this.update)
+    app.ticker.add(this.update)
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
@@ -131,7 +143,7 @@ export default Vue.extend({
     onKeyUp(event: any) {
       this.pressedKeyCodeSet.delete(event.keyCode)
     },
-    update(delta: number) {
+    update() {
       this.fpsCounter.checkPoint()
       if (this.field != null) {
         this.field.update()
@@ -141,10 +153,6 @@ export default Vue.extend({
       this.isDebugMode = !this.isDebugMode
       this.field!.setDebugMode(this.isDebugMode)
     }
-  },
-  beforeDestroy() {
-    // this.pixiApp!.ticker.remove(this.update)
-    this.pixiApp!.destroy(true)
   },
   components: {},
   computed: {},

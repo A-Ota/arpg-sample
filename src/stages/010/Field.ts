@@ -1,13 +1,13 @@
 import { Character } from '@/stages/010/Character'
-import { SortableParticleContainer } from '@/stages/005/SortableParticleContainer'
+import { SortableContainer } from '@/common/SortableContainer'
 import * as PIXI from "pixi.js"
-import * as PIXITilemap from '@/pixi-tilemap/index'
+import { CompositeTilemap, settings as tilemapSettings } from '@pixi/tilemap'
 
 export class Field extends PIXI.Container {
   private step = 0
-  private bgLayerContainer!: PIXITilemap.CompositeRectTileLayer
-  private airLayerContainer!: PIXITilemap.CompositeRectTileLayer
-  private layerContainer!: SortableParticleContainer
+  private bgLayerContainer!: CompositeTilemap
+  private airLayerContainer!: CompositeTilemap
+  private layerContainer!: SortableContainer
   private debugLayerContainer!: PIXI.Container
   public horizontalGridNum = 200
   public verticalGridNum = 200
@@ -19,12 +19,12 @@ export class Field extends PIXI.Container {
     super()
 
     // 150,000チップ以上使えるようにする
-    PIXITilemap.Constant.use32bitIndex = true;
+    tilemapSettings.use32bitIndex = true
 
     this.sortableChildren = true
-    this.bgLayerContainer = new PIXITilemap.CompositeRectTileLayer(0, [texture])
-    this.layerContainer = new SortableParticleContainer(20000, { uvs: true, vertices: true, tint: true })
-    this.airLayerContainer = new PIXITilemap.CompositeRectTileLayer(0, [texture])
+    this.bgLayerContainer = new CompositeTilemap([texture.source])
+    this.layerContainer = new SortableContainer()
+    this.airLayerContainer = new CompositeTilemap([texture.source])
     this.debugLayerContainer = new PIXI.Container()
     this.debugLayerContainer.visible = false
     this.addChild(this.bgLayerContainer)
@@ -32,18 +32,15 @@ export class Field extends PIXI.Container {
     this.addChild(this.airLayerContainer)
     this.addChild(this.debugLayerContainer)
 
-    this.textureMap.set('field', texture.clone())
-    this.textureMap.get('field')!.frame = new PIXI.Rectangle(0, 0, 16, 16)
+    this.textureMap.set('field', this.cutTexture(0, 0, 16, 16))
     for (let y = 0; y < this.verticalGridNum; ++y) {
       for (let x = 0; x < this.horizontalGridNum; ++x) {
         // fieldTexture.frame = new PIXI.Rectangle(16 * Math.floor(Math.random() * 16), 16 * Math.floor(Math.random() * 8), 16, 16)
-        this.bgLayerContainer.addFrame(this.textureMap.get('field')!, x * 16, y * 16)
+        this.bgLayerContainer.tile(this.textureMap.get('field')!, x * 16, y * 16)
       }
     }
-    this.textureMap.set('treeUp', texture.clone())
-    this.textureMap.set('treeDown', texture.clone())
-    this.textureMap.get('treeUp')!.frame = new PIXI.Rectangle(32, 0, 64, 32)
-    this.textureMap.get('treeDown')!.frame = new PIXI.Rectangle(32, 32, 64, 48)
+    this.textureMap.set('treeUp', this.cutTexture(32, 0, 64, 32))
+    this.textureMap.set('treeDown', this.cutTexture(32, 32, 64, 48))
     // 木
     {
       for (let y = 0; y < this.verticalGridNum; ++y) {
@@ -66,16 +63,19 @@ export class Field extends PIXI.Container {
     })
   }
   private addTree(gridX: number, gridY: number) {
-    this.airLayerContainer.addFrame(this.textureMap.get('treeUp')!, gridX * 16, gridY * 16)
-    this.bgLayerContainer.addFrame(this.textureMap.get('treeDown')!, gridX * 16, gridY * 16 + 32)
+    this.airLayerContainer.tile(this.textureMap.get('treeUp')!, gridX * 16, gridY * 16)
+    this.bgLayerContainer.tile(this.textureMap.get('treeDown')!, gridX * 16, gridY * 16 + 32)
     this.addWall(new PIXI.Rectangle(gridX * 16, gridY * 16 + 32 - 2, 64, 40))
   }
   private addWall(rect: PIXI.Rectangle) {
     this.walls.push(rect)
     const wallGraphic = new PIXI.Graphics()
-    wallGraphic.lineStyle(2, 0x5555FF, 1)
-    wallGraphic.drawRect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2)
+    wallGraphic.rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
     this.debugLayerContainer.addChild(wallGraphic)
+  }
+  // 画像から指定範囲を切り出す（v8 では Texture.frame が読み取り専用）
+  private cutTexture(x: number, y: number, width: number, height: number) {
+    return new PIXI.Texture({ source: this.texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
   }
   public addCharacter(character: Character, isTarget: boolean = false) {
     this.characters.push(character)

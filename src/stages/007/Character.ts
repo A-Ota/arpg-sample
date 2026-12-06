@@ -1,7 +1,5 @@
 import * as PIXI from "pixi.js"
 
-import { SortableSprite } from '@/stages/005/SortableSprite'
-
 // 次フレームで行動したい内容
 class PreUpdateInfo {
   constructor(
@@ -19,7 +17,7 @@ export class Character {
   private animationFrame = 0
   private _currentDirection = 2
   public preUpdateInfo: PreUpdateInfo | null = null
-  public bodySprite!: SortableSprite
+  public bodySprite!: PIXI.Sprite
   public shadowSprite!: PIXI.Sprite
   public debugCircle!: PIXI.Graphics
   set currentDirection(value: number) {
@@ -32,21 +30,24 @@ export class Character {
   private animationStep = 0
   constructor(texture: PIXI.Texture, private textureOffset: PIXI.Point, private routine: BaseRoutine) {
     // 体
-    this.bodySprite = new SortableSprite()
-    this.bodySprite.texture = new PIXI.Texture(texture.baseTexture, new PIXI.Rectangle(textureOffset.x, textureOffset.y, 32, 64))
+    // フレームを書き換えてアニメーションするので dynamic にする（v8 では Texture.frame に代入できない）
+    this.bodySprite = new PIXI.Sprite(new PIXI.Texture({
+      source: texture.source,
+      frame: new PIXI.Rectangle(textureOffset.x, textureOffset.y, 32, 64),
+      dynamic: true
+    }))
     routine.character = this
     this.bodySprite.anchor.set(0.5, 1)
 
     // 影
-    const shadowTexture = new PIXI.Texture(texture.baseTexture, new PIXI.Rectangle(0, 224, 32, 32))
+    const shadowTexture = new PIXI.Texture({ source: texture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) })
     this.shadowSprite = PIXI.Sprite.from(shadowTexture)
     this.shadowSprite.alpha = 0.5
     this.shadowSprite.anchor.set(0.5, 0.5)
 
     // 当たり判定
     this.debugCircle = new PIXI.Graphics()
-    this.debugCircle.lineStyle(2, 0xFF5555, 1)
-    this.debugCircle.drawCircle(0, 0, 11)
+    this.debugCircle.circle(0, 0, 11).stroke({ width: 2, color: 0xFF5555, alpha: 1 })
   }
   private syncTexture() {
     let offsetX = 0
@@ -87,7 +88,8 @@ export class Character {
       32,
       64
     )
-    this.bodySprite.texture.frame = frame
+    this.bodySprite.texture.frame.copyFrom(frame)
+    this.bodySprite.texture.update()
   }
   public preUpdate() {
     this.routine.preUpdate()
@@ -97,7 +99,7 @@ export class Character {
     ;[this.shadowSprite.x, this.shadowSprite.y] = [this.x, this.y]
     ;[this.hitCircle.x, this.hitCircle.y] = [this.x, this.y]
     ;[this.debugCircle.x, this.debugCircle.y] = [this.x, this.y]
-    this.bodySprite.zOrder = this.bodySprite.position.y
+    this.bodySprite.zIndex = this.bodySprite.position.y
     ++this.animationFrame
     if (this.animationFrame > 30) {
       this.animationFrame = 0

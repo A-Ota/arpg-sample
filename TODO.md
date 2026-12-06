@@ -136,14 +136,35 @@
 **フェーズ 3 で分かった注意点**
 
 - **lint の Parsing error**：@typescript-eslint 2.34 は TS 5 のタプル型（`[number, number]` など）を解析できず、`Parsing error: Cannot read property 'map' of undefined` になる。003 の `View.vue` と 004 の `Character.ts` は移行前の `calcMoveXY` の戻り値の型が原因で、HEAD 版でも同じエラーになる。新しく書くコードではタプル型の注釈を避ける（例：`Promise.all` の結果に注釈を付ける代わりに `Assets.load<T>()` に型引数を渡す）。根本的な対処はフェーズ 10 で検討する
-- **改行コード**：002〜004 のファイルは CRLF。スクリプトで書き換えるときは改行コードを保つ
+- **改行コード**：002〜004 のファイルは CRLF。スクリプトで書き換えるときは改行コードを保つ（005〜011 も CRLF）
 
 ### フェーズ 4：stage 005〜011
 
-- [ ] 005（SortableParticleContainer / SortableSprite の定義元。zOrder、タイルマップ、pixi-fps）
-- [ ] 006〜008（zOrder、pixi-fps）
-- [ ] 009〜011（タイルマップを `@pixi/tilemap` へ、Graphics。011 はマップエディタの Vue コンポーネントを含む）
-- 確認：各ルートで表示、移動、重なり順（キャラクターと障害物の前後関係）、再訪
+- [x] 005（SortableParticleContainer / SortableSprite の定義元。zOrder、タイルマップ、pixi-fps）
+  - View は 004 と同じ形にした（`createPixiApp`、`await PIXI.Assets.load()`、`$once('hook:beforeDestroy')` で片付け、`destroyed` フラグ、`pixiApp` を `data` から外す）。FPS 表示は `FpsText(app.ticker)`
+  - `Field` の背景用 `ParticleContainer` を `Container` に、`SortableParticleContainer` を `SortableContainer` にした。木の `(treeSprite as any).zOrder` は `treeSprite.zIndex` にした
+  - `texture.clone()` ＋ `frame` 代入は、004 と同じ `cutTexture(x, y, w, h)` に置き換えた
+  - `Character` の `SortableSprite` は `PIXI.Sprite` に、`zOrder` は `zIndex` にした。歩行アニメはフレームを書き換えるので、体のテクスチャを `dynamic: true` で作り、`texture.frame.copyFrom(frame)` → `texture.update()` で更新する
+  - 実際には 005 にタイルマップはなかった（タイルマップを使うのは 010、011）
+- [x] 006〜008（zOrder、pixi-fps）
+  - 005 と同じ置き換え。007、008 は FPS 表示を `Field` が持つので、`Field` のコンストラクタに `app.ticker` を渡して `FpsText` を作る。`this.parent.addChild` は v8 で `parent` が null になりうる型なので、`added` イベントの引数の親に追加する
+  - 当たり判定・壁のデバッグ表示の Graphics は `circle()` / `rect()` → `.stroke({ width, color, alpha })` にした
+  - デバッグ表示ボタンは読み込み完了前に押しても例外にならないよう `this.field?.setDebugMode()` にした
+- [x] 009〜011（タイルマップを `@pixi/tilemap` へ、Graphics。011 はマップエディタの Vue コンポーネントを含む）
+  - 3 枚の画像を 1 枚の `RenderTexture` に描き込む処理は `app.renderer.render({ container, target: renderTexture, clear: false })` にした。描き込み用のスプライトは描画後に破棄する
+  - 010、011 の `CompositeRectTileLayer(0, [texture])` は `new CompositeTilemap([texture.source])`、`addFrame` は `tile`、`Constant.use32bitIndex` は `settings.use32bitIndex`（`@pixi/tilemap` から import）にした
+  - 011 の `generateMap()` のチップ切り出しも `cutTexture` にした。マップエディタの Vue コンポーネント（`components/`）は `PIXI.Point` / `PIXI.Rectangle` しか使っておらず、変更不要
+  - `ticker.maxFPS` / `minFPS` の 60 固定と、画面上の自前の FPS 表示（`FpsCounter`）はそのまま残した
+- [ ] 確認：各ルートで表示、移動、重なり順（キャラクターと障害物の前後関係）、再訪
+  - スクリプト部分を `./tmp` に取り出し、`src/stages/005〜011/*.ts` と 011 の `components/*.vue` とあわせて `npx tsc --noEmit -p tmp/tsconfig.phase4.json` で型チェックした。フェーズ 4 で書き換えたファイルにエラーはない。残る 1 件は `src/stages/005/SortableParticleContainer.ts`（v8 の `ParticleContainer.sortChildren` がプロパティのため）で、012〜017、999 から参照されているのでフェーズ 5〜7 の後に削除する
+  - `vue-cli-service lint --no-fix`（005 の View / Character / Field、006〜011）：エラー 14 件はすべて HEAD 版でも出る（タプル型の Parsing error と `isTarget: boolean = false` の no-inferrable-types）。警告は 84 件から 49 件に減った
+  - 画面での確認は未実施
+
+**フェーズ 4 で分かった注意点**
+
+- **フレームを書き換えるテクスチャ**：v8 の `Texture.frame` は読み取り専用なので代入できない。アニメーションでフレームを切り替える場合は、テクスチャを `dynamic: true` で作り、`frame` の中身を書き換えてから `texture.update()` を呼ぶ（`dynamic` でないと Sprite に変更が伝わらない）。012〜015、017、999 の `Character.ts` / `Field.ts` にも `texture.frame = ` の代入があるので、同じ方法で置き換える
+- **`SortableParticleContainer.ts` の型エラー**：v8 では `ParticleContainer.sortChildren` がメソッドではなくプロパティなので、このファイル自体が型エラーになる。全参照の置き換え後に削除するまで、`npm run build` の型チェックに出続ける
+- **RenderTexture の解像度**：v5 の `RenderTexture.create` は `settings.RESOLUTION`（devicePixelRatio）を既定にしていたが、v8 の既定は 1。ドット絵を nearest で拡大するので見た目は変わらない想定（画面確認で確かめる）
 
 ### フェーズ 5：stage 012〜015
 
