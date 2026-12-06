@@ -83,11 +83,22 @@
 
 ### フェーズ 1：共通部品
 
-- [ ] Pixi 初期化ヘルパー：resolution、scaleMode（`TextureSource.defaultOptions.scaleMode = 'nearest'`）、preference、canvas の追加をまとめる（例：`src/common/createPixiApp.ts`）
-- [ ] FPS 表示：`pixi-fps` の代わりに `PIXI.Text` ベースの部品を作る（例：`src/common/FpsText.ts`。`app.ticker.FPS` を表示する）
-- [ ] zOrder ソート：`SortableParticleContainer`（005）の代わりに、`Container` を継承して同じ `addChildZ` / `sortChildren` を持つ部品を作る（例：`src/common/SortableContainer.ts`）。中身は `sortableChildren = true` ＋ `zIndex` で実装する。v8 の ParticleContainer は Sprite や AnimatedSprite を保持できないため
-- [ ] 背景用の `ParticleContainer`（`{ uvs: false }` などで静的な Sprite を並べているもの）は、通常の `Container` に置き換える。静的な背景で負荷が問題になるなら `cacheAsTexture(true)` を使う
-- 確認：各部品を 001 で表示できること
+- [x] Pixi 初期化ヘルパー：resolution、scaleMode（`TextureSource.defaultOptions.scaleMode = 'nearest'`）、preference、canvas の追加をまとめる（例：`src/common/createPixiApp.ts`）
+  - `src/common/createPixiApp.ts` の `createPixiApp(parent, options?)`。既定は `resolution: devicePixelRatio`、`autoDensity: true`、`preference: 'webgl'`、`scaleMode: 'nearest'`。`options` には `width` / `height` / `backgroundColor` などの `ApplicationOptions` を渡せ、既定値も上書きできる
+- [x] FPS 表示：`pixi-fps` の代わりに `PIXI.Text` ベースの部品を作る（例：`src/common/FpsText.ts`。`app.ticker.FPS` を表示する）
+  - `new FpsText(ticker?, style?, intervalMS?)`。ticker の既定は `Ticker.shared` なので、ステージでは `app.ticker` を渡す。style の既定は pixi-fps を使っていた箇所と同じ `{ fontSize: 16, fill: '#FFF' }`。500ms ごとに `NN fps` を表示し、destroy 時に ticker から外れる
+- [x] zOrder ソート：`SortableParticleContainer`（005）の代わりに、`Container` を継承して同じ `addChildZ` / `sortChildren` を持つ部品を作る（例：`src/common/SortableContainer.ts`）。中身は `sortableChildren = true` ＋ `zIndex` で実装する。v8 の ParticleContainer は Sprite や AnimatedSprite を保持できないため
+  - `src/common/SortableContainer.ts`。`addChildZ(child, z)` は `child.zIndex = z` にして追加する。`sortChildren()` は v8 の `Container` 標準のもの（zIndex が変わったときだけ並べ替える。描画時にも自動で並べ替わる）。zIndex が同じ子は追加順を保つ
+- [x] 背景用の `ParticleContainer`（`{ uvs: false }` などで静的な Sprite を並べているもの）は、通常の `Container` に置き換える。静的な背景で負荷が問題になるなら `cacheAsTexture(true)` を使う
+  - 方針として決定。置き換え自体は各ステージのフェーズで行う（対象：005〜009、999 の `Field.ts`、game 03 の `Field.ts`）
+- [ ] 確認：各部品を 001 で表示できること
+  - 型チェック（`npx tsc --noEmit -p .` で `src/common` にエラーなし）と `vue-cli-service lint --no-fix src/common` は通過。画面での確認は未実施（フェーズ 2 の 001 移行時にあわせて行う）
+
+**フェーズ 1 で分かった注意点**
+
+- **`SortableSprite` は作らない**：v8 では全表示オブジェクトに `zIndex` があるので、`SortableSprite` は通常の `PIXI.Sprite` に、`sprite.zOrder = y` は `sprite.zIndex = y` に置き換える。`(treeSprite as any).zOrder` も `zIndex` にすれば `as any` が不要になる
+- **初期化の非同期化**：`createPixiApp` は `await` が必要なので `mounted` を `async` にする。`init` の完了前にルートを離れると、`beforeDestroy` の時点で `pixiApp` が未設定の場合がある。`beforeDestroy` では `pixiApp` の null チェックをする
+- **`scaleMode` の設定時期**：`TextureSource.defaultOptions` はグローバルなので、`createPixiApp` の呼び出し後に読み込んだテクスチャに効く。`Assets` のキャッシュに既にあるテクスチャには効かない
 
 ### フェーズ 2：stage 001
 
