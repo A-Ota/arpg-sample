@@ -1,165 +1,117 @@
 <style scoped lang="scss">
-
 </style>
 <template>
   <div style="position: relative;">
-    <div style="position: absolute; width: 320px; height: 240px;" ref="pixi_area" >
+    <div style="position: absolute; width: 320px; height: 240px;" ref="pixi_area">
+      <div
+        style="position: absolute; left: 8px; top: 8px; background-color: #0000ff66; color: #fff;"
+      >矢印キーで移動</div>
+      <b-button
+        style="position: absolute; bottom: 8px; right: 8px;"
+        @click="onClickToggleDebugMode"
+      >{{ isDebugMode ? 'デバッグ非表示' : 'デバッグ表示' }}</b-button>
     </div>
-    <div style="position: absolute; left: 10px; top: 10px; background-color: #0000ff66; color: #fff;">矢印キーで移動</div>
   </div>
 </template>
 
 <script lang="ts">
-import Vue from 'vue'
-import * as PIXI from 'pixi.js';
-
-class Character extends PIXI.Sprite {
-  private animationFrame = 0
-  private _currentDirection = 2
-  set currentDirection(value: number) {
-    this._currentDirection = value
-    this.syncTexture()
-  }
-  get currentDirection() {
-    return this._currentDirection
-  }
-  private animationStep = 0
-  constructor(private sheet: PIXI.Spritesheet) {
-    super(sheet.textures[`character-2-0`])
-    this.anchor.set(0.5, 0.5)
-  }
-  private syncTexture() {
-    this.texture = this.sheet.textures[`character-${this.currentDirection}-${this.animationStep === 3 ? 1 : this.animationStep}`]
-  }
-  public update() {
-    ++this.animationFrame
-    if (this.animationFrame > 30) {
-      this.animationFrame = 0
-      this.animationStep = (this.animationStep + 1) % 4
-      this.syncTexture()
-    }
-  }
-}
-
-const KEY_CODE_LEFT = 37
-const KEY_CODE_UP = 38
-const KEY_CODE_RIGHT = 39
-const KEY_CODE_DOWN = 40
+import Vue from "vue"
+import * as PIXI from "pixi.js"
+import { Character, PlayerRoutine, UroUroRoutine } from '@/game/03/Character'
+import { Field } from '@/game/03/Field'
 
 export default Vue.extend({
-  data(): { chara: Character | null; pressedKeyCodeSet: Set<number> } {
+  data(): {
+    pixiApp: PIXI.Application | null;
+    field: Field | null;
+    pressedKeyCodeSet: Set<number>;
+    isDebugMode: boolean;
+    } {
     return {
-      chara: null,
-      pressedKeyCodeSet: new Set()
+      pixiApp: null,
+      field: null,
+      pressedKeyCodeSet: new Set(),
+      isDebugMode: false
     }
   },
   mounted() {
-    PIXI.settings.RESOLUTION = window.devicePixelRatio;
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST;
+    PIXI.settings.RESOLUTION = window.devicePixelRatio
+    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
 
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const size = {width: 320, height: 240}
-    const pixiApp: PIXI.Application = new PIXI.Application(size)
+    const size = { width: 320, height: 240 }
+    this.pixiApp = new PIXI.Application(size)
 
-    const container = this.$refs['pixi_area'] as any
-    container.appendChild(pixiApp.view);
+    const container = this.$refs["pixi_area"] as any
+    container.appendChild(this.pixiApp.view)
 
     // 背景色
     const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
     bg.width = 320
     bg.height = 240
     bg.tint = 0xcccccc
-    pixiApp.stage.addChild(bg)
+    this.pixiApp.stage.addChild(bg)
 
+    PIXI.utils.clearTextureCache()
     PIXI.Loader.shared
       .reset()
-      .add('/arpg-sample/images/alre.json')
+      .add("/arpg-sample/images/stages/007/all.png")
+      .add("/arpg-sample/images/alre.json")
+      .add("/arpg-sample/images/witch.json")
       .load(() => {
-        const sheet = PIXI.Loader.shared.resources["/arpg-sample/images/alre.json"].spritesheet;
-        this.chara = new Character(PIXI.Loader.shared.resources["/arpg-sample/images/alre.json"].spritesheet!)
-        this.chara.position.set(160, 120)
-        pixiApp.stage.addChild(this.chara)
+        // フィールド
+        const allTexture = PIXI.Loader.shared.resources["/arpg-sample/images/stages/007/all.png"].texture
+        this.field = new Field(allTexture)
+        this.pixiApp!.stage.addChild(this.field)
+        // this.pixiApp!.stage.addChild(shadowSprite)
+
+        // キャラの影
+        const shadowTexture = new PIXI.Texture(allTexture.baseTexture, new PIXI.Rectangle(0, 224, 32, 32))
+        const alreSheet = PIXI.Loader.shared.resources["/arpg-sample/images/alre.json"].spritesheet!
+        const witchSheet = PIXI.Loader.shared.resources["/arpg-sample/images/witch.json"].spritesheet!
+
+        // プレイヤー
+        const chara1 = new Character(alreSheet, shadowTexture, new PlayerRoutine(this.pressedKeyCodeSet))
+        chara1.x = 200
+        chara1.y = 160
+        this.field.addCharacter(chara1, true)
+        // NPC
+        const chara2 = new Character(witchSheet, shadowTexture, new UroUroRoutine())
+        chara2.x = 240
+        chara2.y = 180
+        this.field.addCharacter(chara2)
       })
 
-    // アニメーション開始
-    // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
-    // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
-    const STEP_MS = 1000 / 60
-    let accumulator = 0
-    pixiApp.ticker.add(() => {
-      accumulator += pixiApp.ticker.elapsedMS
-      while (accumulator >= STEP_MS) {
-        accumulator -= STEP_MS
-        this.updateCharaState()
-        this.chara?.update()
-      }
-    })
+    // メインループ
+    this.pixiApp.ticker.add(this.update)
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
-      console.log(event.keyCode)
       this.pressedKeyCodeSet.add(event.keyCode)
     },
     onKeyUp(event: any) {
       this.pressedKeyCodeSet.delete(event.keyCode)
     },
-    updateCharaState() {
-      const speed = 1
-      const slantSpeed = 0.7
-      let moveX = 0
-      let moveY = 0
-      // 向き
-      if (this.pressedKeyCodeSet.has(KEY_CODE_LEFT)) {
-        if (this.pressedKeyCodeSet.has(KEY_CODE_DOWN)) {
-          this.chara!.currentDirection = 1
-          moveX = -slantSpeed
-          moveY = slantSpeed
-        } else if (this.pressedKeyCodeSet.has(KEY_CODE_UP)) {
-          this.chara!.currentDirection = 7
-          moveX = -slantSpeed
-          moveY = -slantSpeed
-        } else {
-          this.chara!.currentDirection = 4
-          moveX = -speed
-        }
+    update(delta: number) {
+      // console.log(delta)
+      if (this.field != null) {
+        this.field.update()
       }
-      else if (this.pressedKeyCodeSet.has(KEY_CODE_RIGHT)) {
-        if (this.pressedKeyCodeSet.has(KEY_CODE_DOWN)) {
-          this.chara!.currentDirection = 3
-          moveX = slantSpeed
-          moveY = slantSpeed
-        } else if (this.pressedKeyCodeSet.has(KEY_CODE_UP)) {
-          this.chara!.currentDirection = 9
-          moveX = slantSpeed
-          moveY = -slantSpeed
-        } else {
-          this.chara!.currentDirection = 6
-          moveX = +speed
-        }
-      }
-      else if (this.pressedKeyCodeSet.has(KEY_CODE_UP)) {
-        this.chara!.currentDirection = 8
-        moveY = -speed
-      }
-      else if (this.pressedKeyCodeSet.has(KEY_CODE_DOWN)) {
-        this.chara!.currentDirection = 2
-        moveY = speed
-      }
-      // 移動
-      if (moveX != 0) {
-        this.chara!.position.x += moveX
-      }
-      if (moveY != 0) {
-        this.chara!.position.y += moveY
-      }
+    },
+    onClickToggleDebugMode() {
+      this.isDebugMode = !this.isDebugMode
+      this.field!.setDebugMode(this.isDebugMode)
     }
   },
-  components: {
+  beforeDestroy() {
+    // this.pixiApp!.ticker.remove(this.update)
+    console.log('bdd')
+    this.pixiApp!.destroy(true)
   },
-  computed: {
-  },
+  components: {},
+  computed: {},
   props: []
 })
 </script>
