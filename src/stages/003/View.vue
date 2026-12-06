@@ -12,6 +12,7 @@
 <script lang="ts">
 import Vue from "vue"
 import * as PIXI from "pixi.js"
+import { createPixiApp } from "@/common/createPixiApp"
 
 // キャラクター
 class Character extends PIXI.Container {
@@ -38,10 +39,7 @@ class Character extends PIXI.Container {
 
     // 影
     this.shadow = new PIXI.Graphics()
-    this.shadow.lineStyle(0)
-    this.shadow.beginFill(0x000000, 1)
-    this.shadow.drawEllipse(0, 28, 16, 10)
-    this.shadow.endFill()
+    this.shadow.ellipse(0, 28, 16, 10).fill({ color: 0x000000, alpha: 1 })
     this.shadow.alpha = 0.5
     this.addChildAt(this.shadow, 0)
   }
@@ -176,52 +174,58 @@ export default Vue.extend({
       pressedKeyCodeSet: new Set()
     }
   },
-  mounted() {
-    PIXI.settings.RESOLUTION = window.devicePixelRatio
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
+  async mounted() {
+    // ルートを離れたら Pixi アプリとキー入力を片付ける。
+    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    this.$once("hook:beforeDestroy", () => {
+      destroyed = true
+      window.onkeydown = null
+      window.onkeyup = null
+      this.characters = []
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
+    })
 
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const size = { width: 320, height: 240 }
-    const pixiApp: PIXI.Application = new PIXI.Application(size)
-
-    const container = this.$refs["pixi_area"] as any
-    container.appendChild(pixiApp.view)
-    pixiApp.stage.sortableChildren = true
+    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 320, height: 240 })
+    if (destroyed) {
+      app.destroy(true, { children: true })
+      return
+    }
+    pixiApp = app
+    app.stage.sortableChildren = true
 
     // 背景色
     const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
     bg.width = 320
     bg.height = 240
     bg.tint = 0xcccccc
-    pixiApp.stage.addChild(bg)
+    app.stage.addChild(bg)
 
-    PIXI.Loader.shared
-      .reset()
-      .add("/arpg-sample/images/chara01.json")
-      .add("/arpg-sample/images/chara02.json")
-      .load(() => {
-        // プレイヤー
-        const chara1 = new Character(
-          PIXI.Loader.shared.resources["/arpg-sample/images/chara01.json"].spritesheet!,
-          new PlayerRoutine(this.pressedKeyCodeSet)
-        )
-        chara1.position.set(180, 110)
-        pixiApp.stage.addChild(chara1)
-        this.characters.push(chara1)
-        // NPC
-        const chara2 = new Character(
-          PIXI.Loader.shared.resources["/arpg-sample/images/chara02.json"].spritesheet!,
-          new UroUroRoutine()
-        )
-        chara2.position.set(140, 90)
-        pixiApp.stage.addChild(chara2)
-        this.characters.push(chara2)
-      })
+    const [sheet1, sheet2]: PIXI.Spritesheet[] = await Promise.all([
+      PIXI.Assets.load("/arpg-sample/images/chara01.json"),
+      PIXI.Assets.load("/arpg-sample/images/chara02.json")
+    ])
+    if (destroyed) {
+      return
+    }
+    // プレイヤー
+    const chara1 = new Character(sheet1, new PlayerRoutine(this.pressedKeyCodeSet))
+    chara1.position.set(180, 110)
+    app.stage.addChild(chara1)
+    this.characters.push(chara1)
+    // NPC
+    const chara2 = new Character(sheet2, new UroUroRoutine())
+    chara2.position.set(140, 90)
+    app.stage.addChild(chara2)
+    this.characters.push(chara2)
 
     // アニメーション開始
-    pixiApp.ticker.add(delta => {
+    app.ticker.add(() => {
       this.characters.forEach(chara => chara.update())
     })
   },

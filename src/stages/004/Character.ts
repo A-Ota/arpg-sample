@@ -25,10 +25,7 @@ export class Character extends PIXI.Container {
 
     // 影
     this.shadow = new PIXI.Graphics()
-    this.shadow.lineStyle(0)
-    this.shadow.beginFill(0x000000, 1)
-    this.shadow.drawEllipse(0, 28, 16, 10)
-    this.shadow.endFill()
+    this.shadow.ellipse(0, 28, 16, 10).fill({ color: 0x000000, alpha: 1 })
     this.shadow.alpha = 0.5
     this.addChildAt(this.shadow, 0)
   }

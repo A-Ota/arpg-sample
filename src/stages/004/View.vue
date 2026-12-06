@@ -14,84 +14,82 @@ import Vue from "vue"
 import * as PIXI from "pixi.js"
 import { Character, PlayerRoutine, UroUroRoutine } from '@/stages/004/Character'
 import { Field } from '@/stages/004/Field'
-import PixiFps from "pixi-fps";
+import { createPixiApp } from "@/common/createPixiApp"
 
 export default Vue.extend({
   data(): {
-    pixiApp: PIXI.Application | null;
     field: Field | null;
     pressedKeyCodeSet: Set<number>;
     id: number;
     } {
     return {
-      pixiApp: null,
       field: null,
       pressedKeyCodeSet: new Set(),
       id: 0
     }
   },
-  mounted() {
+  async mounted() {
     this.id = Math.floor(Math.random() * 100)
-    PIXI.settings.RESOLUTION = window.devicePixelRatio
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
+
+    // ルートを離れたら Pixi アプリとキー入力を片付ける。
+    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    this.$once("hook:beforeDestroy", () => {
+      destroyed = true
+      window.onkeydown = null
+      window.onkeyup = null
+      this.field = null
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
+    })
 
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const size = { width: 320, height: 240 }
-    this.pixiApp = new PIXI.Application(size)
-
-    const container = this.$refs["pixi_area"] as any
-    container.appendChild(this.pixiApp.view)
+    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 320, height: 240 })
+    if (destroyed) {
+      app.destroy(true, { children: true })
+      return
+    }
+    pixiApp = app
 
     // 背景色
     const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
     bg.width = 320
     bg.height = 240
     bg.tint = 0xcccccc
-    this.pixiApp.stage.addChild(bg)
+    app.stage.addChild(bg)
 
-    PIXI.utils.clearTextureCache()
-    PIXI.Loader.shared
-      .reset()
-      .add("/arpg-sample/images/chara01.json")
-      .add("/arpg-sample/images/chara02.json")
-      .add('/arpg-sample/images/mapchip.png')
-      .load(() => {
-        // フィールド
-        const mapchipTexture = PIXI.Loader.shared.resources["/arpg-sample/images/mapchip.png"].texture
-        this.field = new Field(mapchipTexture)
-        this.pixiApp!.stage.addChild(this.field)
-        // プレイヤー
-        const chara1 = new Character(
-          PIXI.Loader.shared.resources["/arpg-sample/images/chara01.json"].spritesheet!,
-          new PlayerRoutine(this.pressedKeyCodeSet)
-        )
-        chara1.position.set(180, 110)
-        this.field.addCharacter(chara1, true)
-        // NPC
-        const chara2 = new Character(
-          PIXI.Loader.shared.resources["/arpg-sample/images/chara02.json"].spritesheet!,
-          new UroUroRoutine()
-        )
-        chara2.position.set(140, 90)
-        this.field.addCharacter(chara2)
+    const [sheet1, sheet2, mapchipTexture] = await Promise.all([
+      PIXI.Assets.load<PIXI.Spritesheet>("/arpg-sample/images/chara01.json"),
+      PIXI.Assets.load<PIXI.Spritesheet>("/arpg-sample/images/chara02.json"),
+      PIXI.Assets.load<PIXI.Texture>("/arpg-sample/images/mapchip.png")
+    ])
+    if (destroyed) {
+      return
+    }
+    // フィールド
+    this.field = new Field(mapchipTexture)
+    app.stage.addChild(this.field)
+    // プレイヤー
+    const chara1 = new Character(sheet1, new PlayerRoutine(this.pressedKeyCodeSet))
+    chara1.position.set(180, 110)
+    this.field.addCharacter(chara1, true)
+    // NPC
+    const chara2 = new Character(sheet2, new UroUroRoutine())
+    chara2.position.set(140, 90)
+    this.field.addCharacter(chara2)
 
-        // FPSカウンタ
-        /*
-        const fpsCounter = new PixiFps()
-        fpsCounter.position.x = 4
-        fpsCounter.position.y = 220
-        fpsCounter. style = {
-          fontSize: 16,
-          fill: '#FFF'
-        } as PIXI.TextStyle
-        this.pixiApp!.stage.addChild(fpsCounter)
-        */
-      })
+    // FPSカウンタ
+    /*
+    const fpsCounter = new FpsText(app.ticker)
+    fpsCounter.position.set(4, 220)
+    app.stage.addChild(fpsCounter)
+    */
 
     // メインループ
-    this.pixiApp.ticker.add(this.update)
+    app.ticker.add(this.update)
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
@@ -100,17 +98,11 @@ export default Vue.extend({
     onKeyUp(event: any) {
       this.pressedKeyCodeSet.delete(event.keyCode)
     },
-    update(delta: number) {
-      // console.log(delta)
+    update() {
       if (this.field != null) {
         this.field.update()
       }
     }
-  },
-  beforeDestroy() {
-    // this.pixiApp!.ticker.remove(this.update)
-    console.log('bdd')
-    this.pixiApp!.destroy(true)
   },
   components: {},
   computed: {},

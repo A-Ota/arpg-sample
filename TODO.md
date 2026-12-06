@@ -118,9 +118,25 @@
 
 ### フェーズ 3：stage 002〜004
 
-- [ ] 002、003（Graphics、Loader、settings）
-- [ ] 004（Character の Graphics、Field の ParticleContainer、pixi-fps）
-- 確認：各ルートで表示、移動、再訪
+- [x] 002、003（Graphics、Loader、settings）
+  - 001 と同じ形にした：`createPixiApp(el, { width: 320, height: 240 })`、`await PIXI.Assets.load()`、`$once('hook:beforeDestroy')` でキー入力を外して `app.destroy(true, { children: true })`、`destroyed` フラグで読み込み完了前の離脱に対応する
+  - 影の Graphics は `ellipse(0, 28, 16, 10).fill({ color: 0x000000, alpha: 1 })` にした（`lineStyle(0)` は不要になった）
+  - ticker の登録をスプライトシートの読み込み後にした（002 は 001 と同じく、読み込み前にキーを押すと例外になっていた）。更新は移行前と同じく 1 描画フレームに 1 回のままにした。001 にある 60FPS 固定の更新ループは入れていない
+  - 003 の 2 つのスプライトシートは `Promise.all` でまとめて読み込む
+- [x] 004（Character の Graphics、Field の ParticleContainer、pixi-fps）
+  - `Field` の `fieldContainer` を `ParticleContainer` から `Container` にした
+  - `texture.clone()` の後に `frame` を代入する書き方は v8 では使えない（`Texture.frame` が読み取り専用）。`Field.cutTexture(x, y, w, h)` を追加し、`new PIXI.Texture({ source: this.texture.source, frame })` で切り出す
+  - `PIXI.utils.clearTextureCache()` は削除した（`Assets` のキャッシュを使う）
+  - `pixiApp` を `data` から外し、`mounted` 内のローカル変数にした。`beforeDestroy` の `pixiApp!.destroy(true)` と `console.log('bdd')` は `$once` の後片付けにまとめた
+  - pixi-fps の import を削除した。FPS 表示は移行前からコメントアウトされていたので、`FpsText` で書き直したうえでコメントアウトのままにした。`FpsText` の画面確認は 005 で行う
+- [ ] 確認：各ルートで表示、移動、再訪
+  - スクリプト部分を `./tmp` に取り出し、`src/stages/004/*.ts` とあわせて `npx tsc --noEmit -p tmp/tsconfig.phase3.json` で型チェックし、エラーなし。画面での確認は未実施
+  - `vue-cli-service lint --no-fix src/stages/002 src/stages/003 src/stages/004`：エラー 3 件はすべて移行前からある（下の注意点を参照）。警告は移行前より減った
+
+**フェーズ 3 で分かった注意点**
+
+- **lint の Parsing error**：@typescript-eslint 2.34 は TS 5 のタプル型（`[number, number]` など）を解析できず、`Parsing error: Cannot read property 'map' of undefined` になる。003 の `View.vue` と 004 の `Character.ts` は移行前の `calcMoveXY` の戻り値の型が原因で、HEAD 版でも同じエラーになる。新しく書くコードではタプル型の注釈を避ける（例：`Promise.all` の結果に注釈を付ける代わりに `Assets.load<T>()` に型引数を渡す）。根本的な対処はフェーズ 10 で検討する
+- **改行コード**：002〜004 のファイルは CRLF。スクリプトで書き換えるときは改行コードを保つ
 
 ### フェーズ 4：stage 005〜011
 
