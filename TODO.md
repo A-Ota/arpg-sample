@@ -93,6 +93,7 @@
   - 方針として決定。置き換え自体は各ステージのフェーズで行う（対象：005〜009、999 の `Field.ts`、game 03 の `Field.ts`）
 - [ ] 確認：各部品を 001 で表示できること
   - 型チェック（`npx tsc --noEmit -p .` で `src/common` にエラーなし）と `vue-cli-service lint --no-fix src/common` は通過。画面での確認は未実施（フェーズ 2 の 001 移行時にあわせて行う）
+  - 001 で使うのは `createPixiApp` だけ。`FpsText` は 004、`SortableContainer` は 005 で使い始めるので、それぞれのフェーズで画面確認する
 
 **フェーズ 1 で分かった注意点**
 
@@ -102,8 +103,18 @@
 
 ### フェーズ 2：stage 001
 
-- [ ] feature/pixi8 の `vue-app/src/stages/001/View.vue` の差分を移植する（初期化ヘルパーを使う形に整える）
-- 確認：`#/stages/001` でキャラクターの表示と移動を確認し、別ルートへ移動してから戻る
+- [x] feature/pixi8 の `vue-app/src/stages/001/View.vue` の差分を移植する（初期化ヘルパーを使う形に整える）
+  - `createPixiApp(el, { width: 320, height: 240 })` で初期化し、`PIXI.settings` を除いた。Loader を `await PIXI.Assets.load()` にした。feature/pixi8 の `preference: 'webgpu'` とレンダラー種別の `console.log` は移植していない
+  - 移行前は後片付けがなかったので、`this.$once('hook:beforeDestroy', ...)` で `window.onkeydown` / `onkeyup` を外し、`app.destroy(true, { children: true })` を呼ぶようにした。`init` や `Assets.load` の完了前にルートを離れた場合は、`destroyed` フラグで後続の処理を止める
+  - ticker の登録をスプライトシートの読み込み後にした。移行前は、読み込みが終わる前にキーを押すと `this.chara!` が null で例外になったため
+  - ticker のコールバックは引数の `ticker.elapsedMS` を使う
+- [ ] 確認：`#/stages/001` でキャラクターの表示と移動を確認し、別ルートへ移動してから戻る
+  - スクリプト部分を `./tmp` に取り出して `tsc --noEmit` で型チェックし、エラーなし。`vue-cli-service lint --no-fix src/stages/001/View.vue` はエラーなし（警告 11 件は移行前からある `any` と非 null アサーション）。画面での確認は未実施
+
+**フェーズ 2 で分かった注意点**
+
+- **`.vue` の型チェック方法**：`npm run build` はモジュール未解決エラーで止まり、型チェック結果が出ない。それまでの間は `<script lang="ts">` の中身を `./tmp/*.ts` に取り出し、`tsconfig.json` を extends して `src/shims-*.d.ts` と `src/pixi-global.d.ts` を include した tsconfig で `npx tsc --noEmit -p` を実行して確認する
+- **Pixi オブジェクトを `data` に置かない**：`Application` を `data` に入れると Vue 2 が深いリアクティブ化を行う。001 では `mounted` 内のローカル変数とクロージャで保持した（`chara` は移行前から `data` にあるので変えていない）
 
 ### フェーズ 3：stage 002〜004
 
