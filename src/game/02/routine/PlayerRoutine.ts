@@ -17,7 +17,7 @@ export class PlayerRoutine extends RoutineBase {
     let nextFireFrame = 0
     while (true) {
       if (nextFireFrame === 0) {
-        const bullet = new Actor(new SimpleAppearance('/images/game/02/shot_red.png'), new BulletRoutine(), this.actor.game)
+        const bullet = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/shot_red.png'), new BulletRoutine(), this.actor.game)
         bullet.position.set(this.actor.x, this.actor.y)
         this.actor.game.addActor(bullet, 'playerShot')
         nextFireFrame = 4
@@ -32,7 +32,7 @@ export class PlayerRoutine extends RoutineBase {
     let nextFireFrame = 0
     while (true) {
       if (nextFireFrame === 0) {
-        const bullet = new Actor(new RotateAppearance('/images/game/02/shot_blue.png', 10), new BulletRoutine(), this.actor.game)
+        const bullet = new Actor(new RotateAppearance('/arpg-sample/images/game/02/shot_blue.png', 10), new BulletRoutine(), this.actor.game)
         bullet.position.set(this.actor.x + 10, this.actor.y)
         this.actor.game.addActor(bullet, 'playerShot')
         nextFireFrame = 4

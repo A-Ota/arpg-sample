@@ -1,3 +1,4 @@
+import * as PIXI from "pixi.js"
 import { Game } from "../Game"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"

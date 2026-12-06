@@ -95,6 +95,7 @@ import Vue from "vue"
 import * as PIXI from "pixi.js"
 import InputManager from '@/stages/014/InputManager'
 import stage0json from '@/assets/game/01/stage0.json'
+import { createPixiApp } from "@/common/createPixiApp"
 
 class FpsCounter {
   private ms = 0
@@ -169,7 +170,7 @@ class ScoreArea extends PIXI.Container {
       const num = Math.floor(this.score / tmp) % 10
       const sprite = this.numSprites[i]
       sprite.visible = (i === 0 || this.score >= tmp)
-      sprite.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/num${num}-s.png`].texture
+      sprite.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/num${num}-s.png`)
     }
   }
 }
@@ -221,9 +222,9 @@ class ComboArea extends PIXI.Container {
     const num1 = Math.floor(this.comboCount / 1) % 10
     const num2 = Math.floor(this.comboCount / 10) % 10
     const num3 = Math.floor(this.comboCount / 100) % 10
-    this.num1.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/num${num1}.png`].texture
-    this.num2.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/num${num2}.png`].texture
-    this.num3.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/num${num3}.png`].texture
+    this.num1.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/num${num1}.png`)
+    this.num2.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/num${num2}.png`)
+    this.num3.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/num${num3}.png`)
     if (this.comboCount < 10) {
       this.container.x = 0
       this.num1.visible = true
@@ -252,7 +253,7 @@ class Bubble extends PIXI.Sprite {
   constructor(public color: ColorType) {
     super()
     this.anchor.set(0.5, 0.5)
-    this.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/bubble-${color}.png`].texture
+    this.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/bubble-${color}.png`)
   }
   public break(scaleUp: boolean) {
     this.status = 'deleting'
@@ -290,7 +291,7 @@ class Sakana extends PIXI.Sprite {
   private ySpeed = 0
   private coroutine: Generator | null = null
   constructor(private inputManger: InputManager) {
-    super(PIXI.Loader.shared.resources["/arpg-sample/images/game/01/sakana-bl.png"].texture)
+    super(PIXI.Texture.from("/arpg-sample/images/game/01/sakana-bl.png"))
     this.position.x = SAKANA_X
     this.anchor.set(0.5, 0.5)
   }
@@ -322,21 +323,21 @@ class Sakana extends PIXI.Sprite {
     const newColor = this.colorFromInput()
     if (oldColor != newColor) {
       this.color = newColor
-      this.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/sakana-${this.color}.png`].texture
+      this.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/sakana-${this.color}.png`)
     }
   }
   public damaged() {
     this.coroutine = this.damageCoroutine()
   }
   *damageCoroutine() {
-    this.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/sakana-${this.color}-d.png`].texture
+    this.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/sakana-${this.color}-d.png`)
     for (let i = 0; i < 3; ++i) {
       yield; yield; yield; yield;
       this.visible = false
       yield; yield; yield; yield;
       this.visible = true
     }
-    this.texture = PIXI.Loader.shared.resources[`/arpg-sample/images/game/01/sakana-${this.color}.png`].texture
+    this.texture = PIXI.Texture.from(`/arpg-sample/images/game/01/sakana-${this.color}.png`)
   }
   colorFromInput(): ColorType {
     if (this.inputManger.isPressing(KEY_CODE_RED)) {
@@ -409,7 +410,7 @@ class Field extends PIXI.Container {
     this.updateWall()
     this.bubbles = this.bubbles.filter(bubble => {
       if (bubble.status == 'deleted') {
-        bubble.parent.removeChild(bubble)
+        bubble.removeFromParent()
         return false
       }
       return true
@@ -456,7 +457,7 @@ class Field extends PIXI.Container {
       this.walls.push(ground)
       this.walls = this.walls.filter(wall => {
         if (wall.x < -this.x - 128) {
-          wall.parent.removeChild(wall)
+          wall.removeFromParent()
           return false
         }
         return true
@@ -501,7 +502,7 @@ class Field extends PIXI.Container {
     this.sakana.x = -this.x + SAKANA_X
     // 現在の視界付近の泡を生成
     this.bubbles.forEach(bubble => {
-      bubble.parent.removeChild(bubble)
+      bubble.removeFromParent()
     })
     this.bubbles = []
     this.bubblePlaces.forEach(bubblePlace => {
@@ -530,7 +531,6 @@ class Field extends PIXI.Container {
 
 export default Vue.extend({
   data(): {
-    pixiApp: PIXI.Application | null;
     inputManager: InputManager;
     fpsCounter: FpsCounter;
     field: Field | null;
@@ -543,7 +543,6 @@ export default Vue.extend({
     tipsTextDelay: number;
     } {
     return {
-      pixiApp: null,
       inputManager: new InputManager(),
       fpsCounter: new FpsCounter(),
       field: null,
@@ -556,102 +555,114 @@ export default Vue.extend({
       tipsTextDelay: 0
     }
   },
-  mounted() {
-    PIXI.settings.RESOLUTION = window.devicePixelRatio
-    // PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.LINEAR
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
-    // PIXI.settings.TARGET_FPMS = 1
+  async mounted() {
     if (!this.isEditorMode) {
       this.editing = false
     }
+    // ルートを離れたら Pixi アプリとキー入力を片付ける。
+    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    this.$once("hook:beforeDestroy", () => {
+      destroyed = true
+      window.onkeydown = null
+      window.onkeyup = null
+      this.field = null
+      this.scoreArea = null
+      this.comboArea = null
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
+    })
+
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const size = { width: 640, height: 480 }
-    this.pixiApp = new PIXI.Application(size)
-    this.pixiApp.ticker.maxFPS = 60
-    this.pixiApp.ticker.minFPS = 60
-
-    const container = this.$refs["pixi_area"] as any
-    container.appendChild(this.pixiApp.view)
+    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 640, height: 480 })
+    if (destroyed) {
+      app.destroy(true, { children: true })
+      return
+    }
+    pixiApp = app
+    app.ticker.maxFPS = 60
+    app.ticker.minFPS = 60
 
     // 背景色
     const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
     bg.width = 320
     bg.height = 240
     bg.tint = 0x2f85c8
-    this.pixiApp.stage.addChild(bg)
-    this.pixiApp.stage.scale.x = SCALE
-    this.pixiApp.stage.scale.y = SCALE
+    app.stage.addChild(bg)
+    app.stage.scale.x = SCALE
+    app.stage.scale.y = SCALE
 
-    PIXI.utils.clearTextureCache()
-    PIXI.Loader.shared
-      .reset()
-      .add("/arpg-sample/images/game/01/sakana-r.png")
-      .add("/arpg-sample/images/game/01/sakana-g.png")
-      .add("/arpg-sample/images/game/01/sakana-b.png")
-      .add("/arpg-sample/images/game/01/sakana-y.png")
-      .add("/arpg-sample/images/game/01/sakana-lb.png")
-      .add("/arpg-sample/images/game/01/sakana-p.png")
-      .add("/arpg-sample/images/game/01/sakana-w.png")
-      .add("/arpg-sample/images/game/01/sakana-bl.png")
-      .add("/arpg-sample/images/game/01/sakana-r-d.png")
-      .add("/arpg-sample/images/game/01/sakana-g-d.png")
-      .add("/arpg-sample/images/game/01/sakana-b-d.png")
-      .add("/arpg-sample/images/game/01/sakana-y-d.png")
-      .add("/arpg-sample/images/game/01/sakana-lb-d.png")
-      .add("/arpg-sample/images/game/01/sakana-p-d.png")
-      .add("/arpg-sample/images/game/01/sakana-w-d.png")
-      .add("/arpg-sample/images/game/01/sakana-bl-d.png")
-      .add("/arpg-sample/images/game/01/bubble-r.png")
-      .add("/arpg-sample/images/game/01/bubble-g.png")
-      .add("/arpg-sample/images/game/01/bubble-b.png")
-      .add("/arpg-sample/images/game/01/bubble-y.png")
-      .add("/arpg-sample/images/game/01/bubble-lb.png")
-      .add("/arpg-sample/images/game/01/bubble-p.png")
-      .add("/arpg-sample/images/game/01/bubble-w.png")
-      .add("/arpg-sample/images/game/01/bubble-bl.png")
-      .add("/arpg-sample/images/game/01/combo.png")
-      .add("/arpg-sample/images/game/01/num1.png")
-      .add("/arpg-sample/images/game/01/num2.png")
-      .add("/arpg-sample/images/game/01/num3.png")
-      .add("/arpg-sample/images/game/01/num4.png")
-      .add("/arpg-sample/images/game/01/num5.png")
-      .add("/arpg-sample/images/game/01/num6.png")
-      .add("/arpg-sample/images/game/01/num7.png")
-      .add("/arpg-sample/images/game/01/num8.png")
-      .add("/arpg-sample/images/game/01/num9.png")
-      .add("/arpg-sample/images/game/01/num0.png")
-      .add("/arpg-sample/images/game/01/num1-s.png")
-      .add("/arpg-sample/images/game/01/num2-s.png")
-      .add("/arpg-sample/images/game/01/num3-s.png")
-      .add("/arpg-sample/images/game/01/num4-s.png")
-      .add("/arpg-sample/images/game/01/num5-s.png")
-      .add("/arpg-sample/images/game/01/num6-s.png")
-      .add("/arpg-sample/images/game/01/num7-s.png")
-      .add("/arpg-sample/images/game/01/num8-s.png")
-      .add("/arpg-sample/images/game/01/num9-s.png")
-      .add("/arpg-sample/images/game/01/num0-s.png")
-      .add("/arpg-sample/images/game/01/wave.png")
-      .add("/arpg-sample/images/game/01/ground.png")
-      .load(() => {
-        this.field = new Field(this.inputManager)
-        this.pixiApp!.stage.addChild(this.field)
-        this.scoreArea = new ScoreArea(this.field)
-        this.scoreArea.position.set(316, 240)
-        this.pixiApp!.stage.addChild(this.scoreArea)
-        this.comboArea = new ComboArea(this.field)
-        this.comboArea.position.set(260, 48)
-        this.pixiApp!.stage.addChild(this.comboArea)
-        if (this.isEditorMode) {
-          this.onClickLoad()
-        } else {
-          this.field!.import(stage0json)
-        }
-        // メインループ
-        this.pixiApp!.ticker.add(this.update)
-      })
-
+    // 読み込んだテクスチャは Assets のキャッシュに URL で登録され、PIXI.Texture.from(url) / PIXI.Sprite.from(url) で取り出せる
+    await PIXI.Assets.load([
+      "/arpg-sample/images/game/01/sakana-r.png",
+      "/arpg-sample/images/game/01/sakana-g.png",
+      "/arpg-sample/images/game/01/sakana-b.png",
+      "/arpg-sample/images/game/01/sakana-y.png",
+      "/arpg-sample/images/game/01/sakana-lb.png",
+      "/arpg-sample/images/game/01/sakana-p.png",
+      "/arpg-sample/images/game/01/sakana-w.png",
+      "/arpg-sample/images/game/01/sakana-bl.png",
+      "/arpg-sample/images/game/01/sakana-r-d.png",
+      "/arpg-sample/images/game/01/sakana-g-d.png",
+      "/arpg-sample/images/game/01/sakana-b-d.png",
+      "/arpg-sample/images/game/01/sakana-y-d.png",
+      "/arpg-sample/images/game/01/sakana-lb-d.png",
+      "/arpg-sample/images/game/01/sakana-p-d.png",
+      "/arpg-sample/images/game/01/sakana-w-d.png",
+      "/arpg-sample/images/game/01/sakana-bl-d.png",
+      "/arpg-sample/images/game/01/bubble-r.png",
+      "/arpg-sample/images/game/01/bubble-g.png",
+      "/arpg-sample/images/game/01/bubble-b.png",
+      "/arpg-sample/images/game/01/bubble-y.png",
+      "/arpg-sample/images/game/01/bubble-lb.png",
+      "/arpg-sample/images/game/01/bubble-p.png",
+      "/arpg-sample/images/game/01/bubble-w.png",
+      "/arpg-sample/images/game/01/bubble-bl.png",
+      "/arpg-sample/images/game/01/combo.png",
+      "/arpg-sample/images/game/01/num1.png",
+      "/arpg-sample/images/game/01/num2.png",
+      "/arpg-sample/images/game/01/num3.png",
+      "/arpg-sample/images/game/01/num4.png",
+      "/arpg-sample/images/game/01/num5.png",
+      "/arpg-sample/images/game/01/num6.png",
+      "/arpg-sample/images/game/01/num7.png",
+      "/arpg-sample/images/game/01/num8.png",
+      "/arpg-sample/images/game/01/num9.png",
+      "/arpg-sample/images/game/01/num0.png",
+      "/arpg-sample/images/game/01/num1-s.png",
+      "/arpg-sample/images/game/01/num2-s.png",
+      "/arpg-sample/images/game/01/num3-s.png",
+      "/arpg-sample/images/game/01/num4-s.png",
+      "/arpg-sample/images/game/01/num5-s.png",
+      "/arpg-sample/images/game/01/num6-s.png",
+      "/arpg-sample/images/game/01/num7-s.png",
+      "/arpg-sample/images/game/01/num8-s.png",
+      "/arpg-sample/images/game/01/num9-s.png",
+      "/arpg-sample/images/game/01/num0-s.png",
+      "/arpg-sample/images/game/01/wave.png",
+      "/arpg-sample/images/game/01/ground.png"
+    ])
+    if (destroyed) {
+      return
+    }
+    this.field = new Field(this.inputManager)
+    app.stage.addChild(this.field)
+    this.scoreArea = new ScoreArea(this.field)
+    this.scoreArea.position.set(316, 240)
+    app.stage.addChild(this.scoreArea)
+    this.comboArea = new ComboArea(this.field)
+    this.comboArea.position.set(260, 48)
+    app.stage.addChild(this.comboArea)
+    if (this.isEditorMode) {
+      this.onClickLoad()
+    } else {
+      this.field.import(stage0json)
+    }
+    // メインループ
+    app.ticker.add(this.update)
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
@@ -667,7 +678,7 @@ export default Vue.extend({
       }
       this.inputManager.onKeyUp(event.keyCode)
     },
-    update(delta: number) {
+    update() {
       // TIPS表示中や編集中は更新しない
       if (this.editing || this.tipsText != null) {
         this.tipsTextDelay = Math.max(0, this.tipsTextDelay - 1)
@@ -696,7 +707,7 @@ export default Vue.extend({
       this.editingInfo.selectedColor = color
     },
     onClickCanvas(event: MouseEvent) {
-      if (!this.isEditorMode) {
+      if (!this.isEditorMode || this.field == null) {
         return
       }
       const point = new PIXI.Point(event.clientX / SCALE - this.field!.position.x, event.clientY / SCALE)
@@ -729,10 +740,6 @@ export default Vue.extend({
     closeTips() {
       this.tipsText = null
     }
-  },
-  beforeDestroy() {
-    // this.pixiApp!.ticker.remove(this.update)
-    this.pixiApp!.destroy(true)
   },
   components: {},
   computed: {

@@ -1,3 +1,4 @@
+import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor"
 import { AppearanceBase } from "./ApppearanceBase"
 
@@ -11,8 +12,8 @@ export class LaserAppearance extends AppearanceBase {
   }
   setup (actor: Actor) {
     this.root = new PIXI.Container(),
-    this.sprite1 = PIXI.Sprite.from('/images/game/02/laser_red_1.png'),
-    this.sprite2 = PIXI.Sprite.from('/images/game/02/laser_red_2.png')
+    this.sprite1 = PIXI.Sprite.from('/arpg-sample/images/game/02/laser_red_1.png'),
+    this.sprite2 = PIXI.Sprite.from('/arpg-sample/images/game/02/laser_red_2.png')
     this.actor = actor
     this.root.y = -10
     this.root.alpha = 0

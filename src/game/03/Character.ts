@@ -43,13 +43,11 @@ export class Character {
 
     // 当たり判定
     this.debugCircle = new PIXI.Graphics()
-    this.debugCircle.lineStyle(2, 0xFF5555, 1)
     this.debugCircle.alpha = 0.7
-    this.debugCircle.drawCircle(0, 0, 11)
+    this.debugCircle.circle(0, 0, 11).stroke({ width: 2, color: 0xFF5555, alpha: 1 })
     this.debugRect = new PIXI.Graphics()
-    this.debugRect.lineStyle(2, 0x5555FF, 1)
     this.debugRect.alpha = 0.7
-    this.debugRect.drawRect(this.hitRect.x, this.hitRect.y, this.hitRect.width, this.hitRect.height)
+    this.debugRect.rect(this.hitRect.x, this.hitRect.y, this.hitRect.width, this.hitRect.height).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
   }
   private syncTexture() {
     this.bodySprite.texture = this.sheet.textures[`character-${this.currentDirection}-${this.animationStep === 3 ? 1 : this.animationStep}`]

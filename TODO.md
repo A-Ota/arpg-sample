@@ -240,10 +240,34 @@
 
 ### フェーズ 8：game 01〜03
 
-- [ ] 01：Loader、settings、view
-- [ ] 02：`display.Stage`（pixi-layers）、pixi-ease。入力処理の順序（`enterUpdate()` → `game.update(delta)` → `leaveUpdate()`）は変えない。ticker の引数が Ticker になる点に注意する
-- [ ] 03：pixi-fps、Graphics、ParticleContainer
-- 確認：各ルートで操作し、再訪後も一度の入力に一度だけ反応すること
+- [x] 01：Loader、settings、view
+  - View は 001〜017 と同じ形にした（`createPixiApp(el, { width: 640, height: 480 })`、`$once('hook:beforeDestroy')` でキー入力を外して `app.destroy(true, { children: true })`、`destroyed` フラグ、`pixiApp` を `data` から外す、ticker の登録は読み込み後）。`ticker.maxFPS` / `minFPS` の 60 固定と stage の 2 倍拡大はそのまま
+  - 47 枚の画像は `PIXI.Assets.load([...])` でまとめて読み込む。`PIXI.Loader.shared.resources[url].texture` は `PIXI.Texture.from(url)` にした（v8 の `Texture.from(文字列)` は Assets のキャッシュを引く。`Sprite.from(url)` も同じ）。`PIXI.utils.clearTextureCache()` は削除した
+  - `bubble.parent.removeChild(bubble)` は `removeFromParent()` にした（v8 では `parent` が null になりうる型）
+  - エディタモードでのキャンバスのクリックは、読み込み完了前なら何もしないようにした
+- [x] 02：`display.Stage`（pixi-layers）、pixi-ease。入力処理の順序（`enterUpdate()` → `game.update(delta)` → `leaveUpdate()`）は変えない。ticker の引数が Ticker になる点に注意する
+  - テンプレートの `<canvas>` に描くので、016 の `Overlay.vue` と同じく `new PIXI.Application()` → `await init({ canvas, ..., preference: 'webgl' })` にした。resolution と scaleMode は移行前と同じく指定しない。canvas は Vue が管理するので、`destroy(false, { children: true })` で canvas を残す
+  - `app.stage = new PIXI.display.Stage()` は削除し、通常の `app.stage` を使う
+  - ticker のコールバックは `(ticker) => game.update(ticker.deltaTime)`。入力の順序は変えていない
+  - 移行前は後片付けがなかったので、`onUnmounted` で `app.destroy` する。`init` や読み込みの完了前のアンマウントは `destroyed` フラグで止める
+  - v8 の `Sprite.from(文字列)` はキャッシュを引くだけなので、ゲーム内で使う画像を `Game.ts` の `TEXTURE_URLS` にまとめ、ゲーム開始前に `PIXI.Assets.load(TEXTURE_URLS)` する。弾やレーザーを後から作る場合も、ここに追加する
+  - 画像パスが `/images/game/02/...` で配信パス（`/arpg-sample/`）を含んでいなかったので、`/arpg-sample/images/game/02/...` に直した
+  - `Game.ts`、`Actor.ts`、`appearance/*.ts` は import なしでグローバルの `PIXI`（`@types/pixi.js` の名前空間）を使っていたので、`import * as PIXI from "pixi.js"` を追加した
+  - 当たり判定の `getBounds().contains(x, y)` は `containsPoint(x, y)` にした（v8 の `getBounds()` は `Bounds` を返す）
+  - pixi-ease の `Easing` / `ease` は import されていただけで使っていなかったので、import を削除した
+- [x] 03：pixi-fps、Graphics、ParticleContainer
+  - 007 と同じ置き換え（背景の `ParticleContainer` → `Container`、`texture.clone()` ＋ `frame` 代入 → `cutTexture()`、`PixiFps` → `FpsText(app.ticker)`、`added` イベントの引数の親に FPS 表示を追加、Graphics の `rect()` / `circle()` → `.stroke()`）
+  - View は 007 と同じ形にした。画像とスプライトシート 2 つは `Promise.all` で `Assets.load<T>()` する。キャラの影は `new PIXI.Texture({ source, frame })` で切り出す
+  - デバッグ表示ボタンは読み込み完了前に押しても例外にならないよう `this.field?.setDebugMode()` にし、読み込み後に現在の `isDebugMode` を反映する
+- [ ] 確認：各ルートで操作し、再訪後も一度の入力に一度だけ反応すること
+  - スクリプト部分を `./tmp/p8` に取り出し（02 の相対 import は `@/game/02/` に読み替え、01 は `$route` の型のため `import "vue-router"` を追加）、`src/game/**/*.ts` とあわせて `npx tsc --noEmit -p tmp/tsconfig.phase8.json` で型チェックし、エラーなし
+  - `vue-cli-service lint --no-fix src/game`：エラー 3 件はすべて HEAD 版でも出る（01 の `View.vue` と 03 の `Character.ts` のタプル型の Parsing error、03 の `Field.ts` の no-inferrable-types）。警告は 24 件から 14 件に減った
+  - 画面での確認は未実施。01 はチュートリアルの TIPS 表示とスコア・コンボの数字の切り替え、`?editorMode=1` での泡の配置、02 は自機の移動・Z の連射・X のレーザー（押す・押し続ける・離す）と、弾が敵に当たると消えること、03 はキャラの移動・壁との衝突・デバッグ表示（FPS を含む）を見る。02 の敵の画像は外部 URL（pixijs.io）から読み込むので、オフラインでは読み込みに失敗してゲームが始まらない
+
+**フェーズ 8 で分かった注意点**
+
+- **Vue の `data` に Pixi オブジェクトが残っている**：01 は `field` / `scoreArea` / `comboArea` を `data` に置いたまま。エディタのテンプレートが `field.maxLength` / `field.x` を `v-model` で使うため、構造は変えていない
+- **`Sprite.from(文字列)` / `Texture.from(文字列)`**：v5 は未読み込みの URL を渡すとその場で読み込んだが、v8 は Assets のキャッシュを引くだけで、未読み込みなら警告を出して `undefined` を返す。みかんでも URL 文字列で `from` を呼んでいる箇所は、事前に `Assets.load` されているかを確認する
 
 ### フェーズ 9：みかん
 

@@ -13,11 +13,10 @@
   </div>
 </template>
 <script lang="ts">
-import { defineComponent, onMounted, ref } from '@vue/composition-api'
-import { Easing, ease } from 'pixi-ease'
+import { defineComponent, onMounted, onUnmounted, ref } from '@vue/composition-api'
 import * as PIXI from 'pixi.js'
-import useInputManager, { InputManager } from './useInputManager'
-import { Game } from './Game'
+import useInputManager from './useInputManager'
+import { Game, TEXTURE_URLS } from './Game'
 import { Actor } from './actor/Actor'
 import { SimpleAppearance } from './appearance/SimpleAppearance'
 import { PlayerRoutine } from './routine/PlayerRoutine'
@@ -34,12 +33,13 @@ export default defineComponent({
     const canvasRef = ref()
     const inputManager = useInputManager()
     let game: Game | null = null
-    const update = (delta: number) => {
+    // v8 の ticker のコールバックは Ticker を受け取る。経過フレーム数は ticker.deltaTime
+    const update = (ticker: PIXI.Ticker) => {
       if (game == null) {
         return
       }
       inputManager.enterUpdate()
-      game.update(delta)
+      game.update(ticker.deltaTime)
       inputManager.leaveUpdate()
       /*
       const debugGamePad = gamePads![0]!
@@ -50,25 +50,45 @@ export default defineComponent({
       */
       // console.log(navigator.getGamepads()![0]!.buttons[0])
     }
-    onMounted(() => {
+    // アンマウント時に Pixi アプリを片付ける。
+    // init や読み込みの完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    onUnmounted(() => {
+      destroyed = true
+      game = null
+      pixiApp?.destroy(false, { children: true })
+      pixiApp = null
+    })
+    onMounted(async () => {
       gamePads = navigator.getGamepads()
-      const app = new PIXI.Application({
+      // テンプレートの canvas に描画する（v8 では view ではなく canvas で渡す）
+      const app = new PIXI.Application()
+      await app.init({
         width: 640,
         height: 480,
-        view: canvasRef.value,
+        canvas: canvasRef.value,
         // transparent: true,
         autoStart: true,
         preserveDrawingBuffer: true,
-        backgroundColor: 0x004400
+        backgroundColor: 0x004400,
+        preference: 'webgl'
       })
+      if (destroyed) {
+        app.destroy(false, { children: true })
+        return
+      }
+      pixiApp = app
       app.ticker.maxFPS = 60
       app.ticker.minFPS = 60
 
-      // pixi-layer周り
-      app.stage = new PIXI.display.Stage()
+      await PIXI.Assets.load(TEXTURE_URLS)
+      if (destroyed) {
+        return
+      }
       game = new Game()
       game.stage = app.stage
-      const player = new Actor(new SimpleAppearance('/images/game/02/fighter_a.png'), new PlayerRoutine(inputManager), game)
+      const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new PlayerRoutine(inputManager), game)
       player.position.set(320, 400)
       game.addActor(player, 'player')
       const enemy = new Actor(new SimpleAppearance('https://pixijs.io/examples/examples/assets/bunny.png'), null, game)
