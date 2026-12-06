@@ -4,7 +4,7 @@ import { CRTFilter } from './filter/CRTFilter'
 import { ReflectionFilter } from './filter/ReflectionFilter'
 import Mikan from './Mikan'
 import TitleScene from './TitleScene'
-import { ease, Easing } from 'pixi-ease'
+import { ease } from 'pixi-ease'
 import { generateStageOptions, sleep } from './Util'
 import { sound } from '@pixi/sound'
 import Button from './Button'
@@ -14,6 +14,8 @@ const RECOVER_FRAME_COUNT = 60 * 5
 export type FilterType = 'crt' | 'noise' | 'blur' | 'refrection' | 'spotlight'
 const SCREEN_WIDTH = 1280
 const SCREEN_HEIGHT = 720
+// StageLayer の RenderLayer 内での背景の zIndex（皿・影・みかんより下）
+const BG_Z_INDEX = -3
 
 const calcRecoverFrameCount = (stageNum: number) => {
   if (stageNum > 12) {
@@ -60,12 +62,12 @@ class Gauge extends PIXI.Container {
     containerRecover.addChild(this.gaugeRecoverMask)
     containerRecover.mask = this.gaugeRecoverMask
 
-    const lvTitle = new PIXI.Text('LV', { fontSize: 30, fill : 0x444444, align : 'center'})
+    const lvTitle = new PIXI.Text({ text: 'LV', style: { fontSize: 30, fill : 0x444444, align : 'center'} })
     lvTitle.anchor.set(0.5, 0.5)
     lvTitle.x = 90
     lvTitle.y = 54
     this.addChild(lvTitle)
-    this.lvNumText = new PIXI.Text(this.lv.toString(), { fontSize: 60, fill : 0x444444, align : 'center'})
+    this.lvNumText = new PIXI.Text({ text: this.lv.toString(), style: { fontSize: 60, fill : 0x444444, align : 'center'} })
     this.lvNumText.anchor.set(0.5, 0.5)
     this.lvNumText.x = 90
     this.lvNumText.y = 100
@@ -74,16 +76,14 @@ class Gauge extends PIXI.Container {
   public refresh() {
     this.gaugeMask.clear()
     this.gaugeMask
-      .beginFill(0xff0000)
       .moveTo(90, 90)
       .arc(90, 90, 100, Math.PI / 180 * -90, Math.PI / 180 * (this.gaugeAngle - 90), false)
-      .endFill()
+      .fill(0xff0000)
     this.gaugeRecoverMask.clear()
     this.gaugeRecoverMask
-      .beginFill(0xff0000)
       .moveTo(90, 90)
       .arc(90, 90, 100, Math.PI / 180 * -90, Math.PI / 180 * (this.gaugeRecoverAngle - 90), false)
-      .endFill()
+      .fill(0xff0000)
     this.lvNumText.text = this.lv.toString()
   }
 }
@@ -142,7 +142,7 @@ class UiLayer extends PIXI.Container {
     let step = 0
     const addAngle = (360 * (calcRecoverFrameCount(stageNum) / MAX_FRAME_COUNT)) / 80
     this.animationLock = true
-    animation.on('each', (easing: Easing) => {
+    animation.on('each', () => {
       // ゲージの回復アニメーション
       if (step < 80) {
         this.gauge.gaugeAngle += addAngle
@@ -152,7 +152,7 @@ class UiLayer extends PIXI.Container {
     })
     animation.once('complete', () => {
       this.animationLock = false
-      seikai.parent.removeChild(seikai)
+      seikai.removeFromParent()
       this.clearAnimationCompleteCallback()
       this.gauge.gaugeRecoverAngle = 0
     })
@@ -166,7 +166,8 @@ class StageLayer extends PIXI.Container {
   private frameCount = 0
   private saraList: Array<Sara>  = []
   private mikanList: Array<Mikan> = []
-  private group!:  PIXI.display.Group
+  // 背景・皿・影・みかん本体の描画順を zIndex で決めるレイヤー（v5 の pixi-layers の Group / Layer の代わり）
+  private layer!: PIXI.RenderLayer
   private bg!: PIXI.Sprite
   private spotlightContainer: PIXI.Container | null = null
   public paused = false
@@ -223,22 +224,24 @@ class StageLayer extends PIXI.Container {
     this.container = new PIXI.Container()
     this.addChild(this.container)
     this.container.sortableChildren = true
-    this.group = new PIXI.display.Group(0, true)
-    const layer = new PIXI.display.Layer(this.group)
-    this.container.addChild(layer)
+    this.layer = new PIXI.RenderLayer({ sortableChildren: true })
+    this.container.addChild(this.layer)
 
-    // 背景
+    // 背景（レイヤー内で最も下に描く）
     this.bg = PIXI.Sprite.from('/arpg-sample/images/mikan/dohyou.png')
     this.bg.y = -520
-    this.bg.parentGroup = this.group
-    this.bg.zIndex = 0
+    this.bg.zIndex = BG_Z_INDEX
+    this.layer.attach(this.bg)
     this.container.addChild(this.bg)
   }
 
   public nextStage(options: StageOptions) {
     this.saraList.forEach(sara => this.container.removeChild(sara))
     this.saraList.length = 0
-    this.mikanList.forEach(mikan => this.container.removeChild(mikan))
+    this.mikanList.forEach(mikan => {
+      mikan.detachFromLayer()
+      this.container.removeChild(mikan)
+    })
     this.mikanList.length = 0
     const saraStartX = (SCREEN_WIDTH / 2) - ((options.mikanNum - 1) * 160) / 2
 
@@ -255,13 +258,13 @@ class StageLayer extends PIXI.Container {
       if (options.startB != null && options.endB != null) {
         b = options.startB + (options.endB - options.startB) * (i / (options.mikanNum - 1))
       }
-      const mikan = new Mikan(this.group, i, h, s, b, this.mikanMoved.bind(this), this.mikanDropped.bind(this))
+      const mikan = new Mikan(this.layer, i, h, s, b, this.mikanMoved.bind(this), this.mikanDropped.bind(this))
       mikan.x = 240 + Math.random() * 800
       mikan.y = 150 + Math.random() * 350
       mikan.updateZOrder()
       this.container.addChild(mikan)
       this.mikanList.push(mikan)
-      const sara = new Sara(this.group)
+      const sara = new Sara(this.layer)
       sara.x = saraStartX + (160 * i)
       sara.y = 560
       this.container.addChild(sara)
@@ -308,23 +311,22 @@ class StageLayer extends PIXI.Container {
   }
 
   public addBlurFilter () {
-    this.addFilter(new PIXI.filters.BlurFilter(4, 2))
+    this.addFilter(new PIXI.BlurFilter({ strength: 4, quality: 2 }))
   }
 
   public addNoiseFilter () {
-    this.addFilter(new PIXI.filters.NoiseFilter(1.5))
+    this.addFilter(new PIXI.NoiseFilter({ noise: 1.5 }))
   }
 
   private addSpotlightFilter () {
     this.spotlightContainer = new PIXI.Container()
     const black = new PIXI.Graphics()
     black
-      .beginFill(0x000000)
-      .drawRect(-256 - 900, -256 - 300, 900, 512 + 600)
-      .drawRect(256, -256 - 300, 900, 512 + 600)
-      .drawRect(-256, -256 - 300, 512, 300)
-      .drawRect(-256, 256, 512, 300)
-      .endFill()
+      .rect(-256 - 900, -256 - 300, 900, 512 + 600)
+      .rect(256, -256 - 300, 900, 512 + 600)
+      .rect(-256, -256 - 300, 512, 300)
+      .rect(-256, 256, 512, 300)
+      .fill(0x000000)
     this.spotlightContainer.addChild(black)
     const sprite = PIXI.Sprite.from('/arpg-sample/images/mikan/spotlight.png')
     sprite.anchor.set(0.5, 0.5)
@@ -337,10 +339,10 @@ class StageLayer extends PIXI.Container {
   }
 
   private addFilter (filter: PIXI.Filter) {
-    if (this.container.filters == null) {
-      this.container.filters = []
-    }
-    this.container.filters.push(filter)
+    // v8 の filters は凍結された配列なので push できない。新しい配列を代入する
+    const filters = this.container.filters
+    const current = filters == null ? [] : Array.isArray(filters) ? filters : [filters]
+    this.container.filters = [...current, filter]
   }
 
   private clearFilters() {
@@ -377,22 +379,23 @@ class StageLayer extends PIXI.Container {
   }
 
   public update () {
-    if (this.container.filters != null) {
-      this.container.filters.forEach(filter => {
+    const filters = this.container.filters
+    if (filters != null) {
+      (Array.isArray(filters) ? filters : [filters]).forEach((filter: PIXI.Filter) => {
         if (filter instanceof ReflectionFilter) {
-          (filter as any).time += 0.1
+          filter.time += 0.1
         } else if (filter instanceof CRTFilter) {
-          (filter as any).seed = Math.random()
-          ;(filter as any).time += 0.5
-        } else if (filter instanceof PIXI.filters.NoiseFilter) {
-          (filter as any).seed = Math.random()
-        } else if (filter instanceof PIXI.filters.BlurFilter) {
+          filter.seed = Math.random()
+          filter.time += 0.5
+        } else if (filter instanceof PIXI.NoiseFilter) {
+          filter.seed = Math.random()
+        } else if (filter instanceof PIXI.BlurFilter) {
           if (this.frameCount % 240 < 120) {
-            (filter as any).blurXFilter.strength += 0.06
-            ;(filter as any).blurYFilter.strength += 0.06
+            filter.blurXFilter.strength += 0.06
+            filter.blurYFilter.strength += 0.06
           } else {
-            (filter as any).blurXFilter.strength -= 0.06
-            ;(filter as any).blurYFilter.strength -= 0.06
+            filter.blurXFilter.strength -= 0.06
+            filter.blurYFilter.strength -= 0.06
           }
         }
       })
@@ -425,7 +428,8 @@ export default class Scene extends PIXI.Container {
     this.stageLayer.nextStage(stageOptions)
     PIXI.Ticker.shared.add(this.update, this)
   }
-  update (delta: number) {
+  update (ticker: PIXI.Ticker) {
+    const delta = ticker.deltaTime
     this.stageLayer.update()
     if (this.gameOver) {
       return
@@ -449,6 +453,11 @@ export default class Scene extends PIXI.Container {
       this.gameOver = true
       this.stageLayer.paused = true
     }
+  }
+  // ルートを離れて app.destroy で破棄されたときも、共有 ticker から外す
+  destroy (options?: PIXI.DestroyOptions) {
+    PIXI.Ticker.shared.remove(this.update, this)
+    super.destroy(options)
   }
   onTimeupDialogFinished() {
     PIXI.Ticker.shared.remove(this.update, this)
@@ -485,7 +494,7 @@ export default class Scene extends PIXI.Container {
     const resizedContext = resizedCanvas.getContext("2d") as CanvasRenderingContext2D
     resizedCanvas.width = SCREEN_WIDTH / 2
     resizedCanvas.height = SCREEN_HEIGHT / 2
-    resizedContext.drawImage(app.renderer.view, 0, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
+    resizedContext.drawImage(app.canvas, 0, 0, SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2)
     const data = {
       'base64Image': resizedCanvas.toDataURL()
     }

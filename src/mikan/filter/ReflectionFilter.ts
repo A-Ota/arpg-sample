@@ -1,31 +1,21 @@
-import { Filter } from 'pixi.js';
+import { defaultFilterVert, Filter, FilterSystem, GlProgram, RenderSurface, Texture } from 'pixi.js';
 
-const vertex = `attribute vec2 aVertexPosition;
-attribute vec2 aTextureCoord;
+// PixiJS v8 のフィルター形式（in / out / finalColor / texture）で書く。
+// `#version 300 es` を書かなければ、WebGL1 でも v8 側のマクロで動く。
+const fragment = `in vec2 vTextureCoord;
+out vec4 finalColor;
 
-uniform mat3 projectionMatrix;
+uniform sampler2D uTexture;
+uniform vec4 uInputSize;
+uniform vec4 uInputClamp;
 
-varying vec2 vTextureCoord;
-
-void main(void)
-{
-    gl_Position = vec4((projectionMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0);
-    vTextureCoord = aTextureCoord;
-}`
-
-const fragment = `varying vec2 vTextureCoord;
-uniform sampler2D uSampler;
-
-uniform vec4 filterArea;
-uniform vec4 filterClamp;
-uniform vec2 dimensions;
-
-uniform bool mirror;
-uniform float boundary;
-uniform vec2 amplitude;
-uniform vec2 waveLength;
-uniform vec2 alpha;
-uniform float time;
+uniform vec2 uDimensions;
+uniform float uMirror;
+uniform float uBoundary;
+uniform vec2 uAmplitude;
+uniform vec2 uWaveLength;
+uniform vec2 uAlpha;
+uniform float uTime;
 
 float rand(vec2 co) {
     return fract(sin(dot(co.xy, vec2(12.9898, 78.233))) * 43758.5453);
@@ -33,40 +23,44 @@ float rand(vec2 co) {
 
 void main(void)
 {
-    vec2 pixelCoord = vTextureCoord.xy * filterArea.xy;
-    vec2 coord = pixelCoord / dimensions;
+    vec2 pixelCoord = vTextureCoord.xy * uInputSize.xy;
+    vec2 coord = pixelCoord / uDimensions;
 
-    if (coord.y < boundary) {
-        gl_FragColor = texture2D(uSampler, vTextureCoord);
+    if (coord.y < uBoundary) {
+        finalColor = texture(uTexture, vTextureCoord);
         return;
     }
 
     float k = 0.4;
-    float areaY = boundary * dimensions.y / filterArea.y;
+    float areaY = uBoundary * uDimensions.y / uInputSize.y;
     float v = areaY + areaY - vTextureCoord.y;
-    float y = mirror ? v : vTextureCoord.y;
+    float y = uMirror > 0.5 ? v : vTextureCoord.y;
 
-    float _amplitude = ((amplitude.y - amplitude.x) * k + amplitude.x ) / filterArea.x;
-    float _waveLength = ((waveLength.y - waveLength.x) * k + waveLength.x) / filterArea.y;
-    float _alpha = (alpha.y - alpha.x) * k + alpha.x;
+    float _amplitude = ((uAmplitude.y - uAmplitude.x) * k + uAmplitude.x ) / uInputSize.x;
+    float _waveLength = ((uWaveLength.y - uWaveLength.x) * k + uWaveLength.x) / uInputSize.y;
+    float _alpha = (uAlpha.y - uAlpha.x) * k + uAlpha.x;
 
-    float x = vTextureCoord.x + cos(v * 6.28 / _waveLength - time) * _amplitude;
-    x = clamp(x, filterClamp.x, filterClamp.z);
+    float x = vTextureCoord.x + cos(v * 6.28 / _waveLength - uTime) * _amplitude;
+    x = clamp(x, uInputClamp.x, uInputClamp.z);
 
-    vec4 color = texture2D(uSampler, vec2(x, y));
+    vec4 color = texture(uTexture, vec2(x, y));
 
-    gl_FragColor = color * _alpha;
-}`
+    finalColor = color * _alpha;
+}
+`
+
+export type ReflectionFilterOptions = {
+  mirror?: boolean;
+  boundary?: number;
+  amplitude?: Array<number>;
+  waveLength?: Array<number>;
+  alpha?: Array<number>;
+  time?: number;
+}
 
 /**
- * Applies a reflection effect to simulate the reflection on water with waves.<br>
- * ![original](../tools/screenshots/dist/original.png)![filter](../tools/screenshots/dist/reflection.png)
- *
- * @class
- * @extends PIXI.Filter
- * @memberof PIXI.filters
- * @see {@link https://www.npmjs.com/package/@pixi/filter-reflection|@pixi/filter-reflection}
- * @see {@link https://www.npmjs.com/package/pixi-filters|pixi-filters}
+ * Applies a reflection effect to simulate the reflection on water with waves.
+ * pixi-filters の ReflectionFilter（v5 版）を PixiJS v8 向けに書き直したもの。
  *
  * @param {object} [options] - The optional parameters of Reflection effect.
  * @param {number} [options.mirror=true] - `true` to reflect the image, `false` for waves-only
@@ -78,111 +72,83 @@ void main(void)
  * @param {number} [options.time=0] - Time for animating position of waves
  */
 class ReflectionFilter extends Filter {
-    constructor(options: any) {
-        super(vertex, fragment);
-        this.uniforms.amplitude = new Float32Array(2);
-        this.uniforms.waveLength = new Float32Array(2);
-        this.uniforms.alpha = new Float32Array(2);
-        this.uniforms.dimensions = new Float32Array(2);
+  /** Time for animating position of waves */
+  public time = 0
 
-        Object.assign(this, {
-            mirror: true,
-            boundary: 0.5,
-            amplitude: [0, 20],
-            waveLength: [30, 100],
-            alpha: [1, 1],
+  constructor (options: ReflectionFilterOptions = {}) {
+    const opts = {
+      mirror: true,
+      boundary: 0.5,
+      amplitude: [0, 20],
+      waveLength: [30, 100],
+      alpha: [1, 1],
+      time: 0,
+      ...options
+    }
+    super({
+      glProgram: GlProgram.from({ vertex: defaultFilterVert, fragment, name: 'mikan-reflection-filter' }),
+      resources: {
+        reflectionUniforms: {
+          uDimensions: { value: new Float32Array(2), type: 'vec2<f32>' },
+          uMirror: { value: opts.mirror ? 1 : 0, type: 'f32' },
+          uBoundary: { value: opts.boundary, type: 'f32' },
+          uAmplitude: { value: new Float32Array(opts.amplitude), type: 'vec2<f32>' },
+          uWaveLength: { value: new Float32Array(opts.waveLength), type: 'vec2<f32>' },
+          uAlpha: { value: new Float32Array(opts.alpha), type: 'vec2<f32>' },
+          uTime: { value: opts.time, type: 'f32' }
+        }
+      }
+    })
+    this.time = opts.time
+  }
 
-            /**
-             * Time for animating position of waves
-             *
-             * @member {number}
-             * @memberof PIXI.filters.ReflectionFilter#
-             * @default 0
-             */
-            time: 0,
-        }, options);
-    }
+  private get uniforms () {
+    return this.resources.reflectionUniforms.uniforms
+  }
 
-    /**
-     * Override existing apply method in PIXI.Filter
-     * @private
-     */
-    private time: any = 0
+  /**
+   * Override existing apply method in Filter
+   * @private
+   */
+  apply (filterManager: FilterSystem, input: Texture, output: RenderSurface, clearMode: boolean) {
+    this.uniforms.uDimensions[0] = input.frame.width
+    this.uniforms.uDimensions[1] = input.frame.height
+    this.uniforms.uTime = this.time
 
-    apply(filterManager: any, input: any, output: any, clear: any) {
-        this.uniforms.dimensions[0] = input.filterFrame.width;
-        this.uniforms.dimensions[1] = input.filterFrame.height;
+    filterManager.applyFilter(this, input, output, clearMode)
+  }
 
-        this.uniforms.time = this.time;
+  /** `true` to reflect the image, `false` for waves-only */
+  set mirror (value: boolean) { this.uniforms.uMirror = value ? 1 : 0 }
+  get mirror (): boolean { return this.uniforms.uMirror > 0.5 }
 
-        filterManager.applyFilter(this, input, output, clear);
-    }
+  /**
+   * Vertical position of the reflection point, default is 50% (middle)
+   * smaller numbers produce a larger reflection, larger numbers produce a smaller reflection.
+   */
+  set boundary (value: number) { this.uniforms.uBoundary = value }
+  get boundary (): number { return this.uniforms.uBoundary }
 
-    /**
-     * `true` to reflect the image, `false` for waves-only
-     *
-     * @member {boolean}
-     * @default true
-     */
-    set mirror(value) {
-        this.uniforms.mirror = value;
-    }
-    get mirror() {
-        return this.uniforms.mirror;
-    }
+  /** Starting and ending amplitude of waves */
+  set amplitude (value: ArrayLike<number>) {
+    this.uniforms.uAmplitude[0] = value[0]
+    this.uniforms.uAmplitude[1] = value[1]
+  }
+  get amplitude (): ArrayLike<number> { return this.uniforms.uAmplitude }
 
-    /**
-     * Vertical position of the reflection point, default is 50% (middle)
-     * smaller numbers produce a larger reflection, larger numbers produce a smaller reflection.
-     *
-     * @member {number}
-     * @default 0.5
-     */
-    set boundary(value) {
-        this.uniforms.boundary = value;
-    }
-    get boundary() {
-        return this.uniforms.boundary;
-    }
+  /** Starting and ending length of waves */
+  set waveLength (value: ArrayLike<number>) {
+    this.uniforms.uWaveLength[0] = value[0]
+    this.uniforms.uWaveLength[1] = value[1]
+  }
+  get waveLength (): ArrayLike<number> { return this.uniforms.uWaveLength }
 
-    /**
-     * Starting and ending amplitude of waves
-     * @member {number[]}
-     * @default [0, 20]
-     */
-    set amplitude(value) {
-        this.uniforms.amplitude[0] = value[0];
-        this.uniforms.amplitude[1] = value[1];
-    }
-    get amplitude() {
-        return this.uniforms.amplitude;
-    }
-
-    /**
-     * Starting and ending length of waves
-     * @member {number[]}
-     * @default [30, 100]
-     */
-    set waveLength(value) {
-        this.uniforms.waveLength[0] = value[0];
-        this.uniforms.waveLength[1] = value[1];
-    }
-    get waveLength() {
-        return this.uniforms.waveLength;
-    }
-
-    /**
-     * Starting and ending alpha values
-     * @member {number[]}
-     * @default [1, 1]
-     */
-    set alpha(value) {
-        this.uniforms.alpha[0] = value[0];
-        this.uniforms.alpha[1] = value[1];
-    }
-    get alpha() {
-        return this.uniforms.alpha;
-    }
+  /** Starting and ending alpha values */
+  set alpha (value: ArrayLike<number>) {
+    this.uniforms.uAlpha[0] = value[0]
+    this.uniforms.uAlpha[1] = value[1]
+  }
+  get alpha (): ArrayLike<number> { return this.uniforms.uAlpha }
 }
 
 export { ReflectionFilter };

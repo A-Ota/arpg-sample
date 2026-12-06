@@ -271,13 +271,41 @@
 
 ### フェーズ 9：みかん
 
-- [ ] `View.vue`：`display.Stage` の除去、初期化
-- [ ] `TitleScene.ts` / `StageScene.ts`：`display.Group(0, true)` / `Layer` → `RenderLayer({ sortableChildren: true })`、または親コンテナの `sortableChildren` ＋ `zIndex`。Loader → Assets。効果音の登録（`@pixi/sound` v6）
-- [ ] `Mikan.ts` / `Sara.ts`：`parentGroup` → `RenderLayer.attach`（または `zIndex`）、`zOrder` → `zIndex`
-- [ ] `Button.ts` / `TutorialModal.ts`：`eventMode` / `cursor`
-- [ ] `filter/CRTFilter.ts`、`OutlineFilter.ts`、`ReflectionFilter.ts`：v8 の `Filter` / `GlProgram` に書き直す（uniform を型付きの resources に移す）
-- [ ] pixi-ease v4 の API 差分に合わせる（`ease.add` / `ease.removeEase` / `Easing`）
-- 確認：タイトル → 遊び方 → プレイ開始 → 終了まで通し、効果音・フィルター・Network（404 がないこと）を確認する
+- [x] `View.vue`：`display.Stage` の除去、初期化
+  - テンプレートの `<canvas>` に描くので、game 02 と同じく `new PIXI.Application()` → `await init({ canvas, width: 1280, height: 720, backgroundAlpha: 0, preserveDrawingBuffer: true, preference: 'webgl' })` にした（`transparent` は廃止）。resolution と scaleMode は移行前と同じく指定しない
+  - 移行前は後片付けがなかったので、`onUnmounted` で `ease.removeAll()`（繰り返しのアニメーションを止める）、`app.destroy(false, { children: true })`（canvas は Vue が管理するので残す）、`window.app` の削除を行う。`init` や読み込みの完了前のアンマウントは `destroyed` フラグで止める
+  - シーン切り替えは移行前と同じく `window.app` 経由のまま
+- [x] `TitleScene.ts` / `StageScene.ts`：`display.Group(0, true)` / `Layer` → `RenderLayer({ sortableChildren: true })`、または親コンテナの `sortableChildren` ＋ `zIndex`。Loader → Assets。効果音の登録（`@pixi/sound` v6）
+  - 使う画像 19 枚を `TitleScene.ts` の `MIKAN_TEXTURE_URLS` にまとめ、`View.vue` でシーンを作る前に `PIXI.Assets.load` する（v8 の `Sprite.from(URL)` はキャッシュを引くだけのため）。`TitleScene` にあった `Loader.shared` での一部画像の先読みは削除した
+  - `TitleScene`：Group に入っていたのは土俵と屋根だけで、タイトルとボタンはその上に描かれていた。v8 で `sortableChildren` ＋ `zIndex`（屋根 100）にすると屋根がボタンより上に来るので、Group をやめて追加順（土俵 → 屋根 → タイトル・ボタン）で重ねた
+  - 効果音は `sound.exists(alias)` で未登録のものだけ `sound.add` する（移行前はタイトルに戻るたびに同じ alias を登録し直し、`console.assert` が出ていた）。`@pixi/sound` v6 の `add` / `play` はそのまま使える
+  - `StageLayer`：`RenderLayer({ sortableChildren: true })` をフィルターを掛ける `container` に追加し、背景・皿・影・みかん本体を `attach` する。描画順は zIndex で、背景 -3、皿 -2、影 -1、みかん本体は y 座標（ドラッグ中は 10000）。移行前の zOrder 0 同士（背景・皿・影）の順は走査順任せだったので、値を分けて固定した
+  - `Gauge`：`Text` はオプションオブジェクトのコンストラクタ、マスクの扇形は `moveTo().arc().fill()`。スポットライトの黒い枠は `rect()` ×4 → `fill()`
+  - Blur / Noise は `PIXI.BlurFilter({ strength: 4, quality: 2 })` / `PIXI.NoiseFilter({ noise: 1.5 })`（`PIXI.filters` 名前空間は廃止）。v8 の `filters` は凍結された配列で `push` できないので、新しい配列を代入する。`update` の `as any` は外した
+  - `Scene.update` は `PIXI.Ticker.shared` から Ticker を受け取るので `ticker.deltaTime` を使う。`destroy` をオーバーライドして共有 ticker から外す（ルートを離れても更新が続いていたため）。シェア画像の取得は `app.renderer.view` → `app.canvas`
+- [x] `Mikan.ts` / `Sara.ts`：`parentGroup` → `RenderLayer.attach`（または `zIndex`）、`zOrder` → `zIndex`
+  - コンストラクタの引数を Group から `RenderLayer` にした。`removeChild` で RenderLayer から自動的に外れるのは直接の子だけなので、みかんの本体と影（孫）は `Mikan.detachFromLayer()` で外してから `removeChild` する。皿は直接の子なので自動で外れる
+  - イベントは `interactive` → `eventMode = 'static'`、`event.data.global` → `event.global`（`FederatedPointerEvent`）。v8 の `touchmove` / `mousemove` は対象の上にあるときしか届かないので、ドラッグ中は `globaltouchmove` / `globalmousemove` を使う（v5 と同じく対象の外でも届く）
+  - 影の Graphics は `ellipse().fill()`。`ColorMatrixFilter` は `PIXI.ColorMatrixFilter`。グローバルの `PIXI` に頼っていたので `import * as PIXI from 'pixi.js'` を追加した（Button、TutorialModal も同じ）
+- [x] `Button.ts` / `TutorialModal.ts`：`eventMode` / `cursor`
+  - `eventMode = 'static'` にした。移行前は `buttonMode` を使っておらずポインターのカーソルにならなかったので、`cursor` は設定していない。チュートリアルを閉じる処理は `removeFromParent()`
+- [x] `filter/CRTFilter.ts`、`OutlineFilter.ts`、`ReflectionFilter.ts`：v8 の `Filter` / `GlProgram` に書き直す（uniform を型付きの resources に移す）
+  - 頂点シェーダーは v8 標準の `defaultFilterVert`。フラグメントは v8 の書式（`in` / `out vec4 finalColor` / `texture` / `uTexture`）にし、`filterArea` → `uInputSize`、`filterClamp` → `uInputClamp` にした。`#version 300 es` を書かないので、v8 のマクロで WebGL1 でも動く
+  - uniform は `xxxUniforms` にまとめ、型付き（`f32` / `vec2<f32>` / `vec4<f32>`）にした。v8 に `bool` の uniform 型はないので、`verticalLine` / `mirror` は `f32`（0 / 1）で渡し、シェーダー内で `> 0.5` と比べる
+  - `apply` は v8 の `(filterManager, input: Texture, output, clearMode)`。`input.filterFrame` / `input._frame` は `input.frame` にした。OutlineFilter の色は `PIXI.utils.hex2rgb` の代わりに `Color` で変換する
+  - `time` / `seed` は public にし、StageScene から `as any` なしで更新する
+- [x] pixi-ease v4 の API 差分に合わせる（`ease.add` / `ease.removeEase` / `Easing`）
+  - v4 の型定義（`node_modules/pixi-ease/@types/index.d.ts`）を確認した。`ease.add` / `removeEase` / `removeAll`、`Easing` の `each` / `complete` イベント、`scale` などのパラメーターは使い方を変えずに動く。破棄済みの要素は ease 側で自動的に外される
+  - 使っていない `Easing` の import と、`each` のコールバックの未使用引数は削除した
+- [ ] 確認：タイトル → 遊び方 → プレイ開始 → 終了まで通し、効果音・フィルター・Network（404 がないこと）を確認する
+  - スクリプト部分を `./tmp/p9` に取り出し、`src/mikan/**/*.ts` とあわせて `npx tsc --noEmit -p tmp/tsconfig.phase9.json` で型チェックし、エラーなし
+  - `vue-cli-service lint --no-fix src/mikan`：エラー 1 件は変更していない `Util.ts` のタプル型の Parsing error（移行前から出る）
+  - 画面での確認は未実施。重なり順（ドラッグ中のみかんが最前面、みかんの影が皿の上）、皿のアウトライン、CRT・ノイズ・ぼかし・反射・スポットライトの各フィルター（ステージ 3 で CRT が出る。それ以降はランダム）、タイムアップ後にタイトルへ戻って再プレイしたときに効果音の警告やタイマーの重複がないか、別ルートへ移動して戻ったときに動作が重複しないかを見る
+
+**フェーズ 9 で分かった注意点**
+
+- **RenderLayer から外れるのは直接の子だけ**：`removeChild` / `removeChildren` は外した子自身の `parentRenderLayer` しか `detach` しない。孫を `attach` している場合は、親を外す前に明示的に `detach` しないと、シーングラフから外れた後も描画され続ける
+- **フィルターの厚み**：OutlineFilter の厚みは v5 版と同じく `input.frame` のサイズで割っている。v8 の `vTextureCoord` は入力テクスチャ（プールのサイズ）基準なので、正確なピクセル幅にするなら `input.source` のサイズで割る。見た目を v5 と揃えるため変えていない
 
 ### フェーズ 10：仕上げ
 

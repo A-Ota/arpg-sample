@@ -1,12 +1,15 @@
+import * as PIXI from 'pixi.js'
 import { OutlineFilter } from './filter/OutlineFilter'
-import Mikan from './Mikan'
+import Mikan, { LAYER_Z_INDEX_SARA } from './Mikan'
 
 export default class Sara extends PIXI.Sprite {
   public mikan: Mikan | null = null
-  constructor (group: PIXI.display.Group) {
+  constructor (layer: PIXI.RenderLayer) {
     super(PIXI.Texture.from('/arpg-sample/images/mikan/sara.png'))
     this.anchor.set(0.5, 0.5)
-    this.parentGroup = group
+    // 皿は直接の子として追加されるので、removeChild で RenderLayer からも自動的に外れる
+    this.zIndex = LAYER_Z_INDEX_SARA
+    layer.attach(this)
   }
   set showOutline(value: boolean) {
     if (value) {

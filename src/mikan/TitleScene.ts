@@ -5,10 +5,46 @@ import Button from './Button'
 import { TutorialModal } from './TutorialModal'
 import { sound } from '@pixi/sound'
 
-let resourcePreloaded = false
+// みかんで使う画像。v8 の Sprite.from / Texture.from(URL) は Assets のキャッシュを引くだけなので、
+// シーンを作る前に View.vue で Assets.load(MIKAN_TEXTURE_URLS) しておく。画像を追加したらここにも追加する
+export const MIKAN_TEXTURE_URLS = [
+  'btn_finish.png',
+  'btn_howto.png',
+  'btn_share.png',
+  'btn_start.png',
+  'clear.png',
+  'dohyou.png',
+  'gauge.png',
+  'gauge_bg.png',
+  'gauge_fg.png',
+  'gauge_recover.png',
+  'mikan.png',
+  'sara.png',
+  'spotlight.png',
+  'timeup.png',
+  'title_a.png',
+  'title_b.png',
+  'tutorial1.png',
+  'tutorial2.png',
+  'yane.png'
+].map(name => `/arpg-sample/images/mikan/${name}`)
+
+// 効果音の登録。再訪時に同じ alias を登録し直さないよう、未登録のものだけ追加する
+const SOUNDS: Record<string, string> = {
+  clear: '/arpg-sample/sounds/quiz1.wav',
+  set: '/arpg-sample/sounds/cursor_01.wav',
+  drop: '/arpg-sample/sounds/drop3.mp3',
+  finish: '/arpg-sample/sounds/finish.mp3'
+}
+const registerSounds = () => {
+  Object.keys(SOUNDS).forEach(alias => {
+    if (!sound.exists(alias)) {
+      sound.add(alias, SOUNDS[alias])
+    }
+  })
+}
 
 export default class Scene extends PIXI.Container {
-  private group!:  PIXI.display.Group
   private bg!: PIXI.Sprite
   private fg!: PIXI.Sprite
   constructor () {
@@ -17,39 +53,18 @@ export default class Scene extends PIXI.Container {
   }
 
   initialize () {
-    sound.add('clear', '/arpg-sample/sounds/quiz1.wav')
-    sound.add('set', '/arpg-sample/sounds/cursor_01.wav')
-    sound.add('drop', '/arpg-sample/sounds/drop3.mp3')
-    sound.add('finish', '/arpg-sample/sounds/finish.mp3')
-    this.sortableChildren = true
-    this.group = new PIXI.display.Group(0, true)
-    const layer = new PIXI.display.Layer(this.group)
-    this.addChild(layer)
+    registerSounds()
 
-    // 背景
+    // 背景（土俵 → 屋根の順に重ね、その上にタイトルとボタンを置く）
     this.bg = PIXI.Sprite.from('/arpg-sample/images/mikan/dohyou.png')
-    this.bg.parentGroup = this.group
-    this.bg.zIndex = 0
     this.addChild(this.bg)
 
     // 背景
     this.fg = PIXI.Sprite.from('/arpg-sample/images/mikan/yane.png')
     this.fg.anchor.x = 0.5
     this.fg.x = 1280 / 2
-    this.fg.parentGroup = this.group
-    this.fg.zIndex = 100
     this.addChild(this.fg)
     this.startOpening()
-
-    // 読み込み
-    if (!resourcePreloaded) {
-      PIXI.Loader.shared
-        .add('/arpg-sample/images/mikan/mikan.png')
-        .add('/arpg-sample/images/mikan/tutorial1.png')
-        .add('/arpg-sample/images/mikan/tutorial2.png')
-        .add('/arpg-sample/images/mikan/spotlight.png')
-        .load(() => resourcePreloaded = true)
-    }
   }
 
   private startOpening() {

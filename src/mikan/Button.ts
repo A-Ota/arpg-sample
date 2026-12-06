@@ -1,9 +1,11 @@
+import * as PIXI from 'pixi.js'
+
 export default class Button extends PIXI.Sprite {
   public clicked: null | (() => void) = null
   constructor (imagePath: string) {
     super(PIXI.Texture.from(imagePath))
     this.anchor.set(0.5, 0.5)
-    this.interactive = true
+    this.eventMode = 'static'
     this
       .on('touchstart', this.onPress)
       .on('mousedown', this.onPress)
