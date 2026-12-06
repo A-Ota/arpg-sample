@@ -24,11 +24,14 @@ export default defineComponent({
     let app: PIXI.Application | null = null
     let transition: TransitionObject | null = null
     let tmpDelta = 0
-    const update = (delta: number) => {
+    // init の完了前にアンマウントされた場合に備え、フラグで後続処理を止める
+    let destroyed = false
+    // v8 の ticker コールバックは Ticker を受け取るので、deltaTime を使う
+    const update = (ticker: PIXI.Ticker) => {
       if (transition == null) {
         return
       }
-      tmpDelta += delta
+      tmpDelta += ticker.deltaTime
       if (tmpDelta >= 1) {
         tmpDelta = (tmpDelta - 1) % 1
         transition.update()
@@ -37,28 +40,40 @@ export default defineComponent({
     onMounted(async () => {
       await preloadAsync()
       const canvas = canvasRef.value
-      if (canvas == null || canvas.parentElement == null) {
+      if (destroyed || canvas == null || canvas.parentElement == null) {
         return
       }
       const rect = canvas.parentElement.getBoundingClientRect()
-      app = new PIXI.Application({
+      // 既存の canvas を使うので createPixiApp は使わない。v5 と同じく resolution は既定（1）のまま
+      const newApp = new PIXI.Application()
+      await newApp.init({
         width: rect.width,
         height: rect.height,
-        view: canvas,
-        transparent: true
+        canvas,
+        backgroundAlpha: 0,
+        preference: 'webgl'
       })
+      if (destroyed) {
+        newApp.destroy(true, { children: true })
+        return
+      }
+      app = newApp
       transition = new TransitionObject(app.renderer, rect.width, rect.height)
     })
     onUnmounted(() => {
-      const ticker = PIXI.Ticker.shared
-      if (update != null) {
-        ticker.remove(update, this)
-      }
+      destroyed = true
+      PIXI.Ticker.shared.remove(update)
       if (app != null) {
-        app.renderer.gl.getExtension('WEBGL_lose_context')?.loseContext()
+        // WebGL コンテキストの破棄（WEBGL_lose_context）は v8 の renderer.destroy が行う
+        // transition はステージから外れている場合があるので、個別に破棄する
+        if (transition != null && transition.parent == null) {
+          transition.destroy({ children: true })
+        }
         app.destroy(true, {
           children: true
         })
+        app = null
+        transition = null
       }
     })
     watch(() => [stage016TransitionState.value],

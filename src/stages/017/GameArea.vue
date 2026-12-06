@@ -12,6 +12,7 @@ import { defineComponent, onMounted, onBeforeUnmount, ref, reactive, onUnmounted
 import * as PIXI from "pixi.js"
 import { Character, PlayerRoutine, UroUroRoutine, TextureInfo } from '@/stages/017/Character'
 import { Field } from '@/stages/017/Field'
+import { createPixiApp } from '@/common/createPixiApp'
 import InputManager from '../014/InputManager'
 
 class FpsCounter {
@@ -185,102 +186,109 @@ export default defineComponent({
       }
     }
 
-    onMounted(() => {
-      PIXI.settings.RESOLUTION = window.devicePixelRatio
-      PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
+    // init や読み込みの完了前にコンポーネントが破棄された場合に備え、フラグで後続処理を止める
+    let destroyed = false
+    const updateLockEventHandler = (event: Event) => {
+      const customEvent = event as CustomEvent
+      updateLock = customEvent.detail
+    }
 
-      const opt = { 
-        width: 640,
-        height: 480,
-        autoDensity: true
-      }
-      pixiApp = new PIXI.Application(opt)
+    onMounted(async () => {
       const container = pixiArea.value
-      if (container) {
-        container.appendChild(pixiApp.view)
+      if (!container) return
+      const app = await createPixiApp(container, { width: 640, height: 480 })
+      if (destroyed) {
+        app.destroy(true, { children: true })
+        return
       }
+      pixiApp = app
 
       // 背景色
       const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
       bg.width = 320
       bg.height = 240
       bg.tint = 0xcccccc
-      pixiApp.stage.addChild(bg)
+      app.stage.addChild(bg)
 
-      PIXI.utils.clearTextureCache()
-      PIXI.Loader.shared
-        .reset()
-        .add("/arpg-sample/images/stages/014/chara01.png")
-        .add("/arpg-sample/images/stages/014/chara02.png")
-        .add("/arpg-sample/images/stages/014/slime-blue.png")
-
-        .add("/arpg-sample/images/stages/014/slime-red.png")
-        .add("/arpg-sample/images/stages/014/slime-yellow.png")
-        .add("/arpg-sample/images/stages/013/mapchip.png")
-        .add("/arpg-sample/images/stages/013/mapchip.json")
-        .add("/arpg-sample/images/stages/013/map01.json")
-        .load(() => {
-
-          // RenderTextureに必要な画像すべてを描き込む
-          renderTexture = PIXI.RenderTexture.create({ width: 1024, height: 1024 })
-
-          // mapchipを描き込む
-          const spriteMapChip = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/013/mapchip.png"].texture)
-          if (pixiApp && renderTexture) {
-            pixiApp.renderer.render(spriteMapChip, renderTexture as any, false)
-            // chara01を書き込む
-            const sprite01 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/014/chara01.png"].texture)
-            sprite01.position.set(256, 0)
-            pixiApp.renderer.render(sprite01, renderTexture as any, false)
-            // chara02を書き込む
-            const sprite02 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/014/chara02.png"].texture)
-            sprite02.position.set(256 + 192, 0)
-            pixiApp.renderer.render(sprite02, renderTexture as any, false)
-            // slimeを書き込む
-            const sprite03 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/014/slime-blue.png"].texture)
-            sprite03.position.set(256 + 192 * 2, 0)
-            pixiApp.renderer.render(sprite03, renderTexture as any, false)
-
-            const sprite04 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/014/slime-red.png"].texture)
-            sprite04.position.set(256 + 192 * 2, 32)
-            pixiApp.renderer.render(sprite04, renderTexture as any, false)
-
-            const sprite05 = PIXI.Sprite.from(PIXI.Loader.shared.resources["/arpg-sample/images/stages/014/slime-yellow.png"].texture)
-            sprite05.position.set(256 + 192 * 2, 64)
-            pixiApp.renderer.render(sprite05, renderTexture as any, false)
-
-            // フィールド
-            field = new Field(
-              renderTexture as any,
-              PIXI.Loader.shared.resources["/arpg-sample/images/stages/013/mapchip.json"].data,
-              PIXI.Loader.shared.resources["/arpg-sample/images/stages/013/map01.json"].data)
-            field.messageEventHandler = (messageInfos) => {
-              context.emit('onEvent', {
-                type: 'message',
-                messages: messageInfos.map(v => v.text)
-              })
-            }
-            pixiApp.stage.addChild(field as any)
-
-            // NPC
-            generateCharacter(0)
-            generateCharacter(1)
-            generateCharacter(2)
-            generateCharacter(3)
-            generateCharacter(4)
-            if (field && characters[0]) {
-              (field as Field).setTargetCharacter(characters[0] as any)
-            }
-          }
-        })
-
-      // メインループ
-      // PIXI.Ticker.shared.add(update)
-      addEventListener('update', update)
-      const updateLockEventHandler = (event: Event) => {
-        const customEvent = event as CustomEvent
-        updateLock = customEvent.detail
+      // 画像は Texture、Tiled の JSON（マップチップ定義とマップ）はオブジェクトとして読み込まれる
+      const [textures, json] = await Promise.all([
+        PIXI.Assets.load<PIXI.Texture>([
+          "/arpg-sample/images/stages/014/chara01.png",
+          "/arpg-sample/images/stages/014/chara02.png",
+          "/arpg-sample/images/stages/014/slime-blue.png",
+          "/arpg-sample/images/stages/014/slime-red.png",
+          "/arpg-sample/images/stages/014/slime-yellow.png",
+          "/arpg-sample/images/stages/013/mapchip.png"
+        ]),
+        PIXI.Assets.load([
+          "/arpg-sample/images/stages/013/mapchip.json",
+          "/arpg-sample/images/stages/013/map01.json"
+        ])
+      ])
+      if (destroyed) {
+        return
       }
+
+      // RenderTextureに必要な画像すべてを描き込む
+      const rt = renderTexture = PIXI.RenderTexture.create({ width: 1024, height: 1024 })
+
+      // mapchipを描き込む
+      const spriteMapChip = new PIXI.Sprite(textures["/arpg-sample/images/stages/013/mapchip.png"])
+      app.renderer.render({ container: spriteMapChip, target: rt, clear: false })
+      // chara01を書き込む
+      const sprite01 = new PIXI.Sprite(textures["/arpg-sample/images/stages/014/chara01.png"])
+      sprite01.position.set(256, 0)
+      app.renderer.render({ container: sprite01, target: rt, clear: false })
+      // chara02を書き込む
+      const sprite02 = new PIXI.Sprite(textures["/arpg-sample/images/stages/014/chara02.png"])
+      sprite02.position.set(256 + 192, 0)
+      app.renderer.render({ container: sprite02, target: rt, clear: false })
+      // slimeを書き込む
+      const sprite03 = new PIXI.Sprite(textures["/arpg-sample/images/stages/014/slime-blue.png"])
+      sprite03.position.set(256 + 192 * 2, 0)
+      app.renderer.render({ container: sprite03, target: rt, clear: false })
+
+      const sprite04 = new PIXI.Sprite(textures["/arpg-sample/images/stages/014/slime-red.png"])
+      sprite04.position.set(256 + 192 * 2, 32)
+      app.renderer.render({ container: sprite04, target: rt, clear: false })
+
+      const sprite05 = new PIXI.Sprite(textures["/arpg-sample/images/stages/014/slime-yellow.png"])
+      sprite05.position.set(256 + 192 * 2, 64)
+      app.renderer.render({ container: sprite05, target: rt, clear: false })
+
+      spriteMapChip.destroy()
+      sprite01.destroy()
+      sprite02.destroy()
+      sprite03.destroy()
+      sprite04.destroy()
+      sprite05.destroy()
+
+      // フィールド
+      field = new Field(
+        rt,
+        json["/arpg-sample/images/stages/013/mapchip.json"],
+        json["/arpg-sample/images/stages/013/map01.json"])
+      field.messageEventHandler = (messageInfos) => {
+        context.emit('onEvent', {
+          type: 'message',
+          messages: messageInfos.map(v => v.text)
+        })
+      }
+      app.stage.addChild(field)
+
+      // NPC
+      generateCharacter(0)
+      generateCharacter(1)
+      generateCharacter(2)
+      generateCharacter(3)
+      generateCharacter(4)
+      if (field && characters[0]) {
+        (field as Field).setTargetCharacter(characters[0] as any)
+      }
+
+      // メインループ（AppView が Ticker.shared から毎フレーム 'update' イベントを送る）
+      // 読み込み前に update が走ると field が null のまま入力だけ処理されるので、読み込み後に登録する
+      addEventListener('update', update)
       addEventListener('update-lock', updateLockEventHandler)
       /*
       setTimeout(() => {
@@ -296,14 +304,17 @@ export default defineComponent({
       */
     })
     onUnmounted(() => {
-      // PIXI.Ticker.shared.remove(update)
       removeEventListener('update', update)
+      removeEventListener('update-lock', updateLockEventHandler)
     })
 
     onBeforeUnmount(() => {
-      if (pixiApp) {
-        pixiApp.destroy(true)
-      }
+      destroyed = true
+      field = null
+      characters = []
+      renderTexture = null
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
     })
 
     return {

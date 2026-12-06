@@ -25,7 +25,7 @@
 </template>
 
 <script lang="ts">
-import { defineComponent, onMounted, reactive, ref, toRefs } from '@vue/composition-api'
+import { defineComponent, onMounted, onUnmounted, reactive, ref, toRefs } from '@vue/composition-api'
 import * as PIXI from "pixi.js"
 import MessageWindow, { MessageInfo } from './MessageWindow.vue'
 import GameArea from './GameArea.vue'
@@ -60,12 +60,20 @@ export default defineComponent({
     const state = reactive<StateType>({
       messageInfos: null
     })
+    // 毎フレーム 'update' イベントを送り、受け手（GameArea / MessageWindow）の処理後に入力のターンを終える
+    const updateEvent = new CustomEvent('update')
+    const tick = () => {
+      dispatchEvent(updateEvent)
+      inputManager.endTurn()
+    }
     onMounted(() => {
-      const updateEvent = new CustomEvent('update')
-      PIXI.Ticker.shared.add(() => {
-        dispatchEvent(updateEvent)
-        inputManager.endTurn()
-      })
+      PIXI.Ticker.shared.add(tick)
+    })
+    // 再訪時に tick やキー入力が重複して登録されないよう、ルートを離れるときに外す
+    onUnmounted(() => {
+      PIXI.Ticker.shared.remove(tick)
+      window.onkeydown = null
+      window.onkeyup = null
     })
     const handleEvent = (event: Event) => {
       if (event.type === 'message') {

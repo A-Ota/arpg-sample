@@ -192,9 +192,28 @@
 
 ### フェーズ 6：stage 016、017
 
-- [ ] 016：`Overlay.ts`（Loader、Graphics）。`title` / `home` の子ルート間の遷移
-- [ ] 017：`GameArea.vue`、`Field.ts`、`Character.ts`
-- 確認：016 は `#/stages/016/title` ⇄ `home` を往復する。017 はメッセージウィンドウを含めて操作する
+- [x] 016：`Overlay.ts`（Loader、Graphics）。`title` / `home` の子ルート間の遷移
+  - `preloadAsync` は `PIXI.Assets.load()` にした。`TransitionObject` の `PIXI.Texture.from(BG_IMAGE_PATH)` は Assets のキャッシュから取り出す
+  - `TilingSprite` はオプションオブジェクトのコンストラクタ（`{ texture, width, height }`）にした
+  - マスク用の Graphics は `rect().fill()` / `circle().fill()` にした。パタパタは条件に合う矩形をすべて追加してから 1 回 `fill` する。RenderTexture への描き込みは `AnimationMask.renderGraphics()`（`renderer.render({ container, target, clear: true })`）にまとめた
+  - v8 のスプライトマスクも既定は赤チャンネルで判定するので（`MaskFilter` の `channel: 'red'`）、白で表示・黒で隠すマスク画像はそのまま使える
+  - `Overlay.vue`：既存の `<canvas>` に描くので `createPixiApp` は使わず、`new PIXI.Application()` → `await init({ canvas, width, height, backgroundAlpha: 0, preference: 'webgl' })` にした（`transparent` は廃止）。resolution は移行前と同じく既定値のまま
+  - ticker のコールバックは `ticker.deltaTime` を使う。`ticker.remove(update, this)` の `this` は setup 内で undefined なので外した
+  - 手動の `WEBGL_lose_context` は削除した（v8 の `renderer.destroy()` が `loseContext()` を呼ぶ）。アンマウント時にステージから外れている `transition` は個別に破棄する。`init` の完了前のアンマウントは `destroyed` フラグで止める
+- [x] 017：`GameArea.vue`、`Field.ts`、`Character.ts`
+  - `Field` は 015、`Character` は 014 と同じ置き換え（`CompositeTilemap`、`SortableContainer`、`cutTexture`、`dynamic: true` の体テクスチャ、`zIndex`、Graphics の `stroke`）。前方判定のデバッグ表示の円弧は `arc().stroke()` にした
+  - `Character` が型として 014 の `Field` を import していたので、017 の `Field` に直した（private メンバーを持つクラスは構造的に互換にならず、型エラーになるため）
+  - `GameArea.vue`：014 の View と同じ形にした（`createPixiApp(el, { width: 640, height: 480 })`、`Assets.load`、RenderTexture への描き込み、描き込み用スプライトの破棄、`destroyed` フラグ）。`update` / `update-lock` のイベントリスナーは読み込み後に登録し、アンマウント時に両方外す（移行前は `update-lock` を外していなかった）
+  - `AppView.vue`：`Ticker.shared` に登録する tick 関数をアンマウント時に外し、`window.onkeydown` / `onkeyup` も外すようにした。移行前は再訪のたびに tick が追加され、`update` イベントと `inputManager.endTurn()` が重複していた
+  - `MessageWindow.vue` は Pixi を import しているだけで使っておらず、変更不要
+- [ ] 確認：016 は `#/stages/016/title` ⇄ `home` を往復する。017 はメッセージウィンドウを含めて操作する
+  - スクリプト部分を `./tmp/p6` に取り出し、`src/stages/016`、`017` の `*.ts` とあわせて `npx tsc --noEmit -p tmp/tsconfig.phase6.json` で型チェックした。残る 1 件は取り出した `AppView` が `MessageWindow.vue` の名前付き export（`MessageInfo`）を shim 経由で解決できないためで、移行とは関係ない
+  - `vue-cli-service lint --no-fix src/stages/016 src/stages/017`：エラー 4 件はすべて HEAD 版でも出る（`Overlay.ts` の no-use-before-define、`Character.ts` / `Field.ts` のタプル型の Parsing error）。警告は 45 件から 37 件に減った
+  - 画面での確認は未実施。016 は spotlight / pataPata の両方のトランジション（ランダム）でマスクが v5 と同じ向き（黒の部分から背景が見える）になるか、017 は再訪後にキャラの移動速度が倍にならないか、Z キーでメッセージが一度だけ出るかを見る
+
+**フェーズ 6 で分かった注意点**
+
+- **`src/pixi-tilemap/` の残りの参照**：999 の `Field.ts` と 997、998 の `View.vue`。`SortableParticleContainer.ts` / `SortableSprite.ts` の残りの参照は 999 だけ
 
 ### フェーズ 7：stage 997〜999（実験用）
 

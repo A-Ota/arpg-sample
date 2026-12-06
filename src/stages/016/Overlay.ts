@@ -2,19 +2,16 @@ import * as PIXI from 'pixi.js'
 
 const BG_IMAGE_PATH = '/arpg-sample/images/stages/016/transition_bg.png'
 
-export const preloadAsync = (): Promise<void> => {
-  const loader = PIXI.Loader.shared
-  loader.add(BG_IMAGE_PATH)
-  return new Promise((resolve) => {
-    loader.load(() => resolve())
-  })
+// 読み込んだテクスチャは Assets のキャッシュに入り、TransitionObject の Texture.from で取り出せる
+export const preloadAsync = async (): Promise<void> => {
+  await PIXI.Assets.load<PIXI.Texture>(BG_IMAGE_PATH)
 }
 
 // スクロールする背景
 class ScrollingTilingSprite extends PIXI.TilingSprite {
   private offset = 0
   constructor (texture: PIXI.Texture, _width: number, _height: number) {
-    super(texture, _width + texture.width, _height + texture.height)
+    super({ texture, width: _width + texture.width, height: _height + texture.height })
   }
 
   update () {
@@ -58,6 +55,11 @@ class AnimationMask extends PIXI.Sprite {
 
   update () {
     this._strategy.update()
+  }
+
+  // _graphics の内容をマスク用の RenderTexture に描き込む
+  renderGraphics () {
+    this._renderer.render({ container: this._graphics, target: this.texture, clear: true })
   }
 }
 
@@ -113,14 +115,10 @@ class AnimationMaskStrategySpotlight extends AnimationMaskStrategy {
   reflesh () {
     this._parent._graphics.clear()
     // 白がマスクされない領域
-    this._parent._graphics.beginFill(0xFFFFFF)
-    this._parent._graphics.drawRect(0, 0, this._parent._w, this._parent._h)
-    this._parent._graphics.endFill()
+    this._parent._graphics.rect(0, 0, this._parent._w, this._parent._h).fill(0xFFFFFF)
     // 黒がマスクされる(裏側の画像が見える)領域
-    this._parent._graphics.beginFill(0x000000)
-    this._parent._graphics.drawCircle(this._parent._w / 2, this._parent._h / 2, this._parent._w * this._circleScale)
-    this._parent._graphics.endFill()
-    this._parent._renderer.render(this._parent._graphics, (this._parent.texture as PIXI.RenderTexture))
+    this._parent._graphics.circle(this._parent._w / 2, this._parent._h / 2, this._parent._w * this._circleScale).fill(0x000000)
+    this._parent.renderGraphics()
   }
 }
 
@@ -150,40 +148,40 @@ class AnimationMaskStrategyPataPata extends AnimationMaskStrategy {
   reflesh () {
     this._parent._graphics.clear()
     // 黒がマスクされない領域
-    this._parent._graphics.beginFill(this._forward ? 0x000000 : 0xFFFFFF)
-    this._parent._graphics.drawRect(0, 0, this._parent._w, this._parent._h)
-    this._parent._graphics.endFill()
+    this._parent._graphics.rect(0, 0, this._parent._w, this._parent._h).fill(this._forward ? 0x000000 : 0xFFFFFF)
     // 白がマスクされる(裏側の画像が見える)領域
-    this._parent._graphics.beginFill(this._forward ? 0xFFFFFF : 0x000000)
+    // v8 では形状を追加してから fill する。条件に合う矩形をすべて追加し、最後にまとめて塗る
     if (this._step >= 1) {
-      this._parent._graphics.drawRect(320, 0, 320, 240)
+      this._parent._graphics.rect(320, 0, 320, 240)
     }
     if (this._step >= 2) {
-      this._parent._graphics.drawRect(0, 0, 320, 240)
-      this._parent._graphics.drawRect(320, 240, 320, 240)
+      this._parent._graphics.rect(0, 0, 320, 240)
+      this._parent._graphics.rect(320, 240, 320, 240)
     }
     if (this._step >= 3) {
-      this._parent._graphics.drawRect(0, 240, 320, 240)
-      this._parent._graphics.drawRect(320, 240 * 2, 320, 240)
+      this._parent._graphics.rect(0, 240, 320, 240)
+      this._parent._graphics.rect(320, 240 * 2, 320, 240)
     }
     if (this._step >= 4) {
-      this._parent._graphics.drawRect(0, 240 * 2, 320, 240)
-      this._parent._graphics.drawRect(320, 240 * 3, 320, 240)
+      this._parent._graphics.rect(0, 240 * 2, 320, 240)
+      this._parent._graphics.rect(320, 240 * 3, 320, 240)
     }
     if (this._step >= 5) {
-      this._parent._graphics.drawRect(0, 240 * 3, 320 * 3, 240)
-      this._parent._graphics.drawRect(320, 240 * 4, 320, 240)
+      this._parent._graphics.rect(0, 240 * 3, 320 * 3, 240)
+      this._parent._graphics.rect(320, 240 * 4, 320, 240)
     }
     if (this._step >= 6) {
-      this._parent._graphics.drawRect(0, 240 * 4, 320 * 3, 240)
-      this._parent._graphics.drawRect(320, 240 * 5, 320, 240)
+      this._parent._graphics.rect(0, 240 * 4, 320 * 3, 240)
+      this._parent._graphics.rect(320, 240 * 5, 320, 240)
     }
     if (this._step >= 7) {
-      this._parent._graphics.drawRect(0, 240 * 5, 320 * 3, 240)
-      this._parent._graphics.drawRect(320, 240 * 6, 320, 240)
+      this._parent._graphics.rect(0, 240 * 5, 320 * 3, 240)
+      this._parent._graphics.rect(320, 240 * 6, 320, 240)
     }
-    this._parent._graphics.endFill()
-    this._parent._renderer.render(this._parent._graphics, (this._parent.texture as PIXI.RenderTexture))
+    if (this._step >= 1) {
+      this._parent._graphics.fill(this._forward ? 0xFFFFFF : 0x000000)
+    }
+    this._parent.renderGraphics()
   }
 }
 
