@@ -1,0 +1,134 @@
+# PixiJS 8 移行 TODO
+
+作業ブランチ: `feature/pixi8-all`（main から作成）
+参照ブランチ: `feature/pixi8`（stage/001 のみ移行済み。`git show feature/pixi8:vue-app/...` で参照）
+
+## 方針
+
+- 段階ごとにコミットする。下の「フェーズ」1 つを 1〜数コミットの単位にする。
+- フェーズ 0 で依存関係を v8 に上げた時点で、未移行のルートは型エラーや実行時エラーになる。途中のコミットでは `npm run build` が通らない前提で進め、main へのマージは全フェーズの完了後に行う。
+  - 各フェーズでは、そのフェーズで移行したファイルにエラーが残っていないことを確認する（`npm run build` の出力を対象パスで絞り込む）。
+- 共通の置き換え（FPS 表示、zOrder ソート、初期化）は先に共通部品を作り、各ステージから使う。
+- ファイル削除は Claude 側では行わない。削除が必要なものは「ユーザー作業」として列挙する。
+- 進め方：フェーズ 0 から順に進める。完了した項目はこのファイルのチェックボックスを `[x]` にし、フェーズごとにコミットする。作業中に分かった注意点も該当フェーズの下に追記する。
+
+## 決定事項
+
+- **タイルマップ**：自前の `src/pixi-tilemap/` をやめ、`@pixi/tilemap` v5 系に置き換える（v5.x が PixiJS v8 対応。最新は 5.0.2、peer は `pixi.js >=8.5.0`）。
+  - `CompositeRectTileLayer` → `CompositeTilemap`、`addFrame(tex, x, y)` → `tile(tex, x, y)`（`addFrame` / `addRect` は非推奨として残っている）
+  - `tileAnimX(offset, count)` / `tileAnimY` はそのまま使える
+  - フレーム送り：`renderer.plugins.tilemap.tileAnim[0] = frame` → `renderer.renderPipes.tilemap.tileAnim[0] = frame`（`CompositeTilemap.tileAnim` を設定すればそちらが優先される）
+- **pixi-ease**：v4.0.0 が `pixi.js ^8` を peer にしているので、v4 に上げて継続する。使っている API は `ease.add` / `ease.removeEase` / `Easing`。v3 との差分を確認する。
+- **@pixi/sound**：feature/pixi8 と同じく v6 系（ロック 6.0.1）。使っている API は `sound.add` / `sound.play`。
+- **ディレクトリ構成**：`vue-app/` への移動はしない。ルート構成のまま移行する。feature/pixi8 のファイルを参照するときは、パスの `vue-app/` を読み替える。
+- **レンダラー**：当面は WebGL にする。共通の初期化で `preference: 'webgl'` に統一し、みかんのフィルターは `GlProgram` だけで書く（WGSL / `GpuProgram` 版は作らない）。feature/pixi8 の 001 にある `preference: 'webgpu'` とレンダラー種別の `console.log` は移植しない。WebGPU 対応は後日の別作業とする（`@pixi/tilemap` v5 は WebGPU にも対応している）。
+
+## v5 → v8 置き換え早見表（各フェーズ共通）
+
+> PixiJS 公式の v8 移行ガイド（Context7 `/pixijs/pixijs`、v8.22.0 のドキュメント）で確認済み。
+
+| v5 | v8 |
+| --- | --- |
+| `new PIXI.Application(opts)` | `new PIXI.Application()` → `await app.init(opts)`。コンストラクタに渡した options は無視される。`mounted` を `async` にする |
+| `app.view` | `app.canvas` |
+| `PIXI.settings.RESOLUTION` | `init({ resolution, autoDensity: true })`、または `AbstractRenderer.defaultOptions.resolution`。`settings` は廃止 |
+| `PIXI.settings.SCALE_MODE = SCALE_MODES.NEAREST` | 文字列 `'nearest'`。テクスチャごとに `texture.source.scaleMode = 'nearest'`、まとめて設定するなら `TextureSource.defaultOptions.scaleMode = 'nearest'`（読み込み前に設定する） |
+| `PIXI.Loader.shared.reset().add(url).load(cb)` / `resources[url].spritesheet` | `const sheet = await PIXI.Assets.load(url)`。JSON から Spritesheet が返り、`sheet.textures` / `sheet.animations` を使う |
+| `g.beginFill(c).drawRect(...).endFill()` | `g.rect(...).fill(c)`（形状 → 塗りの順） |
+| `g.lineStyle(w, c)` | 形状の後に `.stroke({ width: w, color: c })` |
+| `interactive = true` / `buttonMode = true` | `eventMode = 'static'` / `cursor = 'pointer'` |
+| `new PIXI.Text(text, style)` | `new PIXI.Text({ text, style })` |
+| `ticker.add((delta) => ...)` | `ticker.add((ticker) => ticker.deltaTime ...)`。v5 の書き方もコンパイルは通るが、引数は Ticker オブジェクトなので計算結果が `NaN` になる |
+| `cacheAsBitmap = true` | `cacheAsTexture(true)`。destroy 前に `cacheAsTexture(false)` する |
+| `PIXI.DisplayObject` | `PIXI.Container` |
+| `ParticleContainer` に Sprite を `addChild` | v8 では例外になる。`new Particle(texture)` を `addParticle` で追加する。AnimatedSprite や zIndex ソートは使えない |
+| `new PIXI.Filter(vert, frag, uniforms)` | `new PIXI.Filter({ glProgram: GlProgram.from({ vertex, fragment }), resources: { xxxUniforms: { uTime: { value: 0, type: 'f32' } } } })`。uniform は型付きでグループ化し、テクスチャは resources に入れる。シェーダー本体も v8 の形式に合わせる |
+| pixi-layers の `zOrder` / `parentGroup` / `display.Stage` / `display.Layer` | 同じコンテナ内の並べ替えは `sortableChildren = true` ＋ `zIndex`。シーングラフと別の描画順が必要なら `RenderLayer`（`attach` / `detach` で登録。`sortableChildren` と `sortFunction` を指定できる） |
+
+- 再訪時：`Assets` はキャッシュを返すため、v5 の `Loader.reset()` に頼っていた処理は見直す。破棄したい場合は、表示オブジェクトを destroy してから `Assets.unload(url)` する。ルートを離れるときに `app.destroy()` が呼ばれているかも確認する。
+
+## フェーズ
+
+### フェーズ 0：基盤
+
+- [ ] `package.json`
+  - `pixi.js` を `^8`（feature/pixi8 のロックは 8.16.0。`@pixi/tilemap` の要件で 8.5.0 以上）、`@pixi/sound` を `^6`、`pixi-ease` を `^4` に上げる
+  - `@pixi/tilemap` `^5` を追加する
+  - `@types/pixi.js`、`pixi-layers`、`pixi-fps` を外す
+  - `npm install` で `package-lock.json` を更新する
+- [ ] `postinstall`（patch-package）の扱いを決める。pixi-layers のパッチが不要になる
+- [ ] `vue.config.js`：feature/pixi8 と同じく、`.mjs` を `javascript/auto` で読むルールと `transpileDependencies` を追加する。`transpileDependencies` には `pixi.js` に加えて `@pixi/tilemap`、`@pixi/sound`、`pixi-ease` も入れる（webpack 4 は新しい構文を解釈できない可能性があるため）
+- [ ] `src/main.ts`：`import 'pixi-layers'` を削除し、`window.PIXI` への代入を型エラーにならない形にする
+- [ ] TypeScript：現在は 4.1。PixiJS 8 の型定義は TS 5 以上を前提にしている（TS 5 では `@webgpu/types` を自動で取り込む）。以下の順で対処する
+  1. TS 4.1 のままビルドが通るか試す（`tsconfig.json` は既に `skipLibCheck: true`。feature/pixi8 も TS 4.1.6 と同じ tsconfig のままだった）。ただし、利用側のコードが参照する pixi の型を TS 4.1 が解釈できないとエラーになる
+  2. 通らなければ TS 5 への更新を検討する。`@vue/cli-plugin-typescript` 4.2 と、その下の ts-loader / fork-ts-checker との互換性も確認する
+  - `moduleResolution: "node"` では `exports` のサブパスを解決できない。ただし今回はサブパスを import しないので影響はない見込み
+- 確認：`npm run build` の出力に、`node_modules/pixi.js` などライブラリ由来のエラーがないこと
+
+### フェーズ 1：共通部品
+
+- [ ] Pixi 初期化ヘルパー：resolution、scaleMode（`TextureSource.defaultOptions.scaleMode = 'nearest'`）、preference、canvas の追加をまとめる（例：`src/common/createPixiApp.ts`）
+- [ ] FPS 表示：`pixi-fps` の代わりに `PIXI.Text` ベースの部品を作る（例：`src/common/FpsText.ts`。`app.ticker.FPS` を表示する）
+- [ ] zOrder ソート：`SortableParticleContainer`（005）の代わりに、`Container` を継承して同じ `addChildZ` / `sortChildren` を持つ部品を作る（例：`src/common/SortableContainer.ts`）。中身は `sortableChildren = true` ＋ `zIndex` で実装する。v8 の ParticleContainer は Sprite や AnimatedSprite を保持できないため
+- [ ] 背景用の `ParticleContainer`（`{ uvs: false }` などで静的な Sprite を並べているもの）は、通常の `Container` に置き換える。静的な背景で負荷が問題になるなら `cacheAsTexture(true)` を使う
+- 確認：各部品を 001 で表示できること
+
+### フェーズ 2：stage 001
+
+- [ ] feature/pixi8 の `vue-app/src/stages/001/View.vue` の差分を移植する（初期化ヘルパーを使う形に整える）
+- 確認：`#/stages/001` でキャラクターの表示と移動を確認し、別ルートへ移動してから戻る
+
+### フェーズ 3：stage 002〜004
+
+- [ ] 002、003（Graphics、Loader、settings）
+- [ ] 004（Character の Graphics、Field の ParticleContainer、pixi-fps）
+- 確認：各ルートで表示、移動、再訪
+
+### フェーズ 4：stage 005〜011
+
+- [ ] 005（SortableParticleContainer / SortableSprite の定義元。zOrder、タイルマップ、pixi-fps）
+- [ ] 006〜008（zOrder、pixi-fps）
+- [ ] 009〜011（タイルマップを `@pixi/tilemap` へ、Graphics。011 はマップエディタの Vue コンポーネントを含む）
+- 確認：各ルートで表示、移動、重なり順（キャラクターと障害物の前後関係）、再訪
+
+### フェーズ 5：stage 012〜015
+
+- [ ] 012、013（タイルマップ、SortableParticleContainer）
+- [ ] 014（InputManager あり）
+- [ ] 015（`rotation` 付きの ParticleContainer、武器画像）
+- 確認：各ルートで表示、移動、攻撃などの操作、再訪
+
+### フェーズ 6：stage 016、017
+
+- [ ] 016：`Overlay.ts`（Loader、Graphics）。`title` / `home` の子ルート間の遷移
+- [ ] 017：`GameArea.vue`、`Field.ts`、`Character.ts`
+- 確認：016 は `#/stages/016/title` ⇄ `home` を往復する。017 はメッセージウィンドウを含めて操作する
+
+### フェーズ 7：stage 997〜999（実験用）
+
+- [ ] 997：ParticleContainer のベンチマーク（`Particle` ＋ `addParticle` で書き直す）。タイルマップの比較部分は `@pixi/tilemap` に置き換える
+- [ ] 998、999：タイルアニメを `renderer.renderPipes.tilemap.tileAnim` に置き換える。998 の `tileAnimX(34, 2)` はそのまま使う
+- 確認：各ルートで表示とアニメーション
+
+### フェーズ 8：game 01〜03
+
+- [ ] 01：Loader、settings、view
+- [ ] 02：`display.Stage`（pixi-layers）、pixi-ease。入力処理の順序（`enterUpdate()` → `game.update(delta)` → `leaveUpdate()`）は変えない。ticker の引数が Ticker になる点に注意する
+- [ ] 03：pixi-fps、Graphics、ParticleContainer
+- 確認：各ルートで操作し、再訪後も一度の入力に一度だけ反応すること
+
+### フェーズ 9：みかん
+
+- [ ] `View.vue`：`display.Stage` の除去、初期化
+- [ ] `TitleScene.ts` / `StageScene.ts`：`display.Group(0, true)` / `Layer` → `RenderLayer({ sortableChildren: true })`、または親コンテナの `sortableChildren` ＋ `zIndex`。Loader → Assets。効果音の登録（`@pixi/sound` v6）
+- [ ] `Mikan.ts` / `Sara.ts`：`parentGroup` → `RenderLayer.attach`（または `zIndex`）、`zOrder` → `zIndex`
+- [ ] `Button.ts` / `TutorialModal.ts`：`eventMode` / `cursor`
+- [ ] `filter/CRTFilter.ts`、`OutlineFilter.ts`、`ReflectionFilter.ts`：v8 の `Filter` / `GlProgram` に書き直す（uniform を型付きの resources に移す）
+- [ ] pixi-ease v4 の API 差分に合わせる（`ease.add` / `ease.removeEase` / `Easing`）
+- 確認：タイトル → 遊び方 → プレイ開始 → 終了まで通し、効果音・フィルター・Network（404 がないこと）を確認する
+
+### フェーズ 10：仕上げ
+
+- [ ] `npm run build` と `npm run lint -- --no-fix` が通ること
+- [ ] `AGENTS.md` を更新する（PixiJS 8、`@pixi/tilemap`、pixi-layers のパッチの記述、ビルドエラーの記述）
+- [ ] ユーザー作業：不要になったファイルを削除する（`patches/pixi-layers+0.3.1.patch`、`src/pixi-tilemap/` 一式、`src/stages/005/SortableParticleContainer.ts` / `SortableSprite.ts` など）
