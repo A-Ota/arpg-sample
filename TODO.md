@@ -217,9 +217,26 @@
 
 ### フェーズ 7：stage 997〜999（実験用）
 
-- [ ] 997：ParticleContainer のベンチマーク（`Particle` ＋ `addParticle` で書き直す）。タイルマップの比較部分は `@pixi/tilemap` に置き換える
-- [ ] 998、999：タイルアニメを `renderer.renderPipes.tilemap.tileAnim` に置き換える。998 の `tileAnimX(34, 2)` はそのまま使う
-- 確認：各ルートで表示とアニメーション
+- [x] 997：ParticleContainer のベンチマーク（`Particle` ＋ `addParticle` で書き直す）。タイルマップの比較部分は `@pixi/tilemap` に置き換える
+  - View は 001〜017 と同じ形にした（`createPixiApp(el, { width: 640, height: 480 })`、`await PIXI.Assets.load()`、`$once('hook:beforeDestroy')` で片付け、`destroyed` フラグ、`pixiApp` を `data` から外す、ticker の登録は読み込み後）
+  - ParticleContainer は `new PIXI.ParticleContainer({ texture })` に `new PIXI.Particle({ texture, x, y })` を `addParticle` で追加する。タイルマップは `new CompositeTilemap([texture.source])` ＋ `tile()`
+  - 各ボタンは、テクスチャの読み込み前に押すと何もしないようにした（移行前は `this.texture!` が null のまま Sprite を作っていた）。`clearContainers` は `destroy()` だけにした（v8 の `destroy` は親からも外す）
+- [x] 998、999：タイルアニメを `renderer.renderPipes.tilemap.tileAnim` に置き換える。998 の `tileAnimX(34, 2)` はそのまま使う
+  - `renderer.renderPipes.tilemap` は `renderPipes` の型に含まれず `as any` が必要になるため、型のある `CompositeTilemap.tileAnim = [frame, frame]` を使った（TilemapPipe はレンダラー共通の値より `CompositeTilemap.tileAnim` を優先する）。999 は `Field.setTileAnimFrame(frame)` を追加した
+  - 998：`atlas.json` は `Assets.load<Spritesheet>()`、`button.png` は `Assets.load<Texture>()` で読み込む。`tile("grass.png", ...)` の文字列指定は、Assets がスプライトシートのフレーム名をキャッシュに登録するので v8 でもそのまま使える
+  - 998 の回転：`@pixi/tilemap` v5 の `tile()` はテクスチャの `rotate` を見ないので、`new Texture(baseTexture, frame, orig, trim, rotate)` で回転テクスチャを作る代わりに `tile(tex, x, y, { rotate, tileWidth, tileHeight })` を渡す（90 度回転では幅と高さを入れ替える）
+  - 998 の `setInterval`（400ms ごとのフレーム送り）は、移行前は止めていなかった。アンマウント時に `clearInterval` する
+  - 999 の `Field`：`Constant.maxTextures = 1` の設定はやめた（テクスチャが 1 枚だけなので不要。`@pixi/tilemap` の settings はグローバルで他のルートにも効くため）。チップの切り出しは `cutTexture()`
+  - 999 の `Character`（View は import しているが使っていない）：005〜017 と同じ置き換え（`PIXI.Sprite`、`dynamic: true` の体テクスチャ、`zIndex`、Graphics の `stroke`）
+- [ ] 確認：各ルートで表示とアニメーション
+  - スクリプト部分を `./tmp/p7` に取り出し、`src/stages/999/*.ts` とあわせて `npx tsc --noEmit -p tmp/tsconfig.phase7.json` で型チェックし、エラーなし
+  - `vue-cli-service lint --no-fix src/stages/997 src/stages/998 src/stages/999`：エラー 1 件は HEAD 版でも出る（999 の `Character.ts` のタプル型の Parsing error）。HEAD 版で出ていた `pixi_tilemap` の camelcase エラー 4 件は解消した。警告は 52 件から 14 件に減った
+  - 画面での確認は未実施。997 は 3 種類のボタンで表示と FPS を比べる。998 は宝箱の赤／通常の切り替えアニメと、下段の回転した宝箱 8 個の向きを見る。999 はスクロールしながらタイルが表示されるかを見る
+
+**フェーズ 7 で分かった注意点**
+
+- **ステージ側からの旧部品の参照はなくなった**：`src/pixi-tilemap/` と `src/stages/005/SortableParticleContainer.ts` / `SortableSprite.ts` を import しているステージはない。これらの型エラーは削除（フェーズ 10 のユーザー作業）まで `npm run build` に出続ける。`pixi-fps` の参照は game 03 の `Field.ts` に残っている（フェーズ 8）
+- **Vue の `data` に Pixi オブジェクトが残っている**：997 は `container` / 各比較用コンテナ / `texture`、999 は `field` を `data` に置いたまま。997 はベンチマークなので、Vue のリアクティブ化が計測に影響しないかを画面確認で見る
 
 ### フェーズ 8：game 01〜03
 

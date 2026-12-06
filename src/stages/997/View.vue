@@ -28,7 +28,8 @@
 // 高速歩きで壁にぶつかった場合、移動しないのではなくx, yについて移動できるところまで戻してあげる。
 import Vue from "vue"
 import * as PIXI from "pixi.js"
-import * as PIXITilemap from '@/pixi-tilemap/index'
+import { CompositeTilemap } from '@pixi/tilemap'
+import { createPixiApp } from "@/common/createPixiApp"
 
 class FpsCounter {
   private ms = 0
@@ -50,20 +51,18 @@ class FpsCounter {
 
 export default Vue.extend({
   data(): {
-    pixiApp: PIXI.Application | null;
     pressedKeyCodeSet: Set<number>;
     fpsCounter: FpsCounter;
     isDebugMode: boolean;
     container: PIXI.Container | null;
     normalContainer: PIXI.Container | null;
     particleContainer: PIXI.ParticleContainer | null;
-    tilemapContainer: PIXITilemap.CompositeRectTileLayer | null;
+    tilemapContainer: CompositeTilemap | null;
     texture: PIXI.Texture | null;
     objectCount: number;
     step: number;
     } {
     return {
-      pixiApp: null,
       pressedKeyCodeSet: new Set(),
       fpsCounter: new FpsCounter(),
       isDebugMode: false,
@@ -76,39 +75,48 @@ export default Vue.extend({
       step: 0
     }
   },
-  mounted() {
-    PIXI.settings.RESOLUTION = window.devicePixelRatio
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
-    // PIXI.settings.TARGET_FPMS = 1
+  async mounted() {
+    // ルートを離れたら Pixi アプリとキー入力を片付ける。
+    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    this.$once("hook:beforeDestroy", () => {
+      destroyed = true
+      window.onkeydown = null
+      window.onkeyup = null
+      this.container = null
+      this.normalContainer = null
+      this.particleContainer = null
+      this.tilemapContainer = null
+      this.texture = null
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
+    })
 
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const opt = { 
-      width: 640,
-      height: 480,
-      autoDensity: true
+    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 640, height: 480 })
+    if (destroyed) {
+      app.destroy(true, { children: true })
+      return
     }
-    this.pixiApp = new PIXI.Application(opt)
-    // this.pixiApp.ticker.maxFPS = 60
-    // this.pixiApp.ticker.minFPS = 60
+    pixiApp = app
+    // app.ticker.maxFPS = 60
+    // app.ticker.minFPS = 60
 
-    const container = this.$refs["pixi_area"] as any
-    container.appendChild(this.pixiApp.view)
-    PIXI.utils.clearTextureCache()
-    PIXI.Loader.shared
-      .reset()
-      .add("/arpg-sample/images/stages/997/happa.png")
-      .load(() => {
-        this.texture = PIXI.Loader.shared.resources["/arpg-sample/images/stages/997/happa.png"].texture
-      })
+    const texture = await PIXI.Assets.load<PIXI.Texture>("/arpg-sample/images/stages/997/happa.png")
+    if (destroyed) {
+      return
+    }
+    this.texture = texture
 
     // ルートコンテナ
     this.container = new PIXI.Container()
-    this.pixiApp!.stage.addChild(this.container)
+    app.stage.addChild(this.container)
 
-// メインループ
-    this.pixiApp.ticker.add(this.update)
+    // メインループ
+    app.ticker.add(this.update)
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
@@ -117,7 +125,7 @@ export default Vue.extend({
     onKeyUp(event: any) {
       this.pressedKeyCodeSet.delete(event.keyCode)
     },
-    update(delta: number) {
+    update() {
       this.fpsCounter.checkPoint()
       switch(this.step) {
         case 0:
@@ -147,57 +155,62 @@ export default Vue.extend({
       }
     },
     onClickNormalContainer() {
+      if (this.texture == null || this.container == null) {
+        return
+      }
       this.clearContainers()
       this.normalContainer = new PIXI.Container()
-      this.container!.addChild(this.normalContainer)
+      this.container.addChild(this.normalContainer)
       for (let i = 0; i < this.objectCount; ++i) {
-        const happaSprite = PIXI.Sprite.from(this.texture!)
+        const happaSprite = new PIXI.Sprite(this.texture)
         happaSprite.x = Math.random() * 640 * 2
         happaSprite.y = Math.random() * 480 * 2
-        this.normalContainer!.addChild(happaSprite)
+        this.normalContainer.addChild(happaSprite)
       }
     },
     onClickParticleContainer() {
+      if (this.texture == null || this.container == null) {
+        return
+      }
       this.clearContainers()
-      // this.particleContainer = new PIXI.ParticleContainer(10000, { uvs: false, vertices: false, tint: false })
-      this.particleContainer = new PIXI.ParticleContainer(20000)
-      this.container!.addChild(this.particleContainer)
+      // v8 の ParticleContainer は Sprite を保持できないので、Particle を addParticle で追加する
+      this.particleContainer = new PIXI.ParticleContainer({ texture: this.texture })
+      this.container.addChild(this.particleContainer)
       for (let i = 0; i < this.objectCount; ++i) {
-        const happaSprite = PIXI.Sprite.from(this.texture!)
-        happaSprite.x = Math.random() * 640 * 2
-        happaSprite.y = Math.random() * 480 * 2
-        this.particleContainer!.addChild(happaSprite)
+        const happaParticle = new PIXI.Particle({
+          texture: this.texture,
+          x: Math.random() * 640 * 2,
+          y: Math.random() * 480 * 2
+        })
+        this.particleContainer.addParticle(happaParticle)
       }
     },
     onClickPixiTilemap() {
+      if (this.texture == null || this.container == null) {
+        return
+      }
       this.clearContainers()
-      this.tilemapContainer = new PIXITilemap.CompositeRectTileLayer(0, [this.texture!])
-      this.container!.addChild(this.tilemapContainer)
+      this.tilemapContainer = new CompositeTilemap([this.texture.source])
+      this.container.addChild(this.tilemapContainer)
       for (let i = 0; i < this.objectCount; ++i) {
-        this.tilemapContainer.addFrame(this.texture!, Math.random() * 640 * 2, Math.random() * 480 * 2)
+        this.tilemapContainer.tile(this.texture, Math.random() * 640 * 2, Math.random() * 480 * 2)
       }
     },
     clearContainers() {
+      // destroy で親からも外れる
       if (this.normalContainer != null) {
-        this.normalContainer.parent.removeChild(this.normalContainer)
-        this.normalContainer.destroy()
+        this.normalContainer.destroy({ children: true })
         this.normalContainer = null
       }
       if (this.particleContainer != null) {
-        this.particleContainer.parent.removeChild(this.particleContainer)
         this.particleContainer.destroy()
         this.particleContainer = null
       }
       if (this.tilemapContainer != null) {
-        this.tilemapContainer.parent.removeChild(this.tilemapContainer)
         this.tilemapContainer.destroy()
         this.tilemapContainer = null
       }
     }
-  },
-  beforeDestroy() {
-    // this.pixiApp!.ticker.remove(this.update)
-    this.pixiApp!.destroy(true)
   },
   components: {},
   computed: {},

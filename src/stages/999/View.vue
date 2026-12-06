@@ -21,6 +21,7 @@
 // 高速歩きで壁にぶつかった場合、移動しないのではなくx, yについて移動できるところまで戻してあげる。
 import Vue from "vue"
 import * as PIXI from "pixi.js"
+import { createPixiApp } from "@/common/createPixiApp"
 import { Character, PlayerRoutine, UroUroRoutine } from '@/stages/999/Character'
 import { Field } from '@/stages/999/Field'
 
@@ -44,7 +45,6 @@ class FpsCounter {
 
 export default Vue.extend({
   data(): {
-    pixiApp: PIXI.Application | null;
     field: Field | null;
     pressedKeyCodeSet: Set<number>;
     fpsCounter: FpsCounter;
@@ -52,7 +52,6 @@ export default Vue.extend({
     frame: number;
     } {
     return {
-      pixiApp: null,
       field: null,
       pressedKeyCodeSet: new Set(),
       fpsCounter: new FpsCounter(),
@@ -60,40 +59,50 @@ export default Vue.extend({
       frame: 0
     }
   },
-  mounted() {
-    PIXI.settings.RESOLUTION = window.devicePixelRatio
-    PIXI.settings.SCALE_MODE = PIXI.SCALE_MODES.NEAREST
-    // PIXI.settings.TARGET_FPMS = 1
+  async mounted() {
+    // ルートを離れたら Pixi アプリとキー入力を片付ける。
+    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
+    let destroyed = false
+    let pixiApp: PIXI.Application | null = null
+    this.$once("hook:beforeDestroy", () => {
+      destroyed = true
+      window.onkeydown = null
+      window.onkeyup = null
+      this.field = null
+      pixiApp?.destroy(true, { children: true })
+      pixiApp = null
+    })
 
     window.onkeydown = this.onKeyDown
     window.onkeyup = this.onKeyUp
 
-    const size = { width: 640, height: 480 }
-    this.pixiApp = new PIXI.Application(size)
-    this.pixiApp.ticker.maxFPS = 240
-    this.pixiApp.ticker.minFPS = 240
-    const container = this.$refs["pixi_area"] as any
-    container.appendChild(this.pixiApp.view)
+    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 640, height: 480 })
+    if (destroyed) {
+      app.destroy(true, { children: true })
+      return
+    }
+    pixiApp = app
+    app.ticker.maxFPS = 240
+    app.ticker.minFPS = 240
 
     // 背景色
     const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
     bg.width = 640
     bg.height = 480
     bg.tint = 0xcccccc
-    this.pixiApp.stage.addChild(bg)
+    app.stage.addChild(bg)
 
-    PIXI.utils.clearTextureCache()
-    PIXI.Loader.shared
-      .reset()
-      .add("/arpg-sample/images/stages/999/mapchip.png")
-      .load(() => {
-        // フィールド
-        this.field = new Field(PIXI.Loader.shared.resources["/arpg-sample/images/stages/999/mapchip.png"].texture)
-        this.pixiApp!.stage.addChild(this.field)
-      })
+    const mapchipTexture = await PIXI.Assets.load<PIXI.Texture>("/arpg-sample/images/stages/999/mapchip.png")
+    if (destroyed) {
+      return
+    }
+
+    // フィールド
+    this.field = new Field(mapchipTexture)
+    app.stage.addChild(this.field)
 
     // メインループ
-    this.pixiApp.ticker.add(this.update)
+    app.ticker.add(this.update)
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
@@ -102,11 +111,11 @@ export default Vue.extend({
     onKeyUp(event: any) {
       this.pressedKeyCodeSet.delete(event.keyCode)
     },
-    update(delta: number) {
+    update() {
       this.fpsCounter.checkPoint()
       if (this.field != null) {
-        this.pixiApp!.renderer.plugins.tilemap.tileAnim[0] = this.frame
-        this.pixiApp!.renderer.plugins.tilemap.tileAnim[1] = this.frame
+        // タイルアニメのフレーム送り（CompositeTilemap.tileAnim はレンダラー共通の値より優先される）
+        this.field.setTileAnimFrame(this.frame)
         this.field.update()
         this.frame++
       }
@@ -114,10 +123,6 @@ export default Vue.extend({
     onClickToggleDebugMode() {
       this.isDebugMode = !this.isDebugMode
     }
-  },
-  beforeDestroy() {
-    // this.pixiApp!.ticker.remove(this.update)
-    this.pixiApp!.destroy(true)
   },
   components: {},
   computed: {},

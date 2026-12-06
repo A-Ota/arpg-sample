@@ -1,7 +1,6 @@
 import { Character } from '@/stages/999/Character'
-import { SortableParticleContainer } from '@/stages/005/SortableParticleContainer'
 import * as PIXI from "pixi.js"
-import * as pixi_tilemap from '@/pixi-tilemap/index'
+import { CompositeTilemap } from '@pixi/tilemap'
 
 export class Field extends PIXI.Container {
   private bgLayerContainer!: PIXI.Container
@@ -9,12 +8,13 @@ export class Field extends PIXI.Container {
   private horizontalGridNum = 80
   private verticalGridNum = 200
   private step = 0
-  private tilemap!: pixi_tilemap.CompositeRectTileLayer
+  private tilemap!: CompositeTilemap
   constructor(private texture: PIXI.Texture) {
     super()
     this.sortableChildren = true
-    pixi_tilemap.Constant.maxTextures = 1
-    this.tilemap = new pixi_tilemap.CompositeRectTileLayer(0, [texture])
+    // 移行前は Constant.maxTextures = 1 を設定していたが、使うテクスチャは 1 枚だけなので設定しない
+    // （@pixi/tilemap の settings はグローバルで、他のルートにも影響するため）
+    this.tilemap = new CompositeTilemap([texture.source])
     // [points[5], points[17]] = [points[17], points[5]]とかで表示順は変更できる
     /*
     const fieldTexture1 = texture.clone()
@@ -27,10 +27,9 @@ export class Field extends PIXI.Container {
     // 地面
     for (let y = 0; y < this.verticalGridNum; ++y) {
       for (let x = 0; x < this.horizontalGridNum; ++x) {
-        const fieldTexture = texture.clone()
-        // fieldTexture.frame = new PIXI.Rectangle(16 , 0, 16, 16)
-        fieldTexture.frame = new PIXI.Rectangle(16 * Math.floor(Math.random() * 16), 16 * Math.floor(Math.random() * 8), 16, 16)
-        this.tilemap.addFrame(fieldTexture, x * 16, y * 16)
+        // const fieldTexture = this.cutTexture(16, 0, 16, 16)
+        const fieldTexture = this.cutTexture(16 * Math.floor(Math.random() * 16), 16 * Math.floor(Math.random() * 8), 16, 16)
+        this.tilemap.tile(fieldTexture, x * 16, y * 16)
       }
     }
     this.addChild(this.tilemap)
@@ -56,6 +55,12 @@ export class Field extends PIXI.Container {
     this.on('added', () => {
       // 親に追加されたときになにかやるならここで
     })
+  }
+  private cutTexture(x: number, y: number, width: number, height: number) {
+    return new PIXI.Texture({ source: this.texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
+  }
+  public setTileAnimFrame(frame: number) {
+    this.tilemap.tileAnim = [frame, frame]
   }
   public update() {
     switch(this.step) {
