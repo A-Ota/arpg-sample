@@ -76,7 +76,7 @@ export class Field extends PIXI.Container {
   private cutTexture(x: number, y: number, width: number, height: number) {
     return new PIXI.Texture({ source: this.texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
   }
-  public addCharacter(character: Character, isTarget: boolean = false) {
+  public addCharacter(character: Character, isTarget = false) {
     this.characters.push(character)
     if (isTarget) {
       this.targetCharacter = character

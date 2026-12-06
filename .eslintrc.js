@@ -17,6 +17,14 @@ module.exports = {
     '@typescript-eslint/no-empty-function': 'off'
   },
   overrides: [
+
+    {
+      // Node.js が CommonJS として読み込む設定ファイル
+      files: ['*.config.js'],
+      rules: {
+        '@typescript-eslint/no-var-requires': 'off'
+      }
+    },
     {
       files: [
         '**/__tests__/*.{j,t}s?(x)',

@@ -11,8 +11,8 @@ class PreUpdateInfo {
 
 // キャラクター
 export class Character {
-  public x: number = 0
-  public y: number = 0
+  public x = 0
+  public y = 0
   public hitCircle: PIXI.Circle = new PIXI.Circle(0, 0, 12)
   private animationFrame = 0
   private _currentDirection = 2
@@ -88,7 +88,7 @@ export class Character {
     this.routine.preUpdate()
   }
   public update() {
-    ;[this.bodySprite.x, this.bodySprite.y] = [this.x, this.y - 28]
+    [this.bodySprite.x, this.bodySprite.y] = [this.x, this.y - 28]
     ;[this.shadowSprite.x, this.shadowSprite.y] = [this.x, this.y]
     ;[this.hitCircle.x, this.hitCircle.y] = [this.x, this.y]
     this.bodySprite.zIndex = this.bodySprite.position.y

@@ -25,9 +25,9 @@ export class TextureInfo {
 
 // キャラクター
 export class Character {
-  public name: string = '名称未設定'
-  public x: number = 0
-  public y: number = 0
+  public name = '名称未設定'
+  public x = 0
+  public y = 0
   public hitCircle: PIXI.Circle = new PIXI.Circle(0, 0, 12)
   public hitRect: PIXI.Rectangle = new PIXI.Rectangle(-12, -12, 24, 24)
   private animationFrame = 0
@@ -141,7 +141,7 @@ export class Character {
     this._routine.preUpdate()
   }
   public update() {
-    ;[this.bodySprite.x, this.bodySprite.y] = [this.x, this.y + 8]
+    [this.bodySprite.x, this.bodySprite.y] = [this.x, this.y + 8]
     ;[this.shadowSprite.x, this.shadowSprite.y] = [this.x, this.y]
     ;[this.hitCircle.x, this.hitCircle.y] = [this.x, this.y]
     ;[this.debugRect.x, this.debugRect.y] = [this.x, this.y]

@@ -14,7 +14,7 @@ export class Field extends PIXI.Container {
   private targetCharacter: Character | null = null
   private characters: Array<Character> = []
   private walls: Array<PIXI.Rectangle> = []
-  private textureMap: Map<String, PIXI.Texture> = new Map()
+  private textureMap: Map<string, PIXI.Texture> = new Map()
   constructor(private texture: PIXI.Texture) {
     super()
 
@@ -77,7 +77,7 @@ export class Field extends PIXI.Container {
   private cutTexture(x: number, y: number, width: number, height: number) {
     return new PIXI.Texture({ source: this.texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
   }
-  public addCharacter(character: Character, isTarget: boolean = false) {
+  public addCharacter(character: Character, isTarget = false) {
     this.characters.push(character)
     if (isTarget) {
       this.targetCharacter = character
@@ -93,7 +93,7 @@ export class Field extends PIXI.Container {
     // update
     this.characters.forEach(chara => {
       if (chara.preUpdateInfo != null) {
-        let [moveX, moveY] = [chara.preUpdateInfo.moveX, chara.preUpdateInfo.moveY]
+        const [moveX, moveY] = [chara.preUpdateInfo.moveX, chara.preUpdateInfo.moveY]
         chara.x += moveX
         chara.y += moveY
         chara.currentDirection = chara.preUpdateInfo.nextDirection

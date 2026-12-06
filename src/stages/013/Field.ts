@@ -20,7 +20,7 @@ class Collosion {
 }
 
 class FieldCharacter {
-  public isAdded: boolean = false
+  public isAdded = false
   constructor(
     public character: Character,
     public areaGridX: number,
@@ -457,8 +457,8 @@ export class Field extends PIXI.Container {
     if (movedAreaX !== 0) {
       // 横方向で視界内になったキャラを表示
       {
-        let startX = movedAreaX > 0 ? (this.inSightArea.right - movedAreaX) + 1 : this.inSightArea.left
-        let endX = movedAreaX > 0 ? this.inSightArea.right : (this.inSightArea.left - movedAreaX) - 1
+        const startX = movedAreaX > 0 ? (this.inSightArea.right - movedAreaX) + 1 : this.inSightArea.left
+        const endX = movedAreaX > 0 ? this.inSightArea.right : (this.inSightArea.left - movedAreaX) - 1
         for (let areaX = startX; areaX <= endX; ++areaX) {
           for (let areaY = this.inSightArea.top; areaY <= this.inSightArea.bottom; ++areaY) {
             const areaGridString = [areaX, areaY].toString()
@@ -477,8 +477,8 @@ export class Field extends PIXI.Container {
       // 横方向で視界外になったキャラを非表示
       {
         console.log(`movedAreaX = ${movedAreaX}`)
-        let startX = movedAreaX > 0 ? (this.inSightArea.left - movedAreaX) : this.inSightArea.right + 1
-        let endX = movedAreaX > 0 ? this.inSightArea.left - 1 : (this.inSightArea.right - movedAreaX)
+        const startX = movedAreaX > 0 ? (this.inSightArea.left - movedAreaX) : this.inSightArea.right + 1
+        const endX = movedAreaX > 0 ? this.inSightArea.left - 1 : (this.inSightArea.right - movedAreaX)
         console.log(`startX: ${startX}, endX: ${endX}`)
         for (let areaX = startX; areaX <= endX; ++areaX) {
           for (let areaY = this.inSightArea.top; areaY <= this.inSightArea.bottom; ++areaY) {
@@ -500,8 +500,8 @@ export class Field extends PIXI.Container {
     if (movedAreaY !== 0) {
       // 縦方向で視界内になったキャラを表示
       {
-        let startY = movedAreaY > 0 ? (this.inSightArea.bottom - movedAreaY) + 1 : this.inSightArea.top
-        let endY = movedAreaY > 0 ? this.inSightArea.bottom : (this.inSightArea.top - movedAreaY) - 1
+        const startY = movedAreaY > 0 ? (this.inSightArea.bottom - movedAreaY) + 1 : this.inSightArea.top
+        const endY = movedAreaY > 0 ? this.inSightArea.bottom : (this.inSightArea.top - movedAreaY) - 1
         for (let areaY = startY; areaY <= endY; ++areaY) {
           for (let areaX = this.inSightArea.left; areaX <= this.inSightArea.right; ++areaX) {
             const areaGridString = [areaX, areaY].toString()
@@ -519,8 +519,8 @@ export class Field extends PIXI.Container {
       }
       // 縦方向で視界外になったキャラを非表示
       {
-        let startY = movedAreaY > 0 ? (this.inSightArea.top - movedAreaY) : this.inSightArea.bottom + 1
-        let endY = movedAreaY > 0 ? this.inSightArea.top - 1 : (this.inSightArea.bottom - movedAreaY)
+        const startY = movedAreaY > 0 ? (this.inSightArea.top - movedAreaY) : this.inSightArea.bottom + 1
+        const endY = movedAreaY > 0 ? this.inSightArea.top - 1 : (this.inSightArea.bottom - movedAreaY)
         for (let areaY = startY; areaY <= endY; ++areaY) {
           for (let areaX = this.inSightArea.left; areaX <= this.inSightArea.right; ++areaX) {
             const areaGridString = [areaX, areaY].toString()

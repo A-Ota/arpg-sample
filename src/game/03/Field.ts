@@ -169,7 +169,7 @@ export class Field extends PIXI.Container {
     wallGraphic.rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
     this.debugLayerContainer.addChild(wallGraphic)
   }
-  public addCharacter(character: Character, isTarget: boolean = false) {
+  public addCharacter(character: Character, isTarget = false) {
     this.characters.push(character)
     if (isTarget) {
       this.targetCharacter = character

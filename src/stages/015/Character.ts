@@ -126,8 +126,8 @@ export class Weapon {
 
 // キャラクター
 export class Character {
-  public x: number = 0
-  public y: number = 0
+  public x = 0
+  public y = 0
   public hitCircle: PIXI.Circle = new PIXI.Circle(0, 0, 12)
   public hitRect: PIXI.Rectangle = new PIXI.Rectangle(-12, -12, 24, 24)
   private animationFrame = 0
@@ -244,7 +244,7 @@ export class Character {
     if (this._weapon != null && this._weapon.isAttacking) {
       this._weapon.update()
     }
-    ;[this.bodySprite.x, this.bodySprite.y] = [this.x, this.y + 8]
+    [this.bodySprite.x, this.bodySprite.y] = [this.x, this.y + 8]
     ;[this.shadowSprite.x, this.shadowSprite.y] = [this.x, this.y]
     ;[this.hitCircle.x, this.hitCircle.y] = [this.x, this.y]
     ;[this.debugCircle.x, this.debugCircle.y] = [this.x, this.y]

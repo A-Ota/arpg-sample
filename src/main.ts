@@ -25,8 +25,6 @@ Vue.use(ModalPlugin)
 
 // Vue Virtual Scroller
 import 'vue-virtual-scroller/dist/vue-virtual-scroller.css'
-// eslint-disable-next-line @typescript-eslint/ban-ts-ignore
-//@ts-ignore
 import VueVirtualScroller from 'vue-virtual-scroller'
 Vue.use(VueVirtualScroller)
 

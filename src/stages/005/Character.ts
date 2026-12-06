@@ -7,13 +7,13 @@ export class Character {
   public bodySprite!: PIXI.Sprite
   public shadowSprite!: PIXI.Sprite
 
-  private x_: number = 0
+  private x_ = 0
   set x(value: number) { 
     this.x_ = value
   }
   get x() { return this.x_ }
 
-  private y_: number = 0
+  private y_ = 0
   set y(value: number) {
     this.y_ = value
   }

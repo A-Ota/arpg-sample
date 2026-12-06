@@ -309,6 +309,22 @@
 
 ### フェーズ 10：仕上げ
 
-- [ ] `npm run build` と `npm run lint -- --no-fix` が通ること
-- [ ] `AGENTS.md` を更新する（PixiJS 8、`@pixi/tilemap`、pixi-layers のパッチの記述、ビルドエラーの記述）
-- [ ] ユーザー作業：不要になったファイルを削除する（`patches/pixi-layers+0.3.1.patch`、`src/pixi-tilemap/` 一式、`src/stages/005/SortableParticleContainer.ts` / `SortableSprite.ts` など）
+- [x] `npm run build` と `npm run lint -- --no-fix` が通ること（削除予定のファイルを除く）
+  - `npm run build`：型エラーは削除予定の `src/pixi-tilemap/RectTileShader.ts`（4 件）、`shaderGenerator.ts`（2 件）、`src/stages/005/SortableParticleContainer.ts`（1 件）だけ。`tsconfig.json` の `exclude` に削除予定のファイルを一時的に加えてビルドすると成功し、警告はアセットサイズの 2 件だけだった（`tsconfig.json` は元に戻した）
+  - lint のタプル型の Parsing error（26 ファイル）の根本対処として、`@typescript-eslint/parser` / `eslint-plugin` を 2.34 から `^4.33.0` に、`@vue/eslint-config-typescript` を 5 から `^7.0.0` に上げた。eslint 6 と `eslint-plugin-vue` 6 のまま使え、peer 依存も合う組み合わせ。v5 系の `@typescript-eslint` は eslint 6 で使えるが、対応する `@vue/eslint-config-typescript` 9 以降が `eslint-plugin-vue` 8 を要求するので見送った
+  - 上げた結果、隠れていた自動修正できるエラー（`prefer-const`、`no-inferrable-types`、`no-extra-semi`、`ban-types` の `String` → `string`）が出たので、削除予定以外の 26 ファイルだけ `vue-cli-service lint`（自動修正あり）で直した。改行コード（CRLF）は保たれている
+  - `src/main.ts` の `@ts-ignore`（`ban-ts-ignore` は v3 で廃止され、`ban-ts-comment` でエラーになる）は、`src/vue-virtual-scroller.d.ts` で `vue-virtual-scroller` のモジュールを宣言して不要にした
+  - `vue.config.js` の `require`（`no-var-requires`）は、`.eslintrc.js` の overrides で `*.config.js` を対象外にした
+  - 結果：lint のエラーは削除予定のファイルの 89 件だけ。警告は 640 件（v4 の recommended で増えた `explicit-module-boundary-types` 266 件を含む）で、lint は失敗しない
+- [x] `AGENTS.md` を更新する（PixiJS 8、`@pixi/tilemap`、pixi-layers のパッチの記述、ビルドエラーの記述）
+  - 使用ライブラリ、`postinstall` の記述の削除、ビルド・lint の現状、`src/common/` の共通部品、v8 での注意点（初期化と後片付け、`Assets` の先読み、ticker の引数、`data` に Pixi オブジェクトを置かない）を反映した
+- [ ] ユーザー作業：不要になったファイルを削除する
+  - `patches/`（`pixi-layers+0.3.1.patch` だけが入っている）
+  - `src/pixi-tilemap/` 一式
+  - `src/stages/005/SortableParticleContainer.ts`、`src/stages/005/SortableSprite.ts`
+  - 削除後に `npm run build` と `npm run lint -- --no-fix` を実行し、エラーが出ないことを確認する
+- [ ] 画面での確認：フェーズ 1〜9 の「確認」に挙げた項目を、各ルートで実施する（Claude 側では未実施）
+
+**フェーズ 10 で分かった注意点**
+
+- **lint の自動修正**：`npm run lint` は `--no-fix` を付けないとソースを書き換える。今回の自動修正はクラスフィールドの型注釈の削除（`private x_: number = 0` → `private x_ = 0`）と `let` → `const` などで、動作は変わらない
