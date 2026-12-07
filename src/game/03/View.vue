@@ -8,6 +8,7 @@
       >矢印キーで移動</div>
       <b-button
         style="position: absolute; bottom: 8px; right: 8px;"
+        tabindex="-1"
         @click="onClickToggleDebugMode"
       >{{ isDebugMode ? 'デバッグ非表示' : 'デバッグ表示' }}</b-button>
     </div>
@@ -96,6 +97,10 @@ export default Vue.extend({
   },
   methods: {
     onKeyDown(event: KeyboardEvent) {
+      // 矢印キーでボタンへフォーカスが移ったりページがスクロールしたりしないようにする
+      if (event.keyCode >= 37 && event.keyCode <= 40) {
+        event.preventDefault()
+      }
       this.pressedKeyCodeSet.add(event.keyCode)
     },
     onKeyUp(event: any) {
@@ -106,7 +111,9 @@ export default Vue.extend({
         this.field.update()
       }
     },
-    onClickToggleDebugMode() {
+    onClickToggleDebugMode(event?: MouseEvent) {
+      // クリック後にボタンがフォーカスを持ち続けないようにする
+      ;(event?.currentTarget as HTMLElement | null)?.blur()
       this.isDebugMode = !this.isDebugMode
       this.field?.setDebugMode(this.isDebugMode)
     }
