@@ -55,7 +55,7 @@ export function sweepCircle(a: CircleLike, dx: number, dy: number, b: CircleLike
  * 壁にぶつかる場合は、壁の辺にぴったり接する位置までの距離になる。
  * 移動開始時点ですでに重なっている壁は無視する（埋まった状態から抜け出せるようにする）。
  */
-export function sweepRect(rect: RectLike, axis: 'x' | 'y', distance: number, walls: RectLike[]): number {
+export function sweepRect(rect: RectLike, axis: 'x' | 'y', distance: number, walls: readonly RectLike[]): number {
   if (distance === 0) {
     return 0
   }

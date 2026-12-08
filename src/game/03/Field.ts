@@ -1,253 +1,58 @@
+import * as PIXI from 'pixi.js'
 import { Character } from '@/game/03/Character'
-import * as PIXI from "pixi.js"
-import { FpsText } from '@/common/FpsText'
-import { sweepCircle, sweepRect } from '@/game/03/collision'
-import { NO_MOVE, toMoveResult } from '@/game/03/routine'
+import { CharacterAppearance } from '@/game/03/CharacterAppearance'
+import { World } from '@/game/03/World'
+import { Camera, Size } from '@/game/03/Camera'
+import { buildStage } from '@/game/03/buildStage'
 
+// フィールド画面。World（ゲームの世界）と、その見た目・カメラ・デバッグ表示をつなぐ
 export class Field extends PIXI.Container {
-  private bgLayerContainer!: PIXI.Container
-  private layerContainer!: PIXI.Container
-  private debugLayerContainer!: PIXI.Container
-  private fpsCounter!: FpsText
-  private horizontalGridNum = 26
-  private verticalGridNum = 22
-  private targetCharacter: Character | null = null
-  private characters: Array<Character> = []
-  private walls: Array<PIXI.Rectangle> = []
-  // ticker は FPS 表示の計測対象（View から app.ticker を渡す）
-  constructor(private texture: PIXI.Texture, ticker?: PIXI.Ticker) {
+  private readonly backgroundLayer = new PIXI.Container()
+  private readonly sortedLayer = new PIXI.Container()
+  private readonly debugLayer = new PIXI.Container()
+  private readonly world: World
+  private readonly camera: Camera
+  private readonly appearances: CharacterAppearance[] = []
+  private cameraTarget: Character | null = null
+
+  // screen: 表示領域の大きさ
+  constructor(texture: PIXI.Texture, screen: Size) {
     super()
-    this.sortableChildren = true
-
-    // v8 の ParticleContainer は Sprite を保持できないため、通常の Container にする
-    this.bgLayerContainer = new PIXI.Container()
     // キャラはスプライトシート（別テクスチャ）を使うため、ParticleContainer ではなく通常の Container で zIndex ソートする
-    this.layerContainer = new PIXI.Container()
-    this.layerContainer.sortableChildren = true
-    this.debugLayerContainer = new PIXI.Container()
-    this.debugLayerContainer.visible = false
-    this.addChild(this.bgLayerContainer)
-    this.addChild(this.layerContainer)
-    this.addChild(this.debugLayerContainer)
-    // FPSカウンタ
-    this.fpsCounter = new FpsText(ticker)
-    this.fpsCounter.position.set(4, 220)
-    this.fpsCounter.visible = false
+    this.sortedLayer.sortableChildren = true
+    this.debugLayer.visible = false
+    this.addChild(this.backgroundLayer, this.sortedLayer, this.debugLayer)
 
-    const fieldTexture = this.cutTexture(176, 0, 16, 16)
-    // 地面
-    for (let y = 0; y < this.verticalGridNum; ++y) {
-      for (let x = 0; x < this.horizontalGridNum; ++x) {
-        const fieldSprite = PIXI.Sprite.from(fieldTexture)
-        fieldSprite.position = new PIXI.Point(x * 16, y * 16)
-        this.bgLayerContainer.addChild(fieldSprite)
-      }
-    }
-    // 壁
-    {
-      const upperWallTexture = this.cutTexture(176, 48, 16, 48)
-      const bottomWallTexture = this.cutTexture(176, 16, 16, 32)
-      // 上下
-      for (let x = 1; x < this.horizontalGridNum - 1; ++x) {
-        const upperWallSprite = PIXI.Sprite.from(upperWallTexture)
-        upperWallSprite.position.set(x * 16, 0)
-        this.bgLayerContainer.addChild(upperWallSprite)
-        const bottomWallSprite = PIXI.Sprite.from(bottomWallTexture)
-        bottomWallSprite.position.set(x * 16, this.verticalGridNum * 16 - 32)
-        this.addLayerChild(bottomWallSprite, Number.MAX_VALUE)
-      }
-      const leftWallTexture = this.cutTexture(192, 32, 16, 16)
-      const rightWallTexture = this.cutTexture(160, 32, 16, 32)
-      // 左右
-      for (let y = 1; y < this.verticalGridNum - 2; ++y) {
-        const leftWallSprite = PIXI.Sprite.from(leftWallTexture)
-        leftWallSprite.position.set(0, y * 16)
-        this.addLayerChild(leftWallSprite, Number.MAX_VALUE)
-        const rightWallSprite = PIXI.Sprite.from(rightWallTexture)
-        rightWallSprite.position.set(this.horizontalGridNum * 16 - 16, y * 16)
-        this.addLayerChild(rightWallSprite, Number.MAX_VALUE)
-      }
-      const blackTexture = this.cutTexture(176, 32, 16, 16)
-      // 左上
-      const leftTopWallTexture = this.cutTexture(192, 64, 16, 16)
-      const leftTopWallSprite = PIXI.Sprite.from(leftTopWallTexture)
-      this.addLayerChild(leftTopWallSprite, Number.MAX_VALUE)
-      // 右上
-      const rightTopWallTexture = this.cutTexture(208, 64, 16, 16)
-      const rightTopWallSprite = PIXI.Sprite.from(rightTopWallTexture)
-      rightTopWallSprite.position.set(this.horizontalGridNum * 16 - 16, 0)
-      this.addLayerChild(rightTopWallSprite, Number.MAX_VALUE)
-      // 左下
-      const leftBottomWallTexture = this.cutTexture(192, 80, 16, 16)
-      const leftBottomWallSprite = PIXI.Sprite.from(leftBottomWallTexture)
-      leftBottomWallSprite.position.set(0, this.verticalGridNum * 16 - 32)
-      this.addLayerChild(leftBottomWallSprite, Number.MAX_VALUE)
-      const leftBottomBlackSprite = PIXI.Sprite.from(blackTexture)
-      leftBottomBlackSprite.position.set(0, this.verticalGridNum * 16 - 16)
-      this.addLayerChild(leftBottomBlackSprite, Number.MAX_VALUE)
-      // 右下
-      const rightBottomWallTexture = this.cutTexture(208, 80, 16, 16)
-      const rightBottomWallSprite = PIXI.Sprite.from(rightBottomWallTexture)
-      rightBottomWallSprite.position.set(this.horizontalGridNum * 16 -16, this.verticalGridNum * 16 - 32)
-      this.addLayerChild(rightBottomWallSprite, Number.MAX_VALUE)
-      const rightBottomBlackSprite = PIXI.Sprite.from(blackTexture)
-      rightBottomBlackSprite.position.set(this.horizontalGridNum * 16 - 16, this.verticalGridNum * 16 - 16)
-      this.addLayerChild(rightBottomBlackSprite, Number.MAX_VALUE)
-      // 木箱
-      {
-        const hakoTexture = this.cutTexture(128, 32, 32, 32)
-        for (let x = 0; x < 3; ++x) {
-          const hakoSprite = PIXI.Sprite.from(hakoTexture)
-          hakoSprite.position.set(16 + (x * 32), 16 * 12)
-          this.addLayerChild(hakoSprite, hakoSprite.position.y)
-        }
-      }
-      // 影
-      const shadowTexture = this.cutTexture(0, 208, 16, 16)
-      for (let x = 1; x < this.horizontalGridNum - 1; ++x) {
-        const shadowSprite = PIXI.Sprite.from(shadowTexture)
-        shadowSprite.alpha = 0.3
-        shadowSprite.position.set(16 * x, 48)
-        this.bgLayerContainer.addChild(shadowSprite)
-      }
-      for (let y = 4; y < this.verticalGridNum - 1; ++y) {
-        const shadowSprite = PIXI.Sprite.from(shadowTexture)
-        shadowSprite.alpha = 0.3
-        shadowSprite.position.set(16, 16 * y)
-        this.bgLayerContainer.addChild(shadowSprite)
-      }
-      const shadowSmallBottomTexture = this.cutTexture(16, 192, 16, 16)
-      const shadowSmallRightTexture = this.cutTexture(32, 192, 16, 16)
-      const shadowSmallRightBottomTexture = this.cutTexture(16, 208, 16, 16)
-      for (let x = 2; x < 7; ++x) {
-        const shadowSprite = PIXI.Sprite.from(shadowSmallBottomTexture)
-        shadowSprite.alpha = 0.3
-        shadowSprite.position.set(16 * x, 224)
-        this.bgLayerContainer.addChild(shadowSprite)
-      }
-      {
-        const shadowSprite = PIXI.Sprite.from(shadowSmallRightBottomTexture)
-        shadowSprite.alpha = 0.3
-        shadowSprite.position.set(16 * 7, 224)
-        this.bgLayerContainer.addChild(shadowSprite)
-      }
-      {
-        const shadowSprite = PIXI.Sprite.from(shadowSmallRightTexture)
-        shadowSprite.alpha = 0.3
-        shadowSprite.position.set(16 * 7, 208)
-        this.bgLayerContainer.addChild(shadowSprite)
-      }
-      {
-        const shadowSmallCornerTexture = this.cutTexture(0, 192, 16, 16)
-        const shadowSprite = PIXI.Sprite.from(shadowSmallCornerTexture)
-        shadowSprite.alpha = 0.3
-        shadowSprite.position.set(16 * 7, 192)
-        this.bgLayerContainer.addChild(shadowSprite)
-      }
-    }
-    // 障害物設定
-    {
-      this.addWall(new PIXI.Rectangle(0, 0, 16, this.verticalGridNum * 16))
-      this.addWall(new PIXI.Rectangle(this.horizontalGridNum * 16 - 16, 0, 16, this.verticalGridNum * 16))
-      this.addWall(new PIXI.Rectangle(16, 0, this.horizontalGridNum * 16 - 32, 48))
-      this.addWall(new PIXI.Rectangle(16, this.verticalGridNum * 16, this.horizontalGridNum * 16 - 32, 16))
-      this.addWall(new PIXI.Rectangle(16, 16 * 12, 96, 32))
-    }
-    this.on('added', (parent: PIXI.Container) => {
-      parent.addChild(this.fpsCounter)
+    const stage = buildStage(texture, { background: this.backgroundLayer, sorted: this.sortedLayer })
+    this.world = new World(stage.walls)
+    this.camera = new Camera(screen, stage)
+    stage.walls.forEach(wall => {
+      const graphic = new PIXI.Graphics()
+        .rect(wall.x + 1, wall.y + 1, wall.width - 2, wall.height - 2)
+        .stroke({ width: 2, color: 0x5555FF, alpha: 1 })
+      this.debugLayer.addChild(graphic)
     })
   }
-  // 画像から指定範囲を切り出す（v8 では Texture.frame が読み取り専用）
-  private cutTexture(x: number, y: number, width: number, height: number) {
-    return new PIXI.Texture({ source: this.texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
-  }
-  private addLayerChild(child: PIXI.Container, zIndex: number) {
-    child.zIndex = zIndex
-    this.layerContainer.addChild(child)
-  }
-  private addWall(rect: PIXI.Rectangle) {
-    this.walls.push(rect)
-    const wallGraphic = new PIXI.Graphics()
-    wallGraphic.rect(rect.x + 1, rect.y + 1, rect.width - 2, rect.height - 2).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
-    this.debugLayerContainer.addChild(wallGraphic)
-  }
-  public addCharacter(character: Character, isTarget = false) {
-    this.characters.push(character)
-    if (isTarget) {
-      this.targetCharacter = character
+
+  // キャラを配置する。cameraTarget ならカメラが追従する
+  public addCharacter(character: Character, appearance: CharacterAppearance, cameraTarget = false) {
+    this.world.addCharacter(character)
+    this.appearances.push(appearance)
+    this.sortedLayer.addChild(appearance.body, appearance.shadow)
+    this.debugLayer.addChild(appearance.debug)
+    if (cameraTarget) {
+      this.cameraTarget = character
     }
-    this.addLayerChild(character.bodySprite, 1)
-    this.addLayerChild(character.shadowSprite, 1)
-    this.debugLayerContainer.addChild(character.debugCircle)
-    this.debugLayerContainer.addChild(character.debugRect)
   }
+
   public update() {
-    // preUpdate
-    this.characters.forEach(chara => chara.preUpdate())
-    // 衝突判定など、ゲームの世界の都合でpreUpdateの内容に干渉しつつ、確定させる。
-    this.characters.forEach(chara => {
-      const command = chara.preUpdateInfo
-      if (command != null) {
-        // X → Y の順に 1 軸ずつ動かす。ぶつかる場合は接する位置で止まり、もう片方の軸は動けるので壁やキャラに沿って滑る
-        const movedX = this.limitMove(chara, 'x', command.moveX)
-        chara.x += movedX
-        const movedY = this.limitMove(chara, 'y', command.moveY)
-        chara.y += movedY
-        chara.currentDirection = command.direction
-        // 結果は次フレームの preUpdate でルーチンに渡る
-        chara.moveResult = toMoveResult(command, movedX, movedY)
-        chara.preUpdateInfo = null
-      } else {
-        chara.moveResult = NO_MOVE
-      }
-      chara.update()
-    })
+    this.world.step()
+    this.appearances.forEach(appearance => appearance.update())
+    this.camera.follow(this.cameraTarget)
+    this.position.set(this.camera.offsetX, this.camera.offsetY)
+  }
 
-    const rightLimitX = 320 - 96
-    const leftLimitX = 96
-    const bottomLimitY = 240 - 96 
-    const topLimitY = 96
-    // 視点移動
-    if (this.targetCharacter) {
-      const offsetX = this.targetCharacter.x + this.x
-      if (offsetX > rightLimitX) {
-        this.x = -(this.targetCharacter.x - rightLimitX)
-      }
-      else if (offsetX < leftLimitX) {
-        this.x = -(this.targetCharacter.x - leftLimitX)
-      }
-      const offsetY = this.targetCharacter.y + this.y
-      if (offsetY > bottomLimitY) {
-        this.y = -(this.targetCharacter.y - bottomLimitY)
-      }
-      else if (offsetY < topLimitY) {
-        this.y = -(this.targetCharacter.y - topLimitY)
-      }
-    }
-    this.x = Math.floor(Math.min(0, Math.max(-(16 * this.horizontalGridNum - 320), this.x)))
-    this.y = Math.floor(Math.min(0, Math.max(-(16 * this.verticalGridNum - 240), this.y)))
-  }
-  // キャラを指定の軸方向に distance だけ動かすとき、他キャラと壁にぶつからずに進める距離を返す
-  private limitMove(targetCharacter: Character, axis: 'x' | 'y', distance: number): number {
-    if (distance === 0) {
-      return 0
-    }
-    const [dx, dy] = axis === 'x' ? [distance, 0] : [0, distance]
-    // 他キャラ（円）。位置は hitCircle ではなく x, y から取る（このフレームで先に動いたキャラの位置を反映するため）
-    const circle = { x: targetCharacter.x, y: targetCharacter.y, radius: targetCharacter.hitCircle.radius }
-    let rate = 1
-    this.characters.forEach(character => {
-      if (character !== targetCharacter) {
-        rate = Math.min(rate, sweepCircle(circle, dx, dy, { x: character.x, y: character.y, radius: character.hitCircle.radius }))
-      }
-    })
-    // 壁（矩形）。当たり判定の矩形はキャラの位置を中心に置く
-    const { width, height } = targetCharacter.hitRect
-    const rect = { x: targetCharacter.x - width / 2, y: targetCharacter.y - height / 2, width, height }
-    return sweepRect(rect, axis, distance * rate, this.walls)
-  }
   public setDebugMode(flag: boolean) {
-    this.debugLayerContainer.visible = flag
-    this.fpsCounter.visible = flag
+    this.debugLayer.visible = flag
   }
 }

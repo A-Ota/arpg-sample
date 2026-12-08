@@ -1,85 +1,72 @@
-import * as PIXI from "pixi.js"
-import { MoveCommand, MoveResult, NO_MOVE, Routine, RoutineGenerator } from '@/game/03/routine'
+import { CircleLike, RectLike } from '@/game/03/collision'
+import { MoveCommand, MoveResult, NO_MOVE, Routine, RoutineActor, RoutineGenerator, toMoveResult } from '@/game/03/routine'
 
-// キャラクター
-export class Character {
-  public x = 0
-  public y = 0
-  public hitCircle: PIXI.Circle = new PIXI.Circle(0, 0, 12)
-  public hitRect: PIXI.Rectangle = new PIXI.Rectangle(-12, -12, 24, 24)
-  private animationFrame = 0
-  private _currentDirection = 2
-  // ルーチンが要求した、このフレームの行動（Field が衝突判定をして確定させる）
-  public preUpdateInfo: MoveCommand | null = null
-  // 直前のフレームの行動の結果（次の preUpdate でルーチンに渡す）
-  public moveResult: MoveResult = NO_MOVE
+// キャラクターの状態と行動。Pixi に依存しない（見た目は CharacterAppearance が受け持つ）。
+//
+// 1 フレームの流れ（World.step が呼ぶ）:
+//   1. think()  … ルーチンを 1 フレーム進め、このフレームの行動の要求を受け取る
+//   2. World が衝突判定をして、実際に動ける量を決める
+//   3. move() / stay() … 結果を反映する。結果は次の think() でルーチンに渡る
+export class Character implements RoutineActor {
+  // 向き（テンキー配置）
+  public currentDirection = 2
+  // 他キャラとの当たり判定に使う円の半径
+  public readonly hitRadius = 12
+  // 壁との当たり判定に使う正方形の一辺。キャラの位置を中心に置く
+  public readonly hitSize = 24
   private routineIterator: RoutineGenerator | null = null
-  public bodySprite!: PIXI.Sprite
-  public shadowSprite!: PIXI.Sprite
-  public debugCircle!: PIXI.Graphics
-  public debugRect!: PIXI.Graphics
-  set currentDirection(value: number) {
-    this._currentDirection = value
-    this.syncTexture()
-  }
-  get currentDirection() {
-    return this._currentDirection
-  }
-  private animationStep = 0
-  constructor(private sheet: PIXI.Spritesheet, shadowTexture: PIXI.Texture, routine: Routine | null = null) {
-    // 体（スプライトシートの character-{方向}-{コマ} を使う）
-    this.bodySprite = new PIXI.Sprite(sheet.textures['character-2-0'])
+  // 直前のフレームの行動の結果
+  private lastResult: MoveResult = NO_MOVE
+
+  constructor(public x: number, public y: number, routine: Routine | null = null) {
     this.setRoutine(routine)
-    this.bodySprite.anchor.set(0.5, 1)
-
-    // 影
-    this.shadowSprite = PIXI.Sprite.from(shadowTexture)
-    this.shadowSprite.alpha = 0.5
-    this.shadowSprite.anchor.set(0.5, 0.5)
-
-    // 当たり判定
-    this.debugCircle = new PIXI.Graphics()
-    this.debugCircle.alpha = 0.7
-    this.debugCircle.circle(0, 0, 11).stroke({ width: 2, color: 0xFF5555, alpha: 1 })
-    this.debugRect = new PIXI.Graphics()
-    this.debugRect.alpha = 0.7
-    this.debugRect.rect(this.hitRect.x, this.hitRect.y, this.hitRect.width, this.hitRect.height).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
   }
-  private syncTexture() {
-    this.bodySprite.texture = this.sheet.textures[`character-${this.currentDirection}-${this.animationStep === 3 ? 1 : this.animationStep}`]
+
+  public get hitCircle(): CircleLike {
+    return { x: this.x, y: this.y, radius: this.hitRadius }
   }
+
+  public get hitRect(): RectLike {
+    return this.hitRectAt(this.x, this.y)
+  }
+
+  // 位置 (x, y) にいるとしたときの壁用の当たり判定
+  public hitRectAt(x: number, y: number): RectLike {
+    const half = this.hitSize / 2
+    return { x: x - half, y: y - half, width: this.hitSize, height: this.hitSize }
+  }
+
   // ルーチンを差し替える。実行中のルーチンは return() で終わらせる（ルーチン側の finally が実行される）
   public setRoutine(routine: Routine | null) {
     this.routineIterator?.return()
     this.routineIterator = routine != null ? routine(this) : null
-    this.moveResult = NO_MOVE
+    this.lastResult = NO_MOVE
   }
-  // ルーチンを 1 フレーム進め、このフレームの行動を preUpdateInfo に入れる
-  public preUpdate() {
+
+  // ルーチンを 1 フレーム進め、このフレームの行動を返す。何もしないなら null
+  public think(): MoveCommand | null {
     if (this.routineIterator == null) {
-      return
+      return null
     }
     // 直前の行動の結果を yield の戻り値として渡す（初回の next() に渡した値は捨てられる）
-    const step = this.routineIterator.next(this.moveResult)
+    const step = this.routineIterator.next(this.lastResult)
     if (step.done) {
       this.routineIterator = null
-      return
+      return null
     }
-    this.preUpdateInfo = step.value
+    return step.value
   }
-  public update() {
-    [this.bodySprite.x, this.bodySprite.y] = [this.x, this.y + 8]
-    ;[this.shadowSprite.x, this.shadowSprite.y] = [this.x, this.y]
-    ;[this.hitCircle.x, this.hitCircle.y] = [this.x, this.y]
-    ;[this.debugCircle.x, this.debugCircle.y] = [this.x, this.y]
-    ;[this.hitRect.x, this.hitRect.y] = [this.x - 12, this.y - 12]
-    ;[this.debugRect.x, this.debugRect.y] = [this.x, this.y]
-    this.bodySprite.zIndex = this.bodySprite.position.y
-    ++this.animationFrame
-    if (this.animationFrame > 30) {
-      this.animationFrame = 0
-      this.animationStep = (this.animationStep + 1) % 4
-      this.syncTexture()
-    }
+
+  // command を要求し、実際には (movedX, movedY) だけ動けた
+  public move(command: MoveCommand, movedX: number, movedY: number) {
+    this.x += movedX
+    this.y += movedY
+    this.currentDirection = command.direction
+    this.lastResult = toMoveResult(command, movedX, movedY)
+  }
+
+  // このフレームは行動しなかった
+  public stay() {
+    this.lastResult = NO_MOVE
   }
 }

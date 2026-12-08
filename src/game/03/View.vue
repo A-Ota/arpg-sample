@@ -2,7 +2,7 @@
 </style>
 <template>
   <div style="position: relative;">
-    <div style="position: absolute; width: 320px; height: 240px;" ref="pixi_area">
+    <div style="position: absolute; width: 320px; height: 240px;" ref="pixiArea">
       <div
         style="position: absolute; left: 8px; top: 8px; background-color: #0000ff66; color: #fff;"
       >矢印キーで移動 / Shift でダッシュ</div>
@@ -16,111 +16,111 @@
 </template>
 
 <script lang="ts">
-import Vue from "vue"
-import * as PIXI from "pixi.js"
+import { defineComponent, onMounted, onUnmounted, ref } from '@vue/composition-api'
+import * as PIXI from 'pixi.js'
+import { createPixiApp } from '@/common/createPixiApp'
+import { FpsText } from '@/common/FpsText'
 import { Character } from '@/game/03/Character'
-import { playerRoutine, uroUroRoutine } from '@/game/03/routine'
+import { CharacterAppearance } from '@/game/03/CharacterAppearance'
 import { Field } from '@/game/03/Field'
-import { createPixiApp } from "@/common/createPixiApp"
+import { KEY_CODE, KeyboardInput } from '@/game/03/input'
+import { playerRoutine, uroUroRoutine } from '@/game/03/routine'
 
-export default Vue.extend({
-  data(): {
-    field: Field | null;
-    pressedKeyCodeSet: Set<number>;
-    isDebugMode: boolean;
-    } {
-    return {
-      field: null,
-      pressedKeyCodeSet: new Set(),
-      isDebugMode: false
-    }
-  },
-  async mounted() {
-    // ルートを離れたら Pixi アプリとキー入力を片付ける。
-    // init の完了前に離れた場合に備え、フラグで後続処理を止める。
-    let destroyed = false
+const SCREEN = { width: 320, height: 240 }
+
+export default defineComponent({
+  setup() {
+    const pixiArea = ref<HTMLElement>()
+    const isDebugMode = ref(false)
+    // Pixi のオブジェクトはリアクティブにしないよう、setup 内のローカル変数で持つ
     let pixiApp: PIXI.Application | null = null
-    this.$once("hook:beforeDestroy", () => {
+    let field: Field | null = null
+    let fpsText: FpsText | null = null
+    // ルートを離れたら後続の処理を止める（init や読み込みの完了前に離れた場合に備える）
+    let destroyed = false
+    // 矢印キーでボタンへフォーカスが移ったりページがスクロールしたりしないようにする
+    const input = new KeyboardInput([KEY_CODE.LEFT, KEY_CODE.UP, KEY_CODE.RIGHT, KEY_CODE.DOWN])
+
+    const applyDebugMode = () => {
+      field?.setDebugMode(isDebugMode.value)
+      if (fpsText != null) {
+        fpsText.visible = isDebugMode.value
+      }
+    }
+
+    // メインループ。入力の状態は、ゲームの更新が終わってから次のフレームへ送る
+    const update = () => {
+      field?.update()
+      input.endFrame()
+    }
+
+    onMounted(async () => {
+      input.attach(window)
+      const app = await createPixiApp(pixiArea.value!, SCREEN)
+      if (destroyed) {
+        app.destroy(true, { children: true })
+        return
+      }
+      pixiApp = app
+
+      // 背景色
+      const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
+      bg.width = SCREEN.width
+      bg.height = SCREEN.height
+      bg.tint = 0xcccccc
+      app.stage.addChild(bg)
+
+      const [allTexture, alreSheet, witchSheet] = await Promise.all([
+        PIXI.Assets.load<PIXI.Texture>('/arpg-sample/images/stages/007/all.png'),
+        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/alre.json'),
+        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/witch.json')
+      ])
+      if (destroyed) {
+        return
+      }
+
+      field = new Field(allTexture, SCREEN)
+      app.stage.addChild(field)
+
+      fpsText = new FpsText(app.ticker)
+      fpsText.position.set(4, 220)
+      app.stage.addChild(fpsText)
+      applyDebugMode()
+
+      // キャラの影
+      const shadowTexture = new PIXI.Texture({ source: allTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) })
+      // プレイヤー
+      const player = new Character(200, 160, playerRoutine(input))
+      field.addCharacter(player, new CharacterAppearance(player, alreSheet, shadowTexture), true)
+      // NPC
+      const npc = new Character(240, 180, uroUroRoutine())
+      field.addCharacter(npc, new CharacterAppearance(npc, witchSheet, shadowTexture))
+
+      app.ticker.add(update)
+    })
+
+    onUnmounted(() => {
       destroyed = true
-      window.onkeydown = null
-      window.onkeyup = null
-      this.field = null
+      input.detach()
+      field = null
+      fpsText = null
       pixiApp?.destroy(true, { children: true })
       pixiApp = null
     })
 
-    window.onkeydown = this.onKeyDown
-    window.onkeyup = this.onKeyUp
-
-    const app = await createPixiApp(this.$refs["pixi_area"] as HTMLElement, { width: 320, height: 240 })
-    if (destroyed) {
-      app.destroy(true, { children: true })
-      return
-    }
-    pixiApp = app
-
-    // 背景色
-    const bg = new PIXI.Sprite(PIXI.Texture.WHITE)
-    bg.width = 320
-    bg.height = 240
-    bg.tint = 0xcccccc
-    app.stage.addChild(bg)
-
-    const [allTexture, alreSheet, witchSheet] = await Promise.all([
-      PIXI.Assets.load<PIXI.Texture>("/arpg-sample/images/stages/007/all.png"),
-      PIXI.Assets.load<PIXI.Spritesheet>("/arpg-sample/images/alre.json"),
-      PIXI.Assets.load<PIXI.Spritesheet>("/arpg-sample/images/witch.json")
-    ])
-    if (destroyed) {
-      return
-    }
-    // フィールド
-    this.field = new Field(allTexture, app.ticker)
-    app.stage.addChild(this.field)
-    this.field.setDebugMode(this.isDebugMode)
-
-    // キャラの影
-    const shadowTexture = new PIXI.Texture({ source: allTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) })
-
-    // プレイヤー
-    const chara1 = new Character(alreSheet, shadowTexture, playerRoutine(this.pressedKeyCodeSet))
-    chara1.x = 200
-    chara1.y = 160
-    this.field.addCharacter(chara1, true)
-    // NPC
-    const chara2 = new Character(witchSheet, shadowTexture, uroUroRoutine())
-    chara2.x = 240
-    chara2.y = 180
-    this.field.addCharacter(chara2)
-
-    // メインループ
-    app.ticker.add(this.update)
-  },
-  methods: {
-    onKeyDown(event: KeyboardEvent) {
-      // 矢印キーでボタンへフォーカスが移ったりページがスクロールしたりしないようにする
-      if (event.keyCode >= 37 && event.keyCode <= 40) {
-        event.preventDefault()
-      }
-      this.pressedKeyCodeSet.add(event.keyCode)
-    },
-    onKeyUp(event: any) {
-      this.pressedKeyCodeSet.delete(event.keyCode)
-    },
-    update() {
-      if (this.field != null) {
-        this.field.update()
-      }
-    },
-    onClickToggleDebugMode(event?: MouseEvent) {
+    const onClickToggleDebugMode = (event?: MouseEvent) => {
       // クリック後にボタンがフォーカスを持ち続けないようにする
-      ;(event?.currentTarget as HTMLElement | null)?.blur()
-      this.isDebugMode = !this.isDebugMode
-      this.field?.setDebugMode(this.isDebugMode)
+      const target = event?.currentTarget as HTMLElement | null
+      target?.blur()
+      isDebugMode.value = !isDebugMode.value
+      applyDebugMode()
     }
-  },
-  components: {},
-  computed: {},
-  props: []
+
+    return {
+      pixiArea,
+      isDebugMode,
+      onClickToggleDebugMode
+    }
+  }
 })
 </script>

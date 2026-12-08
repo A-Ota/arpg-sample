@@ -73,7 +73,7 @@ describe('walk', () => {
 describe('playerRoutine', () => {
   it('キー入力に応じて毎フレーム行動を決める', () => {
     const keys = new Set<number>()
-    const generator = playerRoutine(keys)(actor)
+    const generator = playerRoutine({ isPressing: keyCode => keys.has(keyCode) })(actor)
     expect(generator.next(NO_MOVE).value).toBeNull()
     keys.add(39) // →
     expect(generator.next(NO_MOVE).value).toEqual({ moveX: 1, moveY: 0, direction: 6 })

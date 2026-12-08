@@ -6,6 +6,8 @@
 //   if (result.blocked) { ... }  // 壁や他キャラにぶつかって予定どおり動けなかった
 // 複数フレームにまたがる動作は wait / walk のような小さなジェネレーターに分け、yield* で組み合わせる。
 
+import { InputReader, KEY_CODE } from '@/game/03/input'
+
 // 1 フレームの行動
 export interface MoveCommand {
   moveX: number
@@ -91,22 +93,16 @@ export function* walk(direction: number, speed: number, frames: number): Routine
 
 // ---- ルーチン ----
 
-const KEY_CODE_LEFT = 37
-const KEY_CODE_UP = 38
-const KEY_CODE_RIGHT = 39
-const KEY_CODE_DOWN = 40
-const KEY_CODE_SHIFT = 16
-
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
 const WALK_SPEED = 1
 const DASH_SPEED = 10
 
 // 押されている矢印キーから向きを求める。押されていなければ null
-function readDirection(pressedKeyCodeSet: Set<number>): number | null {
-  const left = pressedKeyCodeSet.has(KEY_CODE_LEFT)
-  const right = pressedKeyCodeSet.has(KEY_CODE_RIGHT)
-  const up = pressedKeyCodeSet.has(KEY_CODE_UP)
-  const down = pressedKeyCodeSet.has(KEY_CODE_DOWN)
+function readDirection(input: Pick<InputReader, 'isPressing'>): number | null {
+  const left = input.isPressing(KEY_CODE.LEFT)
+  const right = input.isPressing(KEY_CODE.RIGHT)
+  const up = input.isPressing(KEY_CODE.UP)
+  const down = input.isPressing(KEY_CODE.DOWN)
   if (left) {
     return down ? 1 : up ? 7 : 4
   }
@@ -123,15 +119,15 @@ function readDirection(pressedKeyCodeSet: Set<number>): number | null {
 }
 
 // プレイヤー操作
-export function playerRoutine(pressedKeyCodeSet: Set<number>): Routine {
+export function playerRoutine(input: Pick<InputReader, 'isPressing'>): Routine {
   return function* () {
     while (true) {
-      const direction = readDirection(pressedKeyCodeSet)
+      const direction = readDirection(input)
       if (direction == null) {
         yield null
         continue
       }
-      const speed = pressedKeyCodeSet.has(KEY_CODE_SHIFT) ? DASH_SPEED : WALK_SPEED
+      const speed = input.isPressing(KEY_CODE.SHIFT) ? DASH_SPEED : WALK_SPEED
       const [moveX, moveY] = calcMoveXY(direction, speed)
       yield { moveX, moveY, direction }
     }
