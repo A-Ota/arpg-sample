@@ -5,7 +5,7 @@
     <div style="position: absolute; width: 320px; height: 240px;" ref="pixi_area">
       <div
         style="position: absolute; left: 8px; top: 8px; background-color: #0000ff66; color: #fff;"
-      >矢印キーで移動</div>
+      >矢印キーで移動 / Shift でダッシュ</div>
       <b-button
         style="position: absolute; bottom: 8px; right: 8px;"
         tabindex="-1"

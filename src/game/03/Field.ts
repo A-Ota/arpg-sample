@@ -1,6 +1,7 @@
 import { Character } from '@/game/03/Character'
 import * as PIXI from "pixi.js"
 import { FpsText } from '@/common/FpsText'
+import { sweepCircle, sweepRect } from '@/game/03/collision'
 
 export class Field extends PIXI.Container {
   private bgLayerContainer!: PIXI.Container
@@ -186,26 +187,13 @@ export class Field extends PIXI.Container {
     this.characters.forEach(chara => {
       if (chara.preUpdateInfo != null) {
         const [moveX, moveY] = [chara.preUpdateInfo.moveX, chara.preUpdateInfo.moveY]
-        if ((moveX != 0 || moveY != 0)) {
-          if (!this.hitOtherCaracter(chara, moveX, moveY)) {
-            if (!this.hitWall(chara, moveX, moveY)) {
-              chara.x += moveX
-              chara.y += moveY
-            }
-            else if (!this.hitWall(chara, 0, moveY)) {
-              chara.y += moveY
-            }
-            else if (!this.hitWall(chara, moveX, 0)) {
-              chara.x += moveX
-            }
-          }
-        }
+        // X → Y の順に 1 軸ずつ動かす。ぶつかる場合は接する位置で止まり、もう片方の軸は動けるので壁やキャラに沿って滑る
+        chara.x += this.limitMove(chara, 'x', moveX)
+        chara.y += this.limitMove(chara, 'y', moveY)
         chara.currentDirection = chara.preUpdateInfo.nextDirection
         chara.preUpdateInfo = null
-        chara.update()
-      } else {
-        chara.update()
       }
+      chara.update()
     })
 
     const rightLimitX = 320 - 96
@@ -232,29 +220,24 @@ export class Field extends PIXI.Container {
     this.x = Math.floor(Math.min(0, Math.max(-(16 * this.horizontalGridNum - 320), this.x)))
     this.y = Math.floor(Math.min(0, Math.max(-(16 * this.verticalGridNum - 240), this.y)))
   }
-  // 他キャラとの衝突判定
-  private hitOtherCaracter(targetCharacter: Character, offsetX: number, offsetY: number) {
-    const targetCircle = targetCharacter.hitCircle.clone()
-    targetCircle.x += offsetX
-    targetCircle.y += offsetY
-    return this.characters.some(character => {
-      if (targetCharacter === character) {
-        return false
+  // キャラを指定の軸方向に distance だけ動かすとき、他キャラと壁にぶつからずに進める距離を返す
+  private limitMove(targetCharacter: Character, axis: 'x' | 'y', distance: number): number {
+    if (distance === 0) {
+      return 0
+    }
+    const [dx, dy] = axis === 'x' ? [distance, 0] : [0, distance]
+    // 他キャラ（円）。位置は hitCircle ではなく x, y から取る（このフレームで先に動いたキャラの位置を反映するため）
+    const circle = { x: targetCharacter.x, y: targetCharacter.y, radius: targetCharacter.hitCircle.radius }
+    let rate = 1
+    this.characters.forEach(character => {
+      if (character !== targetCharacter) {
+        rate = Math.min(rate, sweepCircle(circle, dx, dy, { x: character.x, y: character.y, radius: character.hitCircle.radius }))
       }
-      const [x1, y1, x2, y2] = [targetCircle.x, targetCircle.y, character.hitCircle.x, character.hitCircle.y]
-      return Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2)) <= targetCircle.radius + character.hitCircle.radius
     })
-  }
-  // 壁との衝突判定
-  private hitWall(targetCharacter: Character, offsetX: number, offsetY: number) {
-    const targetRect = targetCharacter.hitRect.clone()
-    targetRect.x += offsetX
-    targetRect.y += offsetY
-    return this.walls.some(wall => {
-      const hHit = targetRect.left <= wall.right && targetRect.right >= wall.left
-      const vHit = targetRect.top <= wall.bottom && targetRect.bottom >= wall.top
-      return hHit && vHit
-    })
+    // 壁（矩形）。当たり判定の矩形はキャラの位置を中心に置く
+    const { width, height } = targetCharacter.hitRect
+    const rect = { x: targetCharacter.x - width / 2, y: targetCharacter.y - height / 2, width, height }
+    return sweepRect(rect, axis, distance * rate, this.walls)
   }
   public setDebugMode(flag: boolean) {
     this.debugLayerContainer.visible = flag

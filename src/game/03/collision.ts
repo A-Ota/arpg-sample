@@ -1,0 +1,89 @@
+// 当たり判定の計算。Pixi に依存しない純粋関数にしておく。
+// 移動は X 軸と Y 軸に分けて 1 軸ずつ判定する（斜め移動時の壁沿いの滑りや角も、この分割で自然に扱える）。
+// どちらの判定も移動経路全体を連続的に調べるため、速度が大きくてもすり抜けない。
+
+export interface RectLike {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface CircleLike {
+  x: number
+  y: number
+  radius: number
+}
+
+// 浮動小数点の誤差で「ぴったり接している」状態を重なりと判定しないための許容量
+const EPSILON = 1e-6
+
+/**
+ * 円 a を (dx, dy) だけ動かしたとき、静止している円 b に接触するまでに進める割合 (0〜1) を返す。
+ * 当たらなければ 1。
+ * すでに接触または重なっている場合は、離れる向き（接線方向を含む）の移動だけを許す。
+ */
+export function sweepCircle(a: CircleLike, dx: number, dy: number, b: CircleLike): number {
+  const qa = dx * dx + dy * dy
+  if (qa === 0) {
+    return 1
+  }
+  const px = a.x - b.x
+  const py = a.y - b.y
+  const r = a.radius + b.radius
+  // |p + t·d|² = r² を t について解く（qa·t² + qb·t + qc = 0）
+  const qb = 2 * (dx * px + dy * py)
+  const qc = px * px + py * py - r * r
+  // 離れる向き、または接線方向の移動なら当たらない
+  if (qb >= 0) {
+    return 1
+  }
+  // 接触・重なっている状態から近づこうとしている
+  if (qc <= 0) {
+    return 0
+  }
+  const discriminant = qb * qb - 4 * qa * qc
+  if (discriminant <= 0) {
+    return 1
+  }
+  const t = (-qb - Math.sqrt(discriminant)) / (2 * qa)
+  return Math.min(1, Math.max(0, t))
+}
+
+/**
+ * 矩形 rect を指定の軸方向に distance だけ動かしたとき、壁にぶつからずに進める距離を返す。
+ * 壁にぶつかる場合は、壁の辺にぴったり接する位置までの距離になる。
+ * 移動開始時点ですでに重なっている壁は無視する（埋まった状態から抜け出せるようにする）。
+ */
+export function sweepRect(rect: RectLike, axis: 'x' | 'y', distance: number, walls: RectLike[]): number {
+  if (distance === 0) {
+    return 0
+  }
+  // 移動方向の軸と、それに直交する軸
+  const [pos, size, crossPos, crossSize] = axis === 'x'
+    ? [rect.x, rect.width, rect.y, rect.height]
+    : [rect.y, rect.height, rect.x, rect.width]
+  let allowed = distance
+  walls.forEach(wall => {
+    const [wallPos, wallSize, wallCrossPos, wallCrossSize] = axis === 'x'
+      ? [wall.x, wall.width, wall.y, wall.height]
+      : [wall.y, wall.height, wall.x, wall.width]
+    // 直交する軸で重なっていない壁にはぶつからない（辺が接しているだけなら沿って動ける）
+    if (crossPos >= wallCrossPos + wallCrossSize - EPSILON || crossPos + crossSize <= wallCrossPos + EPSILON) {
+      return
+    }
+    if (distance > 0) {
+      // 進行方向の前方にある壁までの隙間
+      const gap = wallPos - (pos + size)
+      if (gap >= -EPSILON && gap < allowed) {
+        allowed = Math.max(0, gap)
+      }
+    } else {
+      const gap = (wallPos + wallSize) - pos
+      if (gap <= EPSILON && gap > allowed) {
+        allowed = Math.min(0, gap)
+      }
+    }
+  })
+  return allowed
+}

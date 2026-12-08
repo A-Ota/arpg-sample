@@ -82,6 +82,11 @@ const KEY_CODE_LEFT = 37
 const KEY_CODE_UP = 38
 const KEY_CODE_RIGHT = 39
 const KEY_CODE_DOWN = 40
+const KEY_CODE_SHIFT = 16
+
+// 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
+const WALK_SPEED = 1
+const DASH_SPEED = 10
 
 // 方向とスピードからx,yの移動速度算出
 const calcMoveXY = function(direction: number, speed: number): [number, number] {
@@ -139,7 +144,8 @@ export class PlayerRoutine extends BaseRoutine {
     }
     // 向かせたり歩かせたり
     if (direction != null) {
-      const [moveX, moveY] = calcMoveXY(direction, 1)
+      const speed = this.pressedKeyCodeSet.has(KEY_CODE_SHIFT) ? DASH_SPEED : WALK_SPEED
+      const [moveX, moveY] = calcMoveXY(direction, speed)
       this.character.preUpdateInfo = new PreUpdateInfo(moveX, moveY, direction)
     }
   }
