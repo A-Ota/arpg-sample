@@ -2,6 +2,7 @@ import { Character } from '@/game/03/Character'
 import * as PIXI from "pixi.js"
 import { FpsText } from '@/common/FpsText'
 import { sweepCircle, sweepRect } from '@/game/03/collision'
+import { NO_MOVE, toMoveResult } from '@/game/03/routine'
 
 export class Field extends PIXI.Container {
   private bgLayerContainer!: PIXI.Container
@@ -185,13 +186,19 @@ export class Field extends PIXI.Container {
     this.characters.forEach(chara => chara.preUpdate())
     // 衝突判定など、ゲームの世界の都合でpreUpdateの内容に干渉しつつ、確定させる。
     this.characters.forEach(chara => {
-      if (chara.preUpdateInfo != null) {
-        const [moveX, moveY] = [chara.preUpdateInfo.moveX, chara.preUpdateInfo.moveY]
+      const command = chara.preUpdateInfo
+      if (command != null) {
         // X → Y の順に 1 軸ずつ動かす。ぶつかる場合は接する位置で止まり、もう片方の軸は動けるので壁やキャラに沿って滑る
-        chara.x += this.limitMove(chara, 'x', moveX)
-        chara.y += this.limitMove(chara, 'y', moveY)
-        chara.currentDirection = chara.preUpdateInfo.nextDirection
+        const movedX = this.limitMove(chara, 'x', command.moveX)
+        chara.x += movedX
+        const movedY = this.limitMove(chara, 'y', command.moveY)
+        chara.y += movedY
+        chara.currentDirection = command.direction
+        // 結果は次フレームの preUpdate でルーチンに渡る
+        chara.moveResult = toMoveResult(command, movedX, movedY)
         chara.preUpdateInfo = null
+      } else {
+        chara.moveResult = NO_MOVE
       }
       chara.update()
     })

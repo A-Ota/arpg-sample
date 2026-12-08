@@ -18,7 +18,8 @@
 <script lang="ts">
 import Vue from "vue"
 import * as PIXI from "pixi.js"
-import { Character, PlayerRoutine, UroUroRoutine } from '@/game/03/Character'
+import { Character } from '@/game/03/Character'
+import { playerRoutine, uroUroRoutine } from '@/game/03/routine'
 import { Field } from '@/game/03/Field'
 import { createPixiApp } from "@/common/createPixiApp"
 
@@ -82,12 +83,12 @@ export default Vue.extend({
     const shadowTexture = new PIXI.Texture({ source: allTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) })
 
     // プレイヤー
-    const chara1 = new Character(alreSheet, shadowTexture, new PlayerRoutine(this.pressedKeyCodeSet))
+    const chara1 = new Character(alreSheet, shadowTexture, playerRoutine(this.pressedKeyCodeSet))
     chara1.x = 200
     chara1.y = 160
     this.field.addCharacter(chara1, true)
     // NPC
-    const chara2 = new Character(witchSheet, shadowTexture, new UroUroRoutine())
+    const chara2 = new Character(witchSheet, shadowTexture, uroUroRoutine())
     chara2.x = 240
     chara2.y = 180
     this.field.addCharacter(chara2)

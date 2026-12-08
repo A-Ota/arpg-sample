@@ -1,13 +1,5 @@
 import * as PIXI from "pixi.js"
-
-// 次フレームで行動したい内容
-class PreUpdateInfo {
-  constructor(
-    public moveX: number,
-    public moveY: number,
-    public nextDirection: number
-    ) {}
-}
+import { MoveCommand, MoveResult, NO_MOVE, Routine, RoutineGenerator } from '@/game/03/routine'
 
 // キャラクター
 export class Character {
@@ -17,7 +9,11 @@ export class Character {
   public hitRect: PIXI.Rectangle = new PIXI.Rectangle(-12, -12, 24, 24)
   private animationFrame = 0
   private _currentDirection = 2
-  public preUpdateInfo: PreUpdateInfo | null = null
+  // ルーチンが要求した、このフレームの行動（Field が衝突判定をして確定させる）
+  public preUpdateInfo: MoveCommand | null = null
+  // 直前のフレームの行動の結果（次の preUpdate でルーチンに渡す）
+  public moveResult: MoveResult = NO_MOVE
+  private routineIterator: RoutineGenerator | null = null
   public bodySprite!: PIXI.Sprite
   public shadowSprite!: PIXI.Sprite
   public debugCircle!: PIXI.Graphics
@@ -30,10 +26,10 @@ export class Character {
     return this._currentDirection
   }
   private animationStep = 0
-  constructor(private sheet: PIXI.Spritesheet, shadowTexture: PIXI.Texture, private routine: BaseRoutine) {
+  constructor(private sheet: PIXI.Spritesheet, shadowTexture: PIXI.Texture, routine: Routine | null = null) {
     // 体（スプライトシートの character-{方向}-{コマ} を使う）
     this.bodySprite = new PIXI.Sprite(sheet.textures['character-2-0'])
-    routine.character = this
+    this.setRoutine(routine)
     this.bodySprite.anchor.set(0.5, 1)
 
     // 影
@@ -52,8 +48,24 @@ export class Character {
   private syncTexture() {
     this.bodySprite.texture = this.sheet.textures[`character-${this.currentDirection}-${this.animationStep === 3 ? 1 : this.animationStep}`]
   }
+  // ルーチンを差し替える。実行中のルーチンは return() で終わらせる（ルーチン側の finally が実行される）
+  public setRoutine(routine: Routine | null) {
+    this.routineIterator?.return()
+    this.routineIterator = routine != null ? routine(this) : null
+    this.moveResult = NO_MOVE
+  }
+  // ルーチンを 1 フレーム進め、このフレームの行動を preUpdateInfo に入れる
   public preUpdate() {
-    this.routine.preUpdate()
+    if (this.routineIterator == null) {
+      return
+    }
+    // 直前の行動の結果を yield の戻り値として渡す（初回の next() に渡した値は捨てられる）
+    const step = this.routineIterator.next(this.moveResult)
+    if (step.done) {
+      this.routineIterator = null
+      return
+    }
+    this.preUpdateInfo = step.value
   }
   public update() {
     [this.bodySprite.x, this.bodySprite.y] = [this.x, this.y + 8]
@@ -68,119 +80,6 @@ export class Character {
       this.animationFrame = 0
       this.animationStep = (this.animationStep + 1) % 4
       this.syncTexture()
-    }
-  }
-}
-
-// ルーチン
-abstract class BaseRoutine {
-  public character!: Character
-  abstract preUpdate(): void
-}
-
-const KEY_CODE_LEFT = 37
-const KEY_CODE_UP = 38
-const KEY_CODE_RIGHT = 39
-const KEY_CODE_DOWN = 40
-const KEY_CODE_SHIFT = 16
-
-// 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
-const WALK_SPEED = 1
-const DASH_SPEED = 10
-
-// 方向とスピードからx,yの移動速度算出
-const calcMoveXY = function(direction: number, speed: number): [number, number] {
-  const slantSpeed = speed * 0.7
-  switch (direction) {
-    case 1:
-      return [-slantSpeed, slantSpeed]
-    case 2:
-      return [0, speed]
-    case 3:
-      return [slantSpeed, slantSpeed]
-    case 4:
-      return [-speed, 0]
-    case 6:
-      return [speed, 0]
-    case 7:
-      return [-slantSpeed, -slantSpeed]
-    case 8:
-      return [0, -speed]
-    case 9:
-      return [slantSpeed, -slantSpeed]
-  }
-  return [0, 0]
-}
-
-// プレイヤー操作用ルーチン
-export class PlayerRoutine extends BaseRoutine {
-  constructor(private pressedKeyCodeSet: Set<number>) {
-    super()
-  }
-
-  public preUpdate() {
-    let direction: number | null = null 
-    // 向き取得
-    if (this.pressedKeyCodeSet.has(KEY_CODE_LEFT)) {
-      if (this.pressedKeyCodeSet.has(KEY_CODE_DOWN)) {
-        direction = 1
-      } else if (this.pressedKeyCodeSet.has(KEY_CODE_UP)) {
-        direction = 7
-      } else {
-        direction = 4
-      }
-    } else if (this.pressedKeyCodeSet.has(KEY_CODE_RIGHT)) {
-      if (this.pressedKeyCodeSet.has(KEY_CODE_DOWN)) {
-        direction = 3
-      } else if (this.pressedKeyCodeSet.has(KEY_CODE_UP)) {
-        direction = 9
-      } else {
-        direction = 6
-      }
-    } else if (this.pressedKeyCodeSet.has(KEY_CODE_UP)) {
-      direction = 8
-    } else if (this.pressedKeyCodeSet.has(KEY_CODE_DOWN)) {
-      direction = 2
-    }
-    // 向かせたり歩かせたり
-    if (direction != null) {
-      const speed = this.pressedKeyCodeSet.has(KEY_CODE_SHIFT) ? DASH_SPEED : WALK_SPEED
-      const [moveX, moveY] = calcMoveXY(direction, speed)
-      this.character.preUpdateInfo = new PreUpdateInfo(moveX, moveY, direction)
-    }
-  }
-}
-
-// うろうろルーチン
-export class UroUroRoutine extends BaseRoutine {
-  constructor(
-    private isMoving = false,
-    private frameCountToWait: number = 0,
-    private frameCountToMove: number = 60) {
-    super()
-  }
-  preUpdate() {
-    // 移動中
-    if (this.isMoving) {
-      const [moveX, moveY] = calcMoveXY(this.character.currentDirection, 0.6)
-      this.character.preUpdateInfo = new PreUpdateInfo(moveX, moveY, this.character.currentDirection)
-      --this.frameCountToWait
-      if (this.frameCountToWait <= 0) {
-        this.frameCountToWait = 0
-        this.frameCountToMove = 60 + 30 * Math.floor(Math.random() * 3)
-        this.isMoving = false
-      }
-    }
-    // 待機中
-    else {
-      --this.frameCountToMove
-      if (this.frameCountToMove <= 0) {
-        this.frameCountToMove = 0
-        this.frameCountToWait = 60
-        const direction = [1, 2, 3, 4, 6, 7, 8, 9][Math.floor(Math.random() * 8)]
-        this.character.preUpdateInfo = new PreUpdateInfo(0, 0, direction)
-        this.isMoving = true
-      }
     }
   }
 }
