@@ -121,6 +121,10 @@ const routes = [
     component: () => import('../game/03/View.vue')
   },
   {
+    path: '/game/04',
+    component: () => import('../game/04/View.vue')
+  },
+  {
     path: '/mikan',
     component: () => import('../mikan/View.vue')
   }
