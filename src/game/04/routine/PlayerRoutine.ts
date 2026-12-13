@@ -1,6 +1,5 @@
 import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP } from "../Game"
 import { Actor } from "../actor/Actor"
-import { Dir8State } from "../appearance/Dir8Appearance"
 import { LaserAppearance } from "../appearance/LaserAppearance"
 import { RotateAppearance } from "../appearance/RotateAppearance"
 import { SimpleAppearance } from "../appearance/SimpleAppearance"
@@ -8,7 +7,7 @@ import { InputManager } from "../useInputManager"
 import { BulletRoutine } from "./BulletRoutine"
 import { LaserRoutine } from "./LaserRoutine"
 import { RoutineBase } from "./RoutineBase"
-import { calcMoveXY } from "./Util"
+import { calcMoveXY, Dir8State } from "../Util"
 import { WeaponRoutine } from "./WeaponRoutine"
 import { WeaponAppearance } from "../appearance/WeaponAppearance"
 
@@ -111,7 +110,7 @@ export class PlayerRoutine extends RoutineBase {
     }
   }
   private swingWeapon (): void {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json'), new WeaponRoutine(this.actor), this.actor.game)
+    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new WeaponRoutine(this.actor), this.actor.game)
     weapon.position.set(this.actor.x, this.actor.y)
     this.actor.game.addActor(weapon, 'playerShot')
   }

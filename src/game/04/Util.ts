@@ -1,4 +1,7 @@
-// 方向（テンキー配置。2: 下、4: 左、6: 右、8: 上、1/3/7/9: 斜め）とスピードから x, y の移動速度を求める
+export type Dir8State = {
+  direction: number
+}
+
 export function calcMoveXY (direction: number, speed: number): [number, number] {
   const slantSpeed = speed * 0.7
   switch (direction) {

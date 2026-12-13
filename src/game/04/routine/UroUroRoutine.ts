@@ -1,6 +1,5 @@
-import { Dir8State } from "../appearance/Dir8Appearance"
 import { RoutineBase } from "./RoutineBase"
-import { calcMoveXY } from "./Util"
+import { calcMoveXY, Dir8State } from "../Util"
 
 const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
 

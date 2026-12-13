@@ -1,10 +1,7 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor"
 import { AppearanceBase } from "./ApppearanceBase"
-
-export type Dir8State = {
-  direction: number
-}
+import { Dir8State } from "../Util"
 
 export class Dir8Appearance extends AppearanceBase {
   private sprite!: PIXI.Sprite
@@ -22,7 +19,7 @@ export class Dir8Appearance extends AppearanceBase {
     }
     this.sheet = sheet
     this.sprite = new PIXI.Sprite(this.sheet.textures[`character-${this.state.direction}-0`])
-    this.sprite.anchor.set(0.5, 0.5)
+    this.sprite.anchor.set(0.5, 0.8)
     actor.addChild(this.sprite)
   }
   *generateUpdate (): Generator {
