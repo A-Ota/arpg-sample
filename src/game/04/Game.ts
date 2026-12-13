@@ -18,13 +18,14 @@ export const GAME_PAD_LEFT = 14
 
 // ゲーム内で PIXI.Sprite.from(url) に渡す画像。
 // v8 の Sprite.from(文字列) は Assets のキャッシュを引くだけなので、ゲーム開始前に PIXI.Assets.load() で読み込んでおく
-export const TEXTURE_URLS = [
+export const RESOURCE_URLS = [
   '/arpg-sample/images/game/02/fighter_a.png',
   '/arpg-sample/images/game/02/shot_red.png',
   '/arpg-sample/images/game/02/shot_blue.png',
   '/arpg-sample/images/game/02/laser_red_1.png',
   '/arpg-sample/images/game/02/laser_red_2.png',
-  'https://pixijs.io/examples/examples/assets/bunny.png'
+  'https://pixijs.io/examples/examples/assets/bunny.png',
+  '/arpg-sample/images/game/03/actor/witch.json'
 ]
 
 export class Game {

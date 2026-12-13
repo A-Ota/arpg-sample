@@ -16,9 +16,10 @@
 import { defineComponent, onMounted, onUnmounted, ref } from '@vue/composition-api'
 import * as PIXI from 'pixi.js'
 import useInputManager from './useInputManager'
-import { Game, TEXTURE_URLS } from './Game'
+import { Game, RESOURCE_URLS } from './Game'
 import { Actor } from './actor/Actor'
 import { SimpleAppearance } from './appearance/SimpleAppearance'
+import { Dir8Appearance } from './appearance/Dir8Appearance'
 import { PlayerRoutine } from './routine/PlayerRoutine'
 // import TitleScene from './TitleScene'
 // import StageScene from './StageScene'
@@ -82,7 +83,7 @@ export default defineComponent({
       app.ticker.maxFPS = 60
       app.ticker.minFPS = 60
 
-      await PIXI.Assets.load(TEXTURE_URLS)
+      await PIXI.Assets.load(RESOURCE_URLS)
       if (destroyed) {
         return
       }
@@ -94,6 +95,9 @@ export default defineComponent({
       const enemy = new Actor(new SimpleAppearance('https://pixijs.io/examples/examples/assets/bunny.png'), null, game)
       enemy.position.set(320, 100)
       game.addActor(enemy, 'enemy')
+      const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/witch.json'), null, game)
+      witch.position.set(200, 200)
+      game.addActor(witch, 'enemy') 
       // const scene = new TitleScene()
       // app.stage.addChild(scene)
       ;(window as any).app = app
