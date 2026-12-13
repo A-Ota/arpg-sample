@@ -21,6 +21,7 @@ import { Actor } from './actor/Actor'
 import { SimpleAppearance } from './appearance/SimpleAppearance'
 import { Dir8Appearance } from './appearance/Dir8Appearance'
 import { PlayerRoutine } from './routine/PlayerRoutine'
+import { StgZikiRoutine } from './routine/StgZikiRoutine'
 import { UroUroRoutine } from './routine/UroUroRoutine'
 // import TitleScene from './TitleScene'
 // import StageScene from './StageScene'
@@ -90,7 +91,7 @@ export default defineComponent({
       }
       game = new Game()
       game.stage = app.stage
-      const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new PlayerRoutine(inputManager), game)
+      const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new StgZikiRoutine(inputManager), game)
       player.position.set(320, 400)
       game.addActor(player, 'player')
       const enemy = new Actor(new SimpleAppearance('https://pixijs.io/examples/examples/assets/bunny.png'), null, game)
