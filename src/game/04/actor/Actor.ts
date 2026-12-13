@@ -4,12 +4,11 @@ import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 
 export class Actor extends PIXI.Container {
-  // dispose() 済み。Game から外され、以後は更新されない
-  public removed = false
+  // ゲームに存在している。kill() で false になり、以後は更新されない。
+  // 実際の後始末（finalize）は Game.update の最後でまとめて行う
+  public exists = true
   private routineUpdater: Generator | null = null
   private appearanceUpdater: Generator | null = null
-  // update() でコルーチンを実行中。実行中のジェネレーターには return() を呼べないので、dispose() の後始末を遅らせる
-  private updating = false
   constructor (private appearance: AppearanceBase, private routine: RoutineBase | null, public game: Game) {
     super()
     appearance.setup(this)
@@ -20,34 +19,22 @@ export class Actor extends PIXI.Container {
     this.appearanceUpdater = this.appearance.generateUpdate()
   }
   update (delta: number) {
-    if (this.removed) {
+    if (!this.exists) {
       return
     }
-    this.updating = true
-    try {
-      this.routineUpdater = step(this.routineUpdater)
-      // ルーチンが自分を消した場合は、見た目を更新しない
-      if (!this.removed) {
-        this.appearanceUpdater = step(this.appearanceUpdater)
-      }
-    } finally {
-      this.updating = false
-    }
-    if (this.removed) {
-      this.finalize()
+    this.routineUpdater = step(this.routineUpdater)
+    // ルーチンが自分を消した場合は、見た目を更新しない
+    if (this.exists) {
+      this.appearanceUpdater = step(this.appearanceUpdater)
     }
   }
-  // コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する。何度呼んでもよい
-  dispose () {
-    if (this.removed) {
-      return
-    }
-    this.removed = true
-    if (!this.updating) {
-      this.finalize()
-    }
+  // 存在しない状態にする。何度呼んでもよい。
+  // ルーチンの実行中に自分を消すこともあるので、ここではジェネレーターに触らない（実行中のジェネレーターに return() は呼べない）
+  kill () {
+    this.exists = false
   }
-  private finalize () {
+  // Game が更新ループの外で呼ぶ。コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する
+  finalize () {
     const routineUpdater = this.routineUpdater
     const appearanceUpdater = this.appearanceUpdater
     this.routineUpdater = null

@@ -15,6 +15,6 @@ export class BulletRoutine extends RoutineBase {
       this.actor.y += vy
       yield
     }
-    this.actor.game.removeActor(this.actor, 'playerShot')
+    this.actor.game.removeActor(this.actor)
   }
 }

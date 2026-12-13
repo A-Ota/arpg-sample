@@ -48,27 +48,47 @@ export class Game {
       this.stage.addChild(actor)
     }
   }
-  public removeActor (actor: Actor, actorGroup: ActorGroup) {
-    const actors = this.actorsMap.get(actorGroup)
-    if (actors != null) {
-      this.actorsMap.set(actorGroup, actors.filter(a => a !== actor))
-      this.stage.removeChild(actor)
-    }
-    actor.dispose()
+  // 存在しない状態にするだけ。配列やステージから外して破棄するのは update の最後（sweep）
+  public removeActor (actor: Actor) {
+    actor.kill()
   }
   update (delta: number) {
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update(delta)))
-    // 衝突判定。dispose() 済みの Actor は破棄されているので触らない
+    // 衝突判定。このフレームで消えた Actor は判定しない
     this.actorsMap.get('playerShot')!.forEach(playerShot => {
       this.actorsMap.get('enemy')!.forEach(enemy => {
-        if (playerShot.removed || enemy.removed) {
+        if (!playerShot.exists || !enemy.exists) {
           return
         }
         if (playerShot.getBounds().containsPoint(enemy.x, enemy.y)) {
-          this.removeActor(playerShot, 'playerShot')
-          this.removeActor(enemy, 'enemy')
+          this.removeActor(playerShot)
+          this.removeActor(enemy)
         }
       })
     })
+    this.sweep()
+  }
+  // 存在しなくなった Actor を配列とステージから外し、後始末する。
+  // finalize でルーチンの finally が走り、別の Actor が消されることがある（プレイヤー → レーザーなど）ので、なくなるまで繰り返す
+  private sweep () {
+    let deadActors = this.takeDeadActors()
+    while (deadActors.length > 0) {
+      deadActors.forEach(actor => {
+        this.stage.removeChild(actor)
+        actor.finalize()
+      })
+      deadActors = this.takeDeadActors()
+    }
+  }
+  // 存在しなくなった Actor を配列から取り除いて返す
+  private takeDeadActors (): Actor[] {
+    const deadActors: Actor[] = []
+    this.actorsMap.forEach((actors, group) => {
+      if (actors.some(actor => !actor.exists)) {
+        deadActors.push(...actors.filter(actor => !actor.exists))
+        this.actorsMap.set(group, actors.filter(actor => actor.exists))
+      }
+    })
+    return deadActors
   }
 }

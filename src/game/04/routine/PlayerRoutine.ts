@@ -89,7 +89,7 @@ export class PlayerRoutine extends RoutineBase {
       while (true) {
         const pressing = yield
         // 衝突判定など外から消された場合は、作り直せるようにする
-        if (laser != null && laser.removed) {
+        if (laser != null && !laser.exists) {
           laser = null
         }
         if (pressing && laser == null) {
@@ -97,14 +97,14 @@ export class PlayerRoutine extends RoutineBase {
           laser.position.set(this.actor.x, this.actor.y)
           this.actor.game.addActor(laser, 'playerShot')
         } else if (!pressing && laser != null) {
-          this.actor.game.removeActor(laser, 'playerShot')
+          this.actor.game.removeActor(laser)
           laser = null
         }
       }
     } finally {
-      // ルーチンが終わったら（Actor の dispose や return() でも）レーザーを残さない
+      // ルーチンが終わったら（Actor の finalize や return() でも）レーザーを残さない
       if (laser != null) {
-        this.actor.game.removeActor(laser, 'playerShot')
+        this.actor.game.removeActor(laser)
       }
     }
   }
