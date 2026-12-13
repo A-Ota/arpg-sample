@@ -72,8 +72,8 @@ export default defineComponent({
 
       const [allTexture, alreSheet, witchSheet] = await Promise.all([
         PIXI.Assets.load<PIXI.Texture>('/arpg-sample/images/stages/007/all.png'),
-        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/alre.json'),
-        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/witch.json')
+        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/game/03/actor/alre.json'),
+        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/game/03/actor/witch.json')
       ])
       if (destroyed) {
         return
