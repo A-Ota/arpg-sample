@@ -3,8 +3,7 @@ import { calcMoveXY, Dir8State } from "../Util"
 
 const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
 
-// うろうろ：待機と、ランダムな方向への歩行を繰り返す。
-// 壁や地形との衝突判定はまだないので、歩行は途中で止まらない。
+// うろうろ：待機と、ランダムな方向への歩行を繰り返す。ぶつかったら歩行をやめて待機に戻る
 // random はテストで差し替えるための引数
 export class UroUroRoutine extends RoutineBase {
   constructor (private dir8State: Dir8State, private random: () => number = Math.random) {
@@ -22,13 +21,14 @@ export class UroUroRoutine extends RoutineBase {
     }
   }
 
-  // direction の方向へ speed で frames フレーム歩く
+  // direction の方向へ speed で frames フレーム歩く。壁にぶつかったらその場でやめる
   private *walk (direction: number, speed: number, frames: number) {
     const [moveX, moveY] = calcMoveXY(direction, speed)
     this.dir8State.direction = direction
     for (let i = 0; i < frames; ++i) {
-      this.actor.x += moveX
-      this.actor.y += moveY
+      if (this.actor.move(moveX, moveY)) {
+        return
+      }
       yield
     }
   }

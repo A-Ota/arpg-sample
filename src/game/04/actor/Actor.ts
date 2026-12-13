@@ -2,11 +2,14 @@ import * as PIXI from "pixi.js"
 import { Game } from "../Game"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
+import { sweepRect } from "../Util"
 
 export class Actor extends PIXI.Container {
   // ゲームに存在している。kill() で false になり、以後は更新されない。
   // 実際の後始末（finalize）は Game.update の最後でまとめて行う
   public exists = true
+  // 壁との当たり判定に使う正方形の一辺。Actor の位置を中心に置く
+  public hitSize = 24
   private routineUpdater: Generator | null = null
   private appearanceUpdater: Generator | null = null
   constructor (private appearance: AppearanceBase, private routine: RoutineBase | null, public game: Game) {
@@ -24,6 +27,18 @@ export class Actor extends PIXI.Container {
     }
     this.routineUpdater = step(this.routineUpdater)
     this.appearanceUpdater = step(this.appearanceUpdater)
+    // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
+    this.zIndex = this.y
+  }
+  // (dx, dy) だけ動かす。X → Y の順に 1 軸ずつ動かし、壁にぶつかる場合は接する位置で止まる（もう片方の軸は動けるので壁に沿って滑る）。
+  // 要求どおりに動けなかったら true を返す
+  move (dx: number, dy: number): boolean {
+    const half = this.hitSize / 2
+    const movedX = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'x', dx, this.game.walls)
+    this.x += movedX
+    const movedY = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'y', dy, this.game.walls)
+    this.y += movedY
+    return movedX !== dx || movedY !== dy
   }
   // 存在しない状態にする。何度呼んでもよい。
   // ルーチンの実行中に自分を消すこともあるので、ここではジェネレーターに触らない（実行中のジェネレーターに return() は呼べない）

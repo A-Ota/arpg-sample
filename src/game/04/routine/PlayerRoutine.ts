@@ -48,8 +48,7 @@ export class PlayerRoutine extends RoutineBase {
     }
     const speed = this.inputManager.isPressing(KEY_CODE_DASH) ? DASH_SPEED : WALK_SPEED
     const [moveX, moveY] = calcMoveXY(direction, speed)
-    this.actor.x += moveX
-    this.actor.y += moveY
+    this.actor.move(moveX, moveY)
     this.dir8State.direction = direction
   }
   *generateNormalShot () {

@@ -9,7 +9,7 @@
 </style>
 <template>
   <div class="root">
-    <canvas class="canvas" width="640" height="480" ref="canvasRef"></canvas>
+    <canvas class="canvas" width="320" height="240" ref="canvasRef"></canvas>
   </div>
 </template>
 <script lang="ts">
@@ -68,8 +68,8 @@ export default defineComponent({
       // テンプレートの canvas に描画する（v8 では view ではなく canvas で渡す）
       const app = new PIXI.Application()
       await app.init({
-        width: 640,
-        height: 480,
+        width: 320,
+        height: 240,
         canvas: canvasRef.value,
         // transparent: true,
         autoStart: true,
@@ -89,8 +89,7 @@ export default defineComponent({
       if (destroyed) {
         return
       }
-      game = new Game()
-      game.stage = app.stage
+      game = new Game(app.stage)
       /*
       const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new StgZikiRoutine(inputManager), game)
       player.position.set(320, 400)
@@ -99,16 +98,16 @@ export default defineComponent({
       {
         const dir8State = { direction: 2 }
         const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game)
-        player.position.set(320, 400)
+        player.position.set(200, 160)
         game.addActor(player, 'player')
       }
       const enemy = new Actor(new SimpleAppearance('https://pixijs.io/examples/examples/assets/bunny.png'), null, game)
-      enemy.position.set(320, 100)
+      enemy.position.set(300, 120)
       game.addActor(enemy, 'enemy')
       {
         const dir8State = { direction: 2 }
         const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game)
-        witch.position.set(200, 200)
+        witch.position.set(240, 180)
         game.addActor(witch, 'enemy') 
       }
       // const scene = new TitleScene()
