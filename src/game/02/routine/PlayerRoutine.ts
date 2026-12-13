@@ -81,13 +81,13 @@ export class PlayerRoutine extends RoutineBase {
       if (this.inputManager.isPressing(KEY_CODE_L_SHOT) || this.inputManager.isPressingGamepad(GAME_PAD_L_SHOT)) {
         lFire.next()
       }
-      else if (this.inputManager.isPressed(KEY_CODE_R_SHOT) || this.inputManager.isPressed(GAME_PAD_R_SHOT)) {
+      else if (this.inputManager.isPressed(KEY_CODE_R_SHOT) || this.inputManager.isPressedGamepad(GAME_PAD_R_SHOT)) {
         rFire.next('pressed')
       }
       else if (this.inputManager.isPressing(KEY_CODE_R_SHOT) || this.inputManager.isPressingGamepad(GAME_PAD_R_SHOT)) {
         rFire.next('pressing')
       }
-      else if (this.inputManager.isReleased(KEY_CODE_R_SHOT) || this.inputManager.isReleased(GAME_PAD_R_SHOT)) {
+      else if (this.inputManager.isReleased(KEY_CODE_R_SHOT) || this.inputManager.isReleasedGamepad(GAME_PAD_R_SHOT)) {
         // ボタンが離されたときにレーザーを消す
         rFire.next('released')
       }
