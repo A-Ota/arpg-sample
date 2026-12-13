@@ -84,10 +84,8 @@ export class Game {
   private takeDeadActors (): Actor[] {
     const deadActors: Actor[] = []
     this.actorsMap.forEach((actors, group) => {
-      if (actors.some(actor => !actor.exists)) {
-        deadActors.push(...actors.filter(actor => !actor.exists))
-        this.actorsMap.set(group, actors.filter(actor => actor.exists))
-      }
+      deadActors.push(...actors.filter(actor => !actor.exists))
+      this.actorsMap.set(group, actors.filter(actor => actor.exists))
     })
     return deadActors
   }

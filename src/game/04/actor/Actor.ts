@@ -23,10 +23,7 @@ export class Actor extends PIXI.Container {
       return
     }
     this.routineUpdater = step(this.routineUpdater)
-    // ルーチンが自分を消した場合は、見た目を更新しない
-    if (this.exists) {
-      this.appearanceUpdater = step(this.appearanceUpdater)
-    }
+    this.appearanceUpdater = step(this.appearanceUpdater)
   }
   // 存在しない状態にする。何度呼んでもよい。
   // ルーチンの実行中に自分を消すこともあるので、ここではジェネレーターに触らない（実行中のジェネレーターに return() は呼べない）
