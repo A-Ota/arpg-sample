@@ -21,6 +21,7 @@ import { Actor } from './actor/Actor'
 import { SimpleAppearance } from './appearance/SimpleAppearance'
 import { Dir8Appearance } from './appearance/Dir8Appearance'
 import { PlayerRoutine } from './routine/PlayerRoutine'
+import { UroUroRoutine } from './routine/UroUroRoutine'
 // import TitleScene from './TitleScene'
 // import StageScene from './StageScene'
 
@@ -95,7 +96,8 @@ export default defineComponent({
       const enemy = new Actor(new SimpleAppearance('https://pixijs.io/examples/examples/assets/bunny.png'), null, game)
       enemy.position.set(320, 100)
       game.addActor(enemy, 'enemy')
-      const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/witch.json'), null, game)
+      const dir8State = { direction: 2 }
+      const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game)
       witch.position.set(200, 200)
       game.addActor(witch, 'enemy') 
       // const scene = new TitleScene()

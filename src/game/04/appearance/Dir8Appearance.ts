@@ -2,15 +2,37 @@ import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor"
 import { AppearanceBase } from "./ApppearanceBase"
 
+export type Dir8State = {
+  direction: number
+}
+
 export class Dir8Appearance extends AppearanceBase {
-  constructor (private jsonPath: string) {
+  private sprite!: PIXI.Sprite
+  private sheet!: PIXI.Spritesheet
+  private counter = 0
+  constructor (private jsonPath: string, private state: Dir8State) {
     super()
   }
-  async setup (actor: Actor): Promise<void> {
-    const sheet = await PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/game/03/actor/alre.json')
-    const sprite = PIXI.Sprite.from(sheet.textures['character-2-1'])
-    sprite.anchor.set(0.5, 0.5)
-    actor.addChild(sprite)
+  // Actor のコンストラクタは setup の完了を待たないので、同期的に初期化する。
+  // スプライトシートは Game.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
+  setup (actor: Actor): void {
+    const sheet = PIXI.Assets.get<PIXI.Spritesheet>(this.jsonPath)
+    if (sheet == null) {
+      throw new Error(`Spritesheet not loaded: ${this.jsonPath} (RESOURCE_URLS に追加してください)`)
+    }
+    this.sheet = sheet
+    this.sprite = new PIXI.Sprite(this.sheet.textures[`character-${this.state.direction}-0`])
+    this.sprite.anchor.set(0.5, 0.5)
+    actor.addChild(this.sprite)
+  }
+  *generateUpdate (): Generator {
+    while (true) {
+      this.counter++
+      const index = Math.floor((this.counter % 30) / 10)
+      // console.log(this.state.direction)
+      this.sprite.texture = this.sheet.textures[`character-${this.state.direction}-${index}`]
+      yield
+    }
   }
 }
 
