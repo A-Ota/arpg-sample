@@ -22,7 +22,7 @@ const SCREEN_WIDTH = 320
 const SCREEN_HEIGHT = 240
 // プレイヤーが画面の端からこの距離以内に入ったらスクロールする
 const CAMERA_MARGIN = 96
-const MAP_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
+export const MAP_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 
 // ゲーム内で PIXI.Sprite.from(url) に渡す画像。
 // v8 の Sprite.from(文字列) は Assets のキャッシュを引くだけなので、ゲーム開始前に PIXI.Assets.load() で読み込んでおく
@@ -44,6 +44,9 @@ export class Game {
   private field = new PIXI.Container()
   // 地面など、常に Actor より奥に描くもの
   private backgroundLayer = new PIXI.Container()
+  // キャラの影の描画順を決めるレイヤー。地面より手前、Actor や壁より奥に描く。
+  // 影自体は Actor の子に置いたまま attach するので、位置は Actor に追従し、Actor と一緒に破棄される
+  public shadowLayer = new PIXI.RenderLayer()
   // Actor と前後関係を zIndex で並べ替えるもの
   private sortedLayer = new PIXI.Container()
   private mapWidth: number
@@ -59,7 +62,7 @@ export class Game {
   ])
   constructor (stage: PIXI.Container) {
     this.sortedLayer.sortableChildren = true
-    this.field.addChild(this.backgroundLayer, this.sortedLayer)
+    this.field.addChild(this.backgroundLayer, this.shadowLayer, this.sortedLayer)
     stage.addChild(this.field)
 
     // ---- マップ ----
