@@ -1,5 +1,6 @@
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP } from "../Game"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP } from "../Game"
 import { Actor } from "../actor/Actor"
+import { Dir8State } from "../appearance/Dir8Appearance"
 import { LaserAppearance } from "../appearance/LaserAppearance"
 import { RotateAppearance } from "../appearance/RotateAppearance"
 import { SimpleAppearance } from "../appearance/SimpleAppearance"
@@ -7,11 +8,48 @@ import { InputManager } from "../useInputManager"
 import { BulletRoutine } from "./BulletRoutine"
 import { LaserRoutine } from "./LaserRoutine"
 import { RoutineBase } from "./RoutineBase"
-import { Dir8State } from "../appearance/Dir8Appearance"
+import { calcMoveXY } from "./Util"
+
+// 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
+const WALK_SPEED = 1
+const DASH_SPEED = 10
 
 export class PlayerRoutine extends RoutineBase {
   constructor (private inputManager: InputManager, private dir8State: Dir8State) {
     super()
+  }
+  // 押されている方向キー（またはゲームパッドの十字キー）から向き（テンキー配置）を求める。押されていなければ null
+  private readDirection (): number | null {
+    const input = this.inputManager
+    const left = input.isPressing(KEY_CODE_LEFT) || input.isPressingGamepad(GAME_PAD_LEFT)
+    const right = input.isPressing(KEY_CODE_RIGHT) || input.isPressingGamepad(GAME_PAD_RIGHT)
+    const up = input.isPressing(KEY_CODE_UP) || input.isPressingGamepad(GAME_PAD_UP)
+    const down = input.isPressing(KEY_CODE_DOWN) || input.isPressingGamepad(GAME_PAD_DOWN)
+    if (left) {
+      return down ? 1 : up ? 7 : 4
+    }
+    if (right) {
+      return down ? 3 : up ? 9 : 6
+    }
+    if (up) {
+      return 8
+    }
+    if (down) {
+      return 2
+    }
+    return null
+  }
+  // 方向キーに従って移動し、向きを dir8State に書き込む。Shift を押している間はダッシュ
+  private move (): void {
+    const direction = this.readDirection()
+    if (direction == null) {
+      return
+    }
+    const speed = this.inputManager.isPressing(KEY_CODE_DASH) ? DASH_SPEED : WALK_SPEED
+    const [moveX, moveY] = calcMoveXY(direction, speed)
+    this.actor.x += moveX
+    this.actor.y += moveY
+    this.dir8State.direction = direction
   }
   *generateNormalShot () {
     yield
@@ -67,18 +105,7 @@ export class PlayerRoutine extends RoutineBase {
     const rFire = this.generateLaser()
     rFire.next()
     while (true) {
-      if (this.inputManager.isPressing(KEY_CODE_LEFT) || this.inputManager.isPressingGamepad(GAME_PAD_LEFT)) {
-        this.actor.x -= 2
-      }
-      if (this.inputManager.isPressing(KEY_CODE_RIGHT) || this.inputManager.isPressingGamepad(GAME_PAD_RIGHT)) {
-        this.actor.x += 2
-      }
-      if (this.inputManager.isPressing(KEY_CODE_UP) || this.inputManager.isPressingGamepad(GAME_PAD_UP)) {
-        this.actor.y -= 2
-      }
-      if (this.inputManager.isPressing(KEY_CODE_DOWN) || this.inputManager.isPressingGamepad(GAME_PAD_DOWN)) {
-        this.actor.y += 2
-      }
+      this.move()
       if (this.inputManager.isPressing(KEY_CODE_L_SHOT) || this.inputManager.isPressingGamepad(GAME_PAD_L_SHOT)) {
         lFire.next()
       }

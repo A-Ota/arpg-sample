@@ -9,6 +9,7 @@ export const KEY_CODE_RIGHT = 39
 export const KEY_CODE_DOWN = 40
 export const KEY_CODE_L_SHOT = 90
 export const KEY_CODE_R_SHOT = 88
+export const KEY_CODE_DASH = 16 // Shift
 export const GAME_PAD_L_SHOT = 0
 export const GAME_PAD_R_SHOT = 1
 export const GAME_PAD_UP = 12

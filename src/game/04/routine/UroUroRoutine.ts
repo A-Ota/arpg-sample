@@ -1,31 +1,8 @@
 import { Dir8State } from "../appearance/Dir8Appearance"
 import { RoutineBase } from "./RoutineBase"
+import { calcMoveXY } from "./Util"
 
 const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
-
-// 方向（テンキー配置）とスピードから x, y の移動速度を求める
-function calcMoveXY (direction: number, speed: number): [number, number] {
-  const slantSpeed = speed * 0.7
-  switch (direction) {
-    case 1:
-      return [-slantSpeed, slantSpeed]
-    case 2:
-      return [0, speed]
-    case 3:
-      return [slantSpeed, slantSpeed]
-    case 4:
-      return [-speed, 0]
-    case 6:
-      return [speed, 0]
-    case 7:
-      return [-slantSpeed, -slantSpeed]
-    case 8:
-      return [0, -speed]
-    case 9:
-      return [slantSpeed, -slantSpeed]
-  }
-  return [0, 0]
-}
 
 // うろうろ：待機と、ランダムな方向への歩行を繰り返す。
 // 壁や地形との衝突判定はまだないので、歩行は途中で止まらない。
