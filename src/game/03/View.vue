@@ -70,10 +70,11 @@ export default defineComponent({
       bg.tint = 0xcccccc
       app.stage.addChild(bg)
 
-      const [allTexture, alreSheet, witchSheet] = await Promise.all([
+      const [allTexture, alreSheet, witchSheet, studentSheet] = await Promise.all([
         PIXI.Assets.load<PIXI.Texture>('/arpg-sample/images/stages/007/all.png'),
         PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/game/03/actor/alre.json'),
-        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/game/03/actor/witch.json')
+        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/game/03/actor/witch.json'),
+        PIXI.Assets.load<PIXI.Spritesheet>('/arpg-sample/images/game/03/actor/student.json')
       ])
       if (destroyed) {
         return
@@ -93,8 +94,10 @@ export default defineComponent({
       const player = new Character(200, 160, playerRoutine(input))
       field.addCharacter(player, new CharacterAppearance(player, alreSheet, shadowTexture), true)
       // NPC
-      const npc = new Character(240, 180, uroUroRoutine())
-      field.addCharacter(npc, new CharacterAppearance(npc, witchSheet, shadowTexture))
+      const npc1 = new Character(240, 180, uroUroRoutine())
+      field.addCharacter(npc1, new CharacterAppearance(npc1, witchSheet, shadowTexture))
+      const npc2 = new Character(240, 200, uroUroRoutine())
+      field.addCharacter(npc2, new CharacterAppearance(npc2, studentSheet, shadowTexture))
 
       app.ticker.add(update)
     })
