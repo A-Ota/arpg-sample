@@ -98,7 +98,7 @@ export default defineComponent({
       */
       {
         const dir8State = { direction: 2 }
-        const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game)
+        const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game)
         player.position.set(320, 400)
         game.addActor(player, 'player')
       }
@@ -107,7 +107,7 @@ export default defineComponent({
       game.addActor(enemy, 'enemy')
       {
         const dir8State = { direction: 2 }
-        const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game)
+        const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game)
         witch.position.set(200, 200)
         game.addActor(witch, 'enemy') 
       }

@@ -9,6 +9,8 @@ import { BulletRoutine } from "./BulletRoutine"
 import { LaserRoutine } from "./LaserRoutine"
 import { RoutineBase } from "./RoutineBase"
 import { calcMoveXY } from "./Util"
+import { WeaponRoutine } from "./WeaponRoutine"
+import { WeaponAppearance } from "../appearance/WeaponAppearance"
 
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
 const WALK_SPEED = 1
@@ -108,7 +110,20 @@ export class PlayerRoutine extends RoutineBase {
       }
     }
   }
+  private swingWeapon (): void {
+    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json'), new WeaponRoutine(this.actor), this.actor.game)
+    weapon.position.set(this.actor.x, this.actor.y)
+    this.actor.game.addActor(weapon, 'playerShot')
+  }
   *generateUpdate () {
+    while (true) {
+      this.move()
+      if (this.inputManager.isPressed(KEY_CODE_L_SHOT) || this.inputManager.isPressedGamepad(GAME_PAD_L_SHOT)) {
+        this.swingWeapon()
+      }
+      yield
+    }
+    /*
     const lFire = this.generateNormalShot()
     const rFire = this.generateLaser()
     try {
@@ -129,5 +144,6 @@ export class PlayerRoutine extends RoutineBase {
       lFire.return(undefined)
       rFire.return(undefined)
     }
+    */
   }
 }
