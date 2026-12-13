@@ -71,22 +71,17 @@ export class Game {
   // 存在しなくなった Actor を配列とステージから外し、後始末する。
   // finalize でルーチンの finally が走り、別の Actor が消されることがある（プレイヤー → レーザーなど）ので、なくなるまで繰り返す
   private sweep () {
-    let deadActors = this.takeDeadActors()
-    while (deadActors.length > 0) {
+    let deadActors: Actor[]
+    do {
+      deadActors = []
+      this.actorsMap.forEach((actors, group) => {
+        deadActors.push(...actors.filter(actor => !actor.exists))
+        this.actorsMap.set(group, actors.filter(actor => actor.exists))
+      })
       deadActors.forEach(actor => {
         this.stage.removeChild(actor)
         actor.finalize()
       })
-      deadActors = this.takeDeadActors()
-    }
-  }
-  // 存在しなくなった Actor を配列から取り除いて返す
-  private takeDeadActors (): Actor[] {
-    const deadActors: Actor[] = []
-    this.actorsMap.forEach((actors, group) => {
-      deadActors.push(...actors.filter(actor => !actor.exists))
-      this.actorsMap.set(group, actors.filter(actor => actor.exists))
-    })
-    return deadActors
+    } while (deadActors.length > 0)
   }
 }
