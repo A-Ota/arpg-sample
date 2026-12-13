@@ -1,20 +1,10 @@
-<style scoped lang="scss">
-.root {
-  >.canvas {
-    max-width: 100%;
-    max-height: 100vh;
-    vertical-align: bottom;
-  }
-}
-</style>
 <template>
-  <div class="root">
-    <canvas class="canvas" width="320" height="240" ref="canvasRef"></canvas>
-  </div>
+  <div ref="pixiArea"></div>
 </template>
 <script lang="ts">
 import { defineComponent, onMounted, onUnmounted, ref } from '@vue/composition-api'
 import * as PIXI from 'pixi.js'
+import { createPixiApp } from '@/common/createPixiApp'
 import useInputManager from './useInputManager'
 import { Game, RESOURCE_URLS } from './Game'
 import { Actor } from './actor/Actor'
@@ -33,7 +23,7 @@ export default defineComponent({
   },
   setup (props: any, context: any) {
     let gamePads: any = null
-    const canvasRef = ref()
+    const pixiArea = ref<HTMLElement>()
     const inputManager = useInputManager()
     let game: Game | null = null
     // v8 の ticker のコールバックは Ticker を受け取る。経過フレーム数は ticker.deltaTime
@@ -60,28 +50,24 @@ export default defineComponent({
     onUnmounted(() => {
       destroyed = true
       game = null
-      pixiApp?.destroy(false, { children: true })
+      pixiApp?.destroy(true, { children: true })
       pixiApp = null
     })
     onMounted(async () => {
       gamePads = navigator.getGamepads()
-      // テンプレートの canvas に描画する（v8 では view ではなく canvas で渡す）
-      const app = new PIXI.Application()
-      await app.init({
-        width: 320,
-        height: 240,
-        canvas: canvasRef.value,
-        // transparent: true,
-        autoStart: true,
+      // ドット絵をぼかさずに拡大する（テクスチャは nearest、解像度は devicePixelRatio）
+      const app = await createPixiApp(pixiArea.value!, {
+        width: 640,
+        height: 480,
         preserveDrawingBuffer: true,
-        backgroundColor: 0x004400,
-        preference: 'webgl'
+        backgroundColor: 0x004400
       })
       if (destroyed) {
-        app.destroy(false, { children: true })
+        app.destroy(true, { children: true })
         return
       }
       pixiApp = app
+      app.stage.scale.set(2.0)
       app.ticker.maxFPS = 60
       app.ticker.minFPS = 60
 
@@ -117,7 +103,7 @@ export default defineComponent({
       app.ticker.add(update)
     })
     return {
-      canvasRef
+      pixiArea
     }
   }
 })
