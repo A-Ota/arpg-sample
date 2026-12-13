@@ -91,19 +91,29 @@ export default defineComponent({
       }
       game = new Game()
       game.stage = app.stage
+      /*
       const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new StgZikiRoutine(inputManager), game)
       player.position.set(320, 400)
       game.addActor(player, 'player')
+      */
+      {
+        const dir8State = { direction: 2 }
+        const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game)
+        player.position.set(320, 400)
+        game.addActor(player, 'player')
+      }
       const enemy = new Actor(new SimpleAppearance('https://pixijs.io/examples/examples/assets/bunny.png'), null, game)
       enemy.position.set(320, 100)
       game.addActor(enemy, 'enemy')
-      const dir8State = { direction: 2 }
-      const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game)
-      witch.position.set(200, 200)
-      game.addActor(witch, 'enemy') 
+      {
+        const dir8State = { direction: 2 }
+        const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/03/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game)
+        witch.position.set(200, 200)
+        game.addActor(witch, 'enemy') 
+      }
       // const scene = new TitleScene()
       // app.stage.addChild(scene)
-      ;(window as any).app = app
+      (window as any).app = app
       // メインループ
       app.ticker.add(update)
     })

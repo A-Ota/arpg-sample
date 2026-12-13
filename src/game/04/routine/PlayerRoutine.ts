@@ -7,9 +7,10 @@ import { InputManager } from "../useInputManager"
 import { BulletRoutine } from "./BulletRoutine"
 import { LaserRoutine } from "./LaserRoutine"
 import { RoutineBase } from "./RoutineBase"
+import { Dir8State } from "../appearance/Dir8Appearance"
 
 export class PlayerRoutine extends RoutineBase {
-  constructor (private inputManager: InputManager) {
+  constructor (private inputManager: InputManager, private dir8State: Dir8State) {
     super()
   }
   *generateNormalShot () {

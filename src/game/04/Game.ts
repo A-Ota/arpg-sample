@@ -25,7 +25,8 @@ export const RESOURCE_URLS = [
   '/arpg-sample/images/game/02/laser_red_1.png',
   '/arpg-sample/images/game/02/laser_red_2.png',
   'https://pixijs.io/examples/examples/assets/bunny.png',
-  '/arpg-sample/images/game/03/actor/witch.json'
+  '/arpg-sample/images/game/03/actor/witch.json',
+  '/arpg-sample/images/game/03/actor/alre.json'
 ]
 
 export class Game {
