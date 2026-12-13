@@ -59,16 +59,28 @@ export default (): InputManager => {
   const onGamepadConnected = (e: GamepadEvent) => {
     gamepads = navigator.getGamepads()
   }
+  // フォーカスが外れると keyup を受け取れず押しっぱなしになるので、入力をすべて離した状態に戻す
+  const onBlur = () => {
+    reset()
+  }
+  const reset = () => {
+    lastPressedKeyCodeSet.clear()
+    nowPressedKeyCodeSet.clear()
+    lastPressedGamepadButtonSet.clear()
+    nowPressedGamepadButtonSet.clear()
+  }
   onMounted(() => {
     gamepads = navigator.getGamepads()
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener("gamepadconnected", onGamepadConnected)
+    window.addEventListener('blur', onBlur)
   });
   onUnmounted(() => {
     window.removeEventListener('keydown', onKeyDown)
     window.removeEventListener('keyup', onKeyUp)
     window.removeEventListener("gamepadconnected", onGamepadConnected)
+    window.removeEventListener('blur', onBlur)
   })
   return {
     enterUpdate: () => {
@@ -129,10 +141,6 @@ export default (): InputManager => {
     isReleasedGamepad: (buttonIndex: number) => {
       return !nowPressedGamepadButtonSet.has(buttonIndex) && lastPressedGamepadButtonSet.has(buttonIndex)
     },
-    reset: () => {
-      lastPressedKeyCodeSet.clear()
-      nowPressedKeyCodeSet.clear()
-      nowPressedGamepadButtonSet.clear()
-    }
+    reset
   }
 }

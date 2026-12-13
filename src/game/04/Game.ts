@@ -54,12 +54,16 @@ export class Game {
       this.actorsMap.set(actorGroup, actors.filter(a => a !== actor))
       this.stage.removeChild(actor)
     }
+    actor.dispose()
   }
   update (delta: number) {
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update(delta)))
-    // 衝突判定
+    // 衝突判定。dispose() 済みの Actor は破棄されているので触らない
     this.actorsMap.get('playerShot')!.forEach(playerShot => {
       this.actorsMap.get('enemy')!.forEach(enemy => {
+        if (playerShot.removed || enemy.removed) {
+          return
+        }
         if (playerShot.getBounds().containsPoint(enemy.x, enemy.y)) {
           this.removeActor(playerShot, 'playerShot')
           this.removeActor(enemy, 'enemy')
