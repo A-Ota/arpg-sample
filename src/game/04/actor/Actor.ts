@@ -34,9 +34,9 @@ export class Actor extends PIXI.Container {
   // 要求どおりに動けなかったら true を返す
   move (dx: number, dy: number): boolean {
     const half = this.hitSize / 2
-    const movedX = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'x', dx, this.game.walls)
+    const movedX = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'x', dx, this.game.field.walls)
     this.x += movedX
-    const movedY = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'y', dy, this.game.walls)
+    const movedY = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'y', dy, this.game.field.walls)
     this.y += movedY
     return movedX !== dx || movedY !== dy
   }
