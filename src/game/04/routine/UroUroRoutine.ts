@@ -1,5 +1,6 @@
 import { RoutineBase } from "./RoutineBase"
 import { calcMoveXY, Dir8State } from "../Util"
+import { wait } from "./Util"
 
 const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
 
@@ -12,13 +13,6 @@ export class UroUroRoutine extends RoutineBase {
 
   private randomInt (n: number) {
     return Math.floor(this.random() * n)
-  }
-
-  // frames フレーム何もしない
-  private *wait (frames: number) {
-    for (let i = 0; i < frames; ++i) {
-      yield
-    }
   }
 
   // direction の方向へ speed で frames フレーム歩く。壁にぶつかったらその場でやめる
@@ -36,7 +30,7 @@ export class UroUroRoutine extends RoutineBase {
   *generateUpdate (): Generator<void, void, unknown> {
     let waitFrames = 60
     while (true) {
-      yield* this.wait(waitFrames)
+      yield* wait(waitFrames)
       yield* this.walk(DIRECTIONS[this.randomInt(DIRECTIONS.length)], 0.6, 60)
       waitFrames = 60 + 30 * this.randomInt(3)
     }
