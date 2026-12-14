@@ -50,7 +50,7 @@ export class PlayerRoutine extends RoutineBase {
     this.dir8State.direction = direction
   }
   private *swingWeapon (): Generator<void, void, unknown> {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new WeaponRoutine(this.actor), this.actor.game)
+    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new WeaponRoutine(this.actor, this.dir8State), this.actor.game)
     weapon.position.set(this.actor.x, this.actor.y)
     this.actor.game.addActor(weapon, 'playerShot')
     yield* wait(10)

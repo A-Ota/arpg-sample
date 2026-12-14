@@ -109,6 +109,10 @@ const routes = [
     component: () => import('../stages/997/View.vue')
   },
   {
+    path: '/stages/996',
+    component: () => import('../stages/996/View.vue')
+  },
+  {
     path: '/game/01',
     component: () => import('../game/01/View.vue')
   },
