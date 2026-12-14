@@ -32,8 +32,47 @@ export interface RectLike {
   height: number
 }
 
+export interface CircleLike {
+  x: number
+  y: number
+  radius: number
+}
+
 // 浮動小数点の誤差で「ぴったり接している」状態を重なりと判定しないための許容量
 const EPSILON = 1e-6
+
+/**
+ * 円 a を (dx, dy) だけ動かしたとき、静止している円 b に接触するまでに進める割合 (0〜1) を返す。
+ * 当たらなければ 1。
+ * すでに接触または重なっている場合は、離れる向き（接線方向を含む）の移動だけを許す。
+ * 移動経路全体を連続的に調べるため、速度が大きくてもすり抜けない。
+ */
+export function sweepCircle (a: CircleLike, dx: number, dy: number, b: CircleLike): number {
+  const qa = dx * dx + dy * dy
+  if (qa === 0) {
+    return 1
+  }
+  const px = a.x - b.x
+  const py = a.y - b.y
+  const r = a.radius + b.radius
+  // |p + t·d|² = r² を t について解く（qa·t² + qb·t + qc = 0）
+  const qb = 2 * (dx * px + dy * py)
+  const qc = px * px + py * py - r * r
+  // 離れる向き、または接線方向の移動なら当たらない
+  if (qb >= 0) {
+    return 1
+  }
+  // 接触・重なっている状態から近づこうとしている
+  if (qc <= 0) {
+    return 0
+  }
+  const discriminant = qb * qb - 4 * qa * qc
+  if (discriminant <= 0) {
+    return 1
+  }
+  const t = (-qb - Math.sqrt(discriminant)) / (2 * qa)
+  return Math.min(1, Math.max(0, t))
+}
 
 /**
  * 矩形 rect を指定の軸方向に distance だけ動かしたとき、壁にぶつからずに進める距離を返す。

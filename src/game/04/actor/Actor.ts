@@ -2,7 +2,7 @@ import * as PIXI from "pixi.js"
 import { Game } from "../Game"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
-import { sweepRect } from "../Util"
+import { sweepCircle, sweepRect } from "../Util"
 
 export class Actor extends PIXI.Container {
   // ゲームに存在している。kill() で false になり、以後は更新されない。
@@ -12,7 +12,9 @@ export class Actor extends PIXI.Container {
   public hitSize = 24
   private routineUpdater: Generator | null = null
   private appearanceUpdater: Generator | null = null
-  constructor (private appearance: AppearanceBase, private routine: RoutineBase | null, public game: Game) {
+  // hitRadius: 他キャラとの当たり判定に使う円の半径。null なら他キャラとぶつからない（弾や武器など）。
+  // Appearance の setup で判定の表示に使うので、コンストラクタで受け取る
+  constructor (private appearance: AppearanceBase, private routine: RoutineBase | null, public game: Game, public readonly hitRadius: number | null = null) {
     super()
     appearance.setup(this)
     if (this.routine != null) {
@@ -30,15 +32,31 @@ export class Actor extends PIXI.Container {
     // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
     this.zIndex = this.y
   }
-  // (dx, dy) だけ動かす。X → Y の順に 1 軸ずつ動かし、壁にぶつかる場合は接する位置で止まる（もう片方の軸は動けるので壁に沿って滑る）。
+  // (dx, dy) だけ動かす。X → Y の順に 1 軸ずつ動かし、壁や他キャラにぶつかる場合は接する位置で止まる（もう片方の軸は動けるので沿って滑る）。
   // 要求どおりに動けなかったら true を返す
   move (dx: number, dy: number): boolean {
-    const half = this.hitSize / 2
-    const movedX = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'x', dx, this.game.field.walls)
+    const movedX = this.limitMove('x', dx)
     this.x += movedX
-    const movedY = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, 'y', dy, this.game.field.walls)
+    const movedY = this.limitMove('y', dy)
     this.y += movedY
     return movedX !== dx || movedY !== dy
+  }
+  // 現在位置から指定の軸方向に distance だけ動かすとき、他キャラと壁にぶつからずに進める距離を返す
+  private limitMove (axis: 'x' | 'y', distance: number): number {
+    // 他キャラ（円）。このフレームで先に動いた Actor は移動後の位置で判定される
+    let rate = 1
+    if (this.hitRadius != null) {
+      const circle = { x: this.x, y: this.y, radius: this.hitRadius }
+      const [dx, dy] = axis === 'x' ? [distance, 0] : [0, distance]
+      this.game.actorsMap.forEach(actors => actors.forEach(other => {
+        if (other !== this && other.exists && other.hitRadius != null) {
+          rate = Math.min(rate, sweepCircle(circle, dx, dy, { x: other.x, y: other.y, radius: other.hitRadius }))
+        }
+      }))
+    }
+    // 壁（矩形）
+    const half = this.hitSize / 2
+    return sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, distance * rate, this.game.field.walls)
   }
   // 存在しない状態にする。何度呼んでもよい。
   // ルーチンの実行中に自分を消すこともあるので、ここではジェネレーターに触らない（実行中のジェネレーターに return() は呼べない）
