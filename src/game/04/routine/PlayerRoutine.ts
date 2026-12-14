@@ -12,7 +12,7 @@ import { WeaponRoutine } from "./WeaponRoutine"
 import { WeaponAppearance } from "../appearance/WeaponAppearance"
 
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
-const WALK_SPEED = 1
+const WALK_SPEED = 1.6
 const DASH_SPEED = 10
 
 export class PlayerRoutine extends RoutineBase {

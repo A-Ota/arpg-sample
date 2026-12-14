@@ -5,7 +5,7 @@ import { Dir8State } from "../Util"
 import { MAP_TEXTURE_URL } from "../field/Field"
 
 // 何フレームごとに歩行アニメのコマを進めるか
-const ANIMATION_INTERVAL = 10
+const ANIMATION_INTERVAL = 8
 // 歩行アニメのコマの並び（スプライトシートのコマ番号）
 const ANIMATION_STEPS = [0, 1, 2, 1]
 
