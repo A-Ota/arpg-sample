@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "./actor/Actor"
 import { Field, MAP_TEXTURE_URL } from "./field/Field"
+import { circlesOverlap } from "./Util"
 
 type ActorGroup = 'player' | 'playerShot' | 'enemy' | 'enemyShot' | 'effect'
 
@@ -31,7 +32,6 @@ export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   '/arpg-sample/images/game/02/shot_blue.png',
   '/arpg-sample/images/game/02/laser_red_1.png',
   '/arpg-sample/images/game/02/laser_red_2.png',
-  'https://pixijs.io/examples/examples/assets/bunny.png',
   spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
   spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
   spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
@@ -70,7 +70,8 @@ export class Game {
         if (!playerShot.exists || !enemy.exists) {
           return
         }
-        if (playerShot.getBounds().containsPoint(enemy.x, enemy.y)) {
+        // フィールド上の座標（hitCircles）どうしで判定する。getBounds() は画面上の座標なので使わない
+        if (circlesOverlap(playerShot.worldHitCircles(), enemy.worldHitCircles())) {
           this.removeActor(playerShot)
           this.removeActor(enemy)
         }

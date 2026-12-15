@@ -8,7 +8,6 @@ import { createPixiApp } from '@/common/createPixiApp'
 import useInputManager from './useInputManager'
 import { Game, RESOURCE_URLS } from './Game'
 import { Actor } from './actor/Actor'
-import { SimpleAppearance } from './appearance/SimpleAppearance'
 import { Dir8Appearance } from './appearance/Dir8Appearance'
 import { PlayerRoutine } from './routine/PlayerRoutine'
 import { StgZikiRoutine } from './routine/StgZikiRoutine'
@@ -88,12 +87,6 @@ export default defineComponent({
         const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game, CHARACTER_HIT_CIRCLES)
         player.position.set(200, 160)
         game.addActor(player, 'player')
-      }
-      {
-        const dir8State = { direction: 2 }
-        const enemy = new Actor(new SimpleAppearance('https://pixijs.io/examples/examples/assets/bunny.png'), new UroUroRoutine(dir8State), game)
-        enemy.position.set(300, 120)
-        game.addActor(enemy, 'enemy')
       }
       {
         const dir8State = { direction: 2 }

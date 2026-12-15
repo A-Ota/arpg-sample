@@ -41,6 +41,14 @@ export interface CircleLike {
 // 浮動小数点の誤差で「ぴったり接している」状態を重なりと判定しないための許容量
 const EPSILON = 1e-6
 
+// 円の一覧 a と b に、重なっている組（接しているだけは除く）が 1 つでもあれば true
+export function circlesOverlap (a: readonly CircleLike[], b: readonly CircleLike[]): boolean {
+  return a.some(ca => b.some(cb => {
+    const r = ca.radius + cb.radius
+    return (ca.x - cb.x) ** 2 + (ca.y - cb.y) ** 2 < r * r - EPSILON
+  }))
+}
+
 /**
  * 円 a を (dx, dy) だけ動かしたとき、静止している円 b に接触するまでに進める割合 (0〜1) を返す。
  * 当たらなければ 1。
