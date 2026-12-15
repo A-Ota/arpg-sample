@@ -54,8 +54,8 @@ export class Dir8Appearance extends AppearanceBase {
   private currentTexture (): PIXI.Texture {
     // 攻撃時はあれば攻撃用のテクスチャを使う
     if (this.state.attacking) {
-      if (this.sheet.textures[`character-${this.state.direction}-attack`]) {
-        return this.sheet.textures[`character-${this.state.direction}-attack`]
+      if (this.sheet.textures[`character-${this.state.direction}-atk`]) {
+        return this.sheet.textures[`character-${this.state.direction}-atk`]
       }
     }
     return this.sheet.textures[`character-${this.state.direction}-${ANIMATION_STEPS[this.animationIndex]}`]

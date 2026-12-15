@@ -52,7 +52,10 @@ export class PlayerRoutine extends RoutineBase {
     const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new WeaponRoutine(this.actor, this.dir8State))
     weapon.position.set(this.actor.x, this.actor.y)
     getGame().addActor(weapon, 'playerShot')
-    yield* wait(10)
+    this.dir8State.attacking = true
+    yield* wait(8)
+    this.dir8State.attacking = false
+    yield* wait(2)
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
     while (true) {

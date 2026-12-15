@@ -29,15 +29,16 @@ export class WeaponAppearance extends AppearanceBase {
     this.actor.addChild(this.sprite)
   }
   protected *generateUpdate (): Generator {
-    for (const texture of this.textures) {
-      this.sprite.texture = texture
+    for (let i = 0; i < this.textures.length; i += 2) {
+      if (i >= this.textures.length) {
+        break
+      }
+      this.sprite.texture = this.textures[i]
       // 振っている途中で向きを変えても追従する。
       // Actor ごと回転させるので、hitCircles のオフセットと判定の表示も向きに合わせて回る
       const direction = this.dir8State.direction
       this.actor.rotation = DIRECTION_DEGREES[direction] * Math.PI / 180
-      for (let i = 0; i < FRAME_INTERVAL; ++i) {
-        yield
-      }
+      yield
     }
   }
 }

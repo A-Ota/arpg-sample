@@ -4,7 +4,7 @@ import { wait } from "./Util"
 import { RoutineBase } from "./RoutineBase"
 
 // 武器をプレイヤーの中心から向いている方向へずらす距離（ピクセル）
-const FORWARD_OFFSET = 4
+const FORWARD_OFFSET = 6
 
 // 持ち主（parent）の位置に追従する。再生が終わったら WeaponAppearance が Actor を消す
 export class WeaponRoutine extends RoutineBase {
@@ -12,14 +12,14 @@ export class WeaponRoutine extends RoutineBase {
     super()
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
-    for (let i = 0; i < 15; i++) {
+    for (let i = 0; i < 12; i++) {
       const direction = this.dir8State.direction
       const [x, y] = calcMoveXY(direction, FORWARD_OFFSET)
       this.actor.position.set(this.parent.x + x, this.parent.y + y)
-      if (i === 5) {
+      if (i === 4) {
         this.actor.hitCircles = [{ x: 10, y: -20, radius: 8 }, { x: -10, y: -20, radius: 8 }]
       }
-      if (i === 10) {
+      if (i === 8) {
         this.actor.hitCircles = []
       }
       yield
