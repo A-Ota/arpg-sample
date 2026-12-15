@@ -10,8 +10,9 @@ import { Game, RESOURCE_URLS } from './Game'
 import { Actor } from './actor/Actor'
 import { Dir8Appearance } from './appearance/Dir8Appearance'
 import { PlayerRoutine } from './routine/PlayerRoutine'
-import { StgZikiRoutine } from './routine/StgZikiRoutine'
 import { UroUroRoutine } from './routine/UroUroRoutine'
+import { EmptyRoutine } from './routine/EmptyRoutine'
+import { SpriteSheetAppearance } from './appearance/SpriteSheetAppearance'
 // キャラ同士の当たり判定に使う円（Actor の中心に半径 12）
 const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
 // import TitleScene from './TitleScene'
@@ -100,6 +101,12 @@ export default defineComponent({
         const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
         witch.position.set(240, 180)
         game.addActor(witch, 'enemy') 
+      }
+      {
+        const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
+        hitMark.position.set(300, 200)
+        hitMark.scale.set(0.6)
+        game.addActor(hitMark, 'effect')
       }
       // const scene = new TitleScene()
       // app.stage.addChild(scene)
