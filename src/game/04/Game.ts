@@ -18,18 +18,23 @@ export const GAME_PAD_RIGHT = 15
 export const GAME_PAD_DOWN = 13
 export const GAME_PAD_LEFT = 14
 
+// スプライトシートは各コマのテクスチャもコマ名をキーにして Cache に登録される。
+// witch と alre はコマ名（character-{方向}-{コマ}）が同じでキーが衝突するため、JSON の URL を接頭辞にする。
+// コード側は sheet.textures（接頭辞なしのコマ名）から引くので影響しない
+const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: url, data: { cachePrefix: `${url}#` } })
+
 // ゲーム内で PIXI.Sprite.from(url) に渡す画像。
 // v8 の Sprite.from(文字列) は Assets のキャッシュを引くだけなので、ゲーム開始前に PIXI.Assets.load() で読み込んでおく
-export const RESOURCE_URLS = [
+export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   '/arpg-sample/images/game/02/fighter_a.png',
   '/arpg-sample/images/game/02/shot_red.png',
   '/arpg-sample/images/game/02/shot_blue.png',
   '/arpg-sample/images/game/02/laser_red_1.png',
   '/arpg-sample/images/game/02/laser_red_2.png',
   'https://pixijs.io/examples/examples/assets/bunny.png',
-  '/arpg-sample/images/game/04/actor/witch.json',
-  '/arpg-sample/images/game/04/actor/alre.json',
-  '/arpg-sample/images/game/04/attack/long-sword.json',
+  spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
+  spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
+  spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
   MAP_TEXTURE_URL,
 ]
 
