@@ -1,3 +1,4 @@
+import { getGame } from "../Game"
 import { RoutineBase } from "./RoutineBase"
 
 export class BulletRoutine extends RoutineBase {
@@ -15,6 +16,6 @@ export class BulletRoutine extends RoutineBase {
       this.actor.y += vy
       yield
     }
-    this.actor.game.removeActor(this.actor)
+    getGame().removeActor(this.actor)
   }
 }

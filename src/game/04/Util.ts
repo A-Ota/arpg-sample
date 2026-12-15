@@ -1,5 +1,6 @@
 export type Dir8State = {
-  direction: number
+  direction: number,
+  attacking?: boolean
 }
 
 export function calcMoveXY (direction: number, speed: number): [number, number] {

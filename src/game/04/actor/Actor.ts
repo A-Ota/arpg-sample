@@ -1,5 +1,5 @@
 import * as PIXI from "pixi.js"
-import { Game } from "../Game"
+import { getGame } from "../Game"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
@@ -12,7 +12,7 @@ export class Actor extends PIXI.Container {
   public hitSize = 24
   // hitCircles: 他キャラとの当たり判定に使う円の一覧。x, y は Actor の位置からのオフセットで、Actor の rotation に合わせて回転する。
   // 空なら他キャラとぶつからない（弾など）。生成後に書き換えてもよい（判定の表示は Appearance が毎フレーム描き直す）
-  constructor (private appearance: AppearanceBase, private routine: RoutineBase, public game: Game, public hitCircles: CircleLike[] = []) {
+  constructor (private appearance: AppearanceBase, private routine: RoutineBase, public hitCircles: CircleLike[] = []) {
     super()
     appearance.init(this)
     this.routine.init(this)
@@ -41,7 +41,7 @@ export class Actor extends PIXI.Container {
     let rate = 1
     const circles = this.worldHitCircles()
     const [dx, dy] = axis === 'x' ? [distance, 0] : [0, distance]
-    this.game.actorsMap.forEach(actors => actors.forEach(other => {
+    getGame().actorsMap.forEach(actors => actors.forEach(other => {
       if (other === this || !other.exists) {
         return
       }
@@ -52,7 +52,7 @@ export class Actor extends PIXI.Container {
     }))
     // 壁（矩形）
     const half = this.hitSize / 2
-    return sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, distance * rate, this.game.field.walls)
+    return sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, distance * rate, getGame().field.walls)
   }
   // hitCircles をゲーム内の座標に変換して返す（オフセットを rotation で回転させ、Actor の位置を足す）
   worldHitCircles (): CircleLike[] {

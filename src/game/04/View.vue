@@ -50,6 +50,7 @@ export default defineComponent({
     let pixiApp: PIXI.Application | null = null
     onUnmounted(() => {
       destroyed = true
+      game?.dispose()
       game = null
       pixiApp?.destroy(true, { children: true })
       pixiApp = null
@@ -76,21 +77,21 @@ export default defineComponent({
       if (destroyed) {
         return
       }
-      game = new Game(app.stage)
+      game = new Game(app.stage, inputManager)
       /*
-      const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new StgZikiRoutine(inputManager), game)
+      const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new StgZikiRoutine())
       player.position.set(320, 400)
       game.addActor(player, 'player')
       */
       {
         const dir8State = { direction: 2 }
-        const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game, CHARACTER_HIT_CIRCLES)
+        const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES)
         player.position.set(200, 160)
         game.addActor(player, 'player')
       }
       {
         const dir8State = { direction: 2 }
-        const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game, CHARACTER_HIT_CIRCLES)
+        const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
         witch.position.set(240, 180)
         game.addActor(witch, 'enemy') 
       }

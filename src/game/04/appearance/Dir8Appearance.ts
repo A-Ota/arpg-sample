@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js"
 import { AppearanceBase } from "./ApppearanceBase"
 import { Dir8State } from "../Util"
 import { MAP_TEXTURE_URL } from "../field/Field"
+import { getGame } from "../Game"
 
 // 何フレームごとに歩行アニメのコマを進めるか
 const ANIMATION_INTERVAL = 8
@@ -30,7 +31,9 @@ export class Dir8Appearance extends AppearanceBase {
     const shadow = new PIXI.Sprite(new PIXI.Texture({ source: mapTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) }))
     shadow.alpha = 0.5
     shadow.anchor.set(0.5, 0.5)
-    this.actor.game.field.shadowLayer.attach(shadow)
+    shadow.scale.set(0.7)
+    shadow.position.set(0, 2)
+    getGame().field.shadowLayer.attach(shadow)
 
     // 体
     this.body = new PIXI.Sprite(this.currentTexture())
@@ -49,6 +52,12 @@ export class Dir8Appearance extends AppearanceBase {
     }
   }
   private currentTexture (): PIXI.Texture {
+    // 攻撃時はあれば攻撃用のテクスチャを使う
+    if (this.state.attacking) {
+      if (this.sheet.textures[`character-${this.state.direction}-attack`]) {
+        return this.sheet.textures[`character-${this.state.direction}-attack`]
+      }
+    }
     return this.sheet.textures[`character-${this.state.direction}-${ANIMATION_STEPS[this.animationIndex]}`]
   }
 }

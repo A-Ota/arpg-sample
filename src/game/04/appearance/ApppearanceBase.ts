@@ -1,9 +1,10 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor";
 import { step } from "../Util";
+import { getGame } from "../Game";
 
 // Actor の見た目。派生クラスは setup で表示物を作り、generateUpdate で毎フレームの変化を書く。
-// 当たり判定の表示はこのクラスが毎フレーム描き直すので、派生クラスは気にしなくてよい
+// 当たり判定の表示（デバッグ表示が ON のときだけ）はこのクラスが毎フレーム描き直すので、派生クラスは気にしなくてよい
 export abstract class AppearanceBase {
   protected actor!: Actor
   private updater: Generator | null = null
@@ -24,19 +25,27 @@ export abstract class AppearanceBase {
     this.hitDebug = new PIXI.Graphics()
     this.hitDebug.alpha = 0.7
     actor.addChild(this.hitDebug)
-    this.drawHitDebug()
+    this.refreshHitDebug()
     this.updater = this.generateUpdate()
   }
   // Actor.update から毎フレーム呼ぶ。generateUpdate が終わった後も当たり判定の表示は更新し続ける
   update (): void {
     this.updater = step(this.updater)
-    this.drawHitDebug()
+    this.refreshHitDebug()
   }
   // Actor.finalize から呼ぶ。generateUpdate を終わらせる（finally が実行される）
   finalize (): void {
     const updater = this.updater
     this.updater = null
     updater?.return(undefined)
+  }
+  // デバッグ表示の ON/OFF に合わせて当たり判定の表示を切り替え、ON なら描き直す。
+  // 更新中に追加された Actor は update されずに描画されることがあるので、init でも呼ぶ
+  private refreshHitDebug (): void {
+    this.hitDebug.visible = getGame().debug
+    if (this.hitDebug.visible) {
+      this.drawHitDebug()
+    }
   }
   // 当たり判定の表示を描き直す（赤：他キャラとの判定に使う円、青：壁との判定に使う正方形、緑：中心点）。
   // hitCircles や hitSize は生成後に変わることがあるので毎フレーム呼ぶ

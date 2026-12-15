@@ -1,25 +1,21 @@
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP } from "../Game"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP, getGame } from "../Game"
 import { Actor } from "../actor/Actor"
 import { LaserAppearance } from "../appearance/LaserAppearance"
 import { RotateAppearance } from "../appearance/RotateAppearance"
 import { SimpleAppearance } from "../appearance/SimpleAppearance"
-import { InputManager } from "../useInputManager"
 import { BulletRoutine } from "./BulletRoutine"
 import { LaserRoutine } from "./LaserRoutine"
 import { RoutineBase } from "./RoutineBase"
 
 export class StgZikiRoutine extends RoutineBase {
-  constructor (private inputManager: InputManager) {
-    super()
-  }
   *generateNormalShot () {
     yield
     let nextFireFrame = 0
     while (true) {
       if (nextFireFrame === 0) {
-        const bullet = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/shot_red.png'), new BulletRoutine(), this.actor.game)
+        const bullet = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/shot_red.png'), new BulletRoutine())
         bullet.position.set(this.actor.x, this.actor.y)
-        this.actor.game.addActor(bullet, 'playerShot')
+        getGame().addActor(bullet, 'playerShot')
         nextFireFrame = 4
       } else {
         nextFireFrame--
@@ -32,9 +28,9 @@ export class StgZikiRoutine extends RoutineBase {
     let nextFireFrame = 0
     while (true) {
       if (nextFireFrame === 0) {
-        const bullet = new Actor(new RotateAppearance('/arpg-sample/images/game/02/shot_blue.png', 10), new BulletRoutine(), this.actor.game)
+        const bullet = new Actor(new RotateAppearance('/arpg-sample/images/game/02/shot_blue.png', 10), new BulletRoutine())
         bullet.position.set(this.actor.x + 10, this.actor.y)
-        this.actor.game.addActor(bullet, 'playerShot')
+        getGame().addActor(bullet, 'playerShot')
         nextFireFrame = 4
       } else {
         nextFireFrame--
@@ -54,46 +50,47 @@ export class StgZikiRoutine extends RoutineBase {
           laser = null
         }
         if (pressing && laser == null) {
-          laser = new Actor(new LaserAppearance(this.actor), new LaserRoutine(this.actor), this.actor.game)
+          laser = new Actor(new LaserAppearance(this.actor), new LaserRoutine(this.actor))
           laser.position.set(this.actor.x, this.actor.y)
-          this.actor.game.addActor(laser, 'playerShot')
+          getGame().addActor(laser, 'playerShot')
         } else if (!pressing && laser != null) {
-          this.actor.game.removeActor(laser)
+          getGame().removeActor(laser)
           laser = null
         }
       }
     } finally {
       // ルーチンが終わったら（Actor の finalize や return() でも）レーザーを残さない
       if (laser != null) {
-        this.actor.game.removeActor(laser)
+        getGame().removeActor(laser)
       }
     }
   }
   protected *generateUpdate () {
     const lFire = this.generateNormalShot()
     const rFire = this.generateLaser()
+    const input = getGame().input
     try {
       lFire.next()
       // 最初の next() に渡した値は捨てられるので、値を送らずに最初の yield まで進めておく
       rFire.next()
       while (true) {
-        if (this.inputManager.isPressing(KEY_CODE_LEFT) || this.inputManager.isPressingGamepad(GAME_PAD_LEFT)) {
+        if (input.isPressing(KEY_CODE_LEFT) || input.isPressingGamepad(GAME_PAD_LEFT)) {
           this.actor.x -= 2
         }
-        if (this.inputManager.isPressing(KEY_CODE_RIGHT) || this.inputManager.isPressingGamepad(GAME_PAD_RIGHT)) {
+        if (input.isPressing(KEY_CODE_RIGHT) || input.isPressingGamepad(GAME_PAD_RIGHT)) {
           this.actor.x += 2
         }
-        if (this.inputManager.isPressing(KEY_CODE_UP) || this.inputManager.isPressingGamepad(GAME_PAD_UP)) {
+        if (input.isPressing(KEY_CODE_UP) || input.isPressingGamepad(GAME_PAD_UP)) {
           this.actor.y -= 2
         }
-        if (this.inputManager.isPressing(KEY_CODE_DOWN) || this.inputManager.isPressingGamepad(GAME_PAD_DOWN)) {
+        if (input.isPressing(KEY_CODE_DOWN) || input.isPressingGamepad(GAME_PAD_DOWN)) {
           this.actor.y += 2
         }
-        if (this.inputManager.isPressing(KEY_CODE_L_SHOT) || this.inputManager.isPressingGamepad(GAME_PAD_L_SHOT)) {
+        if (input.isPressing(KEY_CODE_L_SHOT) || input.isPressingGamepad(GAME_PAD_L_SHOT)) {
           lFire.next()
         }
         // ショットとは独立して毎フレーム送る（ショット中に押した・離した場合も取りこぼさない）
-        rFire.next(this.inputManager.isPressing(KEY_CODE_R_SHOT) || this.inputManager.isPressingGamepad(GAME_PAD_R_SHOT))
+        rFire.next(input.isPressing(KEY_CODE_R_SHOT) || input.isPressingGamepad(GAME_PAD_R_SHOT))
         yield
       }
     } finally {

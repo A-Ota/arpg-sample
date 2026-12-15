@@ -1,4 +1,5 @@
 import { onMounted, onUnmounted } from '@vue/composition-api'
+import { KEY_CODE_DEBUG } from './Game'
 
 export type InputManager = {
   enterUpdate: () => void;
@@ -51,6 +52,10 @@ export default (): InputManager => {
   const nowPressedKeyCodeSet: Set<number> = new Set()
   const nowPressedGamepadButtonSet: Set<number> = new Set()
   const onKeyDown = (e: KeyboardEvent) => {
+    // F1 はブラウザのヘルプが開くので止める
+    if (e.keyCode === KEY_CODE_DEBUG) {
+      e.preventDefault()
+    }
     nowPressedKeyCodeSet.add(e.keyCode)
   }
   const onKeyUp = (e: KeyboardEvent) => {
