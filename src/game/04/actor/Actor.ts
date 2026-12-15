@@ -17,7 +17,7 @@ export class Actor extends PIXI.Container {
     appearance.init(this)
     this.routine.init(this)
   }
-  update (delta: number) {
+  update () {
     if (!this.exists) {
       return
     }

@@ -81,11 +81,11 @@ export class Game {
   public removeActor (actor: Actor) {
     actor.kill()
   }
-  update (delta: number) {
+  update () {
     if (this.input.isPressed(KEY_CODE_DEBUG)) {
       this.debug = !this.debug
     }
-    this.actorsMap.forEach(actors => actors.forEach(actor => actor.update(delta)))
+    this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
     // 衝突判定。このフレームで消えた Actor は判定しない
     this.actorsMap.get('playerShot')!.forEach(playerShot => {
       this.actorsMap.get('enemy')!.forEach(enemy => {
