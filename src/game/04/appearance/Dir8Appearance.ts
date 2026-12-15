@@ -5,7 +5,7 @@ import { MAP_TEXTURE_URL } from "../field/Field"
 import { getGame } from "../Game"
 
 // 何フレームごとに歩行アニメのコマを進めるか
-const ANIMATION_INTERVAL = 8
+const ANIMATION_INTERVAL = 16
 // 歩行アニメのコマの並び（スプライトシートのコマ番号）
 const ANIMATION_STEPS = [0, 1, 2, 1]
 

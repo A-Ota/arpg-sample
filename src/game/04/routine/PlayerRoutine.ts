@@ -9,8 +9,8 @@ import { WeaponAppearance } from "../appearance/WeaponAppearance"
 import { wait } from "./Util"
 
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
-const WALK_SPEED = 2
-const DASH_SPEED = 10
+const WALK_SPEED = 1.4
+const DASH_SPEED = 1.4 * 3
 
 export class PlayerRoutine extends RoutineBase {
   constructor (private dir8State: Dir8State) {
