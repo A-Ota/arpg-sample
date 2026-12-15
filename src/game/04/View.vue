@@ -27,14 +27,22 @@ export default defineComponent({
     const pixiArea = ref<HTMLElement>()
     const inputManager = useInputManager()
     let game: Game | null = null
-    // v8 の ticker のコールバックは Ticker を受け取る。経過フレーム数は ticker.deltaTime
+    // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
+    // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
+    // 入力の押した瞬間・離した瞬間の判定も 1 回の更新ごとに行う
+    const STEP_MS = 1000 / 60
+    let accumulator = 0
     const update = (ticker: PIXI.Ticker) => {
       if (game == null) {
         return
       }
-      inputManager.enterUpdate()
-      game.update(ticker.deltaTime)
-      inputManager.leaveUpdate()
+      accumulator += ticker.elapsedMS
+      while (accumulator >= STEP_MS) {
+        accumulator -= STEP_MS
+        inputManager.enterUpdate()
+        game.update()
+        inputManager.leaveUpdate()
+      }
       /*
       const debugGamePad = gamePads![0]!
       debugGamePad.buttons.forEach((button: any) => {
@@ -70,8 +78,6 @@ export default defineComponent({
       }
       pixiApp = app
       app.stage.scale.set(2.0)
-      app.ticker.maxFPS = 60
-      app.ticker.minFPS = 60
 
       await PIXI.Assets.load(RESOURCE_URLS)
       if (destroyed) {
