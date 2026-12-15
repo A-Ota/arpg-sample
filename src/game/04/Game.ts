@@ -95,8 +95,8 @@ export class Game {
         }
         // フィールド上の座標（hitCircles）どうしで判定する。getBounds() は画面上の座標なので使わない
         if (circlesOverlap(playerShot.worldHitCircles(), enemy.worldHitCircles())) {
-          this.removeActor(playerShot)
-          this.removeActor(enemy)
+          playerShot.hit(enemy)
+          enemy.hit(playerShot)
         }
       })
     })

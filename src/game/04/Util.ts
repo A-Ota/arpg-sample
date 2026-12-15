@@ -42,12 +42,28 @@ export interface CircleLike {
 // 浮動小数点の誤差で「ぴったり接している」状態を重なりと判定しないための許容量
 const EPSILON = 1e-6
 
+// 円の一覧 a と b から、重なっている組（接しているだけは除く）を 1 つ探して返す。なければ null
+export function findOverlap (a: readonly CircleLike[], b: readonly CircleLike[]): [CircleLike, CircleLike] | null {
+  for (const ca of a) {
+    for (const cb of b) {
+      const r = ca.radius + cb.radius
+      if ((ca.x - cb.x) ** 2 + (ca.y - cb.y) ** 2 < r * r - EPSILON) {
+        return [ca, cb]
+      }
+    }
+  }
+  return null
+}
+
 // 円の一覧 a と b に、重なっている組（接しているだけは除く）が 1 つでもあれば true
 export function circlesOverlap (a: readonly CircleLike[], b: readonly CircleLike[]): boolean {
-  return a.some(ca => b.some(cb => {
-    const r = ca.radius + cb.radius
-    return (ca.x - cb.x) ** 2 + (ca.y - cb.y) ** 2 < r * r - EPSILON
-  }))
+  return findOverlap(a, b) != null
+}
+
+// 重なっている円 a と b の接点（中心どうしを結ぶ線分を半径の比で分けた点）
+export function contactPoint (a: CircleLike, b: CircleLike): { x: number, y: number } {
+  const t = a.radius / (a.radius + b.radius)
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }
 }
 
 /**

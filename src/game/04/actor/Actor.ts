@@ -64,6 +64,10 @@ export class Actor extends PIXI.Container {
       radius
     }))
   }
+  // 他の Actor とぶつかったことを知らせる。どう反応するかはルーチンが決める
+  hit (other: Actor) {
+    this.routine.onHit(other)
+  }
   // 存在しない状態にする。何度呼んでもよい。
   // ルーチンの実行中に自分を消すこともあるので、ここではジェネレーターに触らない（実行中のジェネレーターに return() は呼べない）
   kill () {

@@ -1,6 +1,8 @@
 import { Actor } from "../actor/Actor"
-import { calcMoveXY, Dir8State } from "../Util"
-import { wait } from "./Util"
+import { SpriteSheetAppearance } from "../appearance/SpriteSheetAppearance"
+import { getGame } from "../Game"
+import { calcMoveXY, contactPoint, Dir8State, findOverlap } from "../Util"
+import { EmptyRoutine } from "./EmptyRoutine"
 import { RoutineBase } from "./RoutineBase"
 
 // 武器をプレイヤーの中心から向いている方向へずらす距離（ピクセル）
@@ -12,18 +14,29 @@ export class WeaponRoutine extends RoutineBase {
     super()
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 16; i++) {
       const direction = this.dir8State.direction
       const [x, y] = calcMoveXY(direction, FORWARD_OFFSET)
       this.actor.position.set(this.parent.x + x, this.parent.y + y)
-      if (i === 4) {
+      if (i === 8) {
         this.actor.hitCircles = [{ x: 10, y: -20, radius: 8 }, { x: -10, y: -20, radius: 8 }]
       }
-      if (i === 8) {
+      if (i === 9) {
         this.actor.hitCircles = []
       }
       yield
     }
     this.actor.kill()
+  }
+  // 当たった位置（剣と相手の円の接点）にヒットマークを出してから消える
+  onHit (other: Actor): void {
+    // Game が重なりを確認してから呼ぶので、組は必ず見つかる
+    const [mine, others] = findOverlap(this.actor.worldHitCircles(), other.worldHitCircles())!
+    const { x, y } = contactPoint(mine, others)
+    const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
+    hitMark.position.set(x, y)
+    hitMark.scale.set(0.6)
+    getGame().addActor(hitMark, 'effect')
+    super.onHit(other)
   }
 }

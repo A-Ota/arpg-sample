@@ -15,6 +15,10 @@ export abstract class RoutineBase {
   update (): void {
     this.updater = step(this.updater)
   }
+  // 他の Actor とぶつかったときに Game の衝突判定から呼ばれる（generateUpdate の外）。既定では消える
+  onHit (other: Actor): void {
+    this.actor.kill()
+  }
   // Actor.finalize から呼ぶ。generateUpdate を終わらせる（finally が実行される）
   finalize (): void {
     const updater = this.updater

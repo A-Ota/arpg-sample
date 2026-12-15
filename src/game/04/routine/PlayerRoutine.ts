@@ -55,7 +55,7 @@ export class PlayerRoutine extends RoutineBase {
     this.dir8State.attacking = true
     yield* wait(8)
     this.dir8State.attacking = false
-    yield* wait(2)
+    yield* wait(8)
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
     while (true) {

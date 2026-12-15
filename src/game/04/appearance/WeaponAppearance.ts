@@ -1,9 +1,10 @@
 import * as PIXI from "pixi.js"
 import { AppearanceBase } from "./ApppearanceBase"
 import { Dir8State } from "../Util"
+import { wait } from "../routine/Util"
 
 // 1 コマを表示するフレーム数
-const FRAME_INTERVAL = 1
+const FRAME_INTERVAL = 2
 // 素材は上向き（8）に振る絵なので、向きごとに上向きからの回転角（度）を与える
 const DIRECTION_DEGREES: { [direction: number]: number } = {
   8: 0, 9: 45, 6: 90, 3: 135, 2: 180, 1: 225, 4: 270, 7: 315
@@ -38,7 +39,7 @@ export class WeaponAppearance extends AppearanceBase {
       // Actor ごと回転させるので、hitCircles のオフセットと判定の表示も向きに合わせて回る
       const direction = this.dir8State.direction
       this.actor.rotation = DIRECTION_DEGREES[direction] * Math.PI / 180
-      yield
+      yield* wait(FRAME_INTERVAL)
     }
   }
 }
