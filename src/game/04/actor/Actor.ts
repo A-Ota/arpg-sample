@@ -12,16 +12,16 @@ export class Actor extends PIXI.Container {
   public hitSize = 24
   // hitCircles: 他キャラとの当たり判定に使う円の一覧。x, y は Actor の位置からのオフセットで、Actor の rotation に合わせて回転する。
   // 空なら他キャラとぶつからない（弾など）。生成後に書き換えてもよい（判定の表示は Appearance が毎フレーム描き直す）
-  constructor (private appearance: AppearanceBase, private routine: RoutineBase | null, public game: Game, public hitCircles: CircleLike[] = []) {
+  constructor (private appearance: AppearanceBase, private routine: RoutineBase, public game: Game, public hitCircles: CircleLike[] = []) {
     super()
     appearance.init(this)
-    this.routine?.init(this)
+    this.routine.init(this)
   }
   update (delta: number) {
     if (!this.exists) {
       return
     }
-    this.routine?.update()
+    this.routine.update()
     this.appearance.update()
     // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
     this.zIndex = this.y
@@ -71,7 +71,7 @@ export class Actor extends PIXI.Container {
   }
   // Game が更新ループの外で呼ぶ。コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する
   finalize () {
-    this.routine?.finalize()
+    this.routine.finalize()
     this.appearance.finalize()
     // テクスチャは Assets のキャッシュを共有しているので破棄しない（children のみ）
     this.destroy({ children: true })
