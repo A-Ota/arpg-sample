@@ -1,23 +1,47 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor";
+import { step } from "../Util";
 
+// Actor の見た目。派生クラスは setup で表示物を作り、generateUpdate で毎フレームの変化を書く。
+// 当たり判定の表示はこのクラスが毎フレーム描き直すので、派生クラスは気にしなくてよい
 export abstract class AppearanceBase {
+  protected actor!: Actor
+  private updater: Generator | null = null
   private hitDebug!: PIXI.Graphics
-  abstract setup (actor: Actor): void
+  // Actor のコンストラクタは init の完了を待たないので、setup は同期的に初期化する
+  protected abstract setup (): void
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  *generateUpdate (): Generator {
+  protected *generateUpdate (): Generator {
     while (true) {
       yield
     }
   }
+  // Actor のコンストラクタから呼ぶ
+  init (actor: Actor): void {
+    this.actor = actor
+    this.setup()
+    // 当たり判定の表示は派生クラスの表示物より手前に置く
+    this.hitDebug = new PIXI.Graphics()
+    this.hitDebug.alpha = 0.7
+    actor.addChild(this.hitDebug)
+    this.drawHitDebug()
+    this.updater = this.generateUpdate()
+  }
+  // Actor.update から毎フレーム呼ぶ。generateUpdate が終わった後も当たり判定の表示は更新し続ける
+  update (): void {
+    this.updater = step(this.updater)
+    this.drawHitDebug()
+  }
+  // Actor.finalize から呼ぶ。generateUpdate を終わらせる（finally が実行される）
+  finalize (): void {
+    const updater = this.updater
+    this.updater = null
+    updater?.return(undefined)
+  }
   // 当たり判定の表示を描き直す（赤：他キャラとの判定に使う円、青：壁との判定に使う正方形、緑：中心点）。
-  // hitCircles や hitSize は生成後に変わることがあるので、setupHitDebug を呼んだ派生クラスは generateUpdate で毎フレーム呼ぶ
-  protected drawHitDebug (actor: Actor): void {
-    if (this.hitDebug == null) {
-      this.hitDebug = new PIXI.Graphics()
-      this.hitDebug.alpha = 0.7
-      actor.addChild(this.hitDebug)
-    }
+  // hitCircles や hitSize は生成後に変わることがあるので毎フレーム呼ぶ
+  private drawHitDebug (): void {
+    const actor = this.actor
     const half = actor.hitSize / 2
     this.hitDebug.clear()
     actor.hitCircles.forEach(({ x, y, radius }) => {

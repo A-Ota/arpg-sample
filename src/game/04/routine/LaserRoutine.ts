@@ -5,7 +5,7 @@ export class LaserRoutine extends RoutineBase {
   constructor (private parent: Actor) {
     super()
   }
-  *generateUpdate () {
+  protected *generateUpdate () {
     while (true) {
       this.actor.position.set(this.parent.x, this.parent.y)
       yield

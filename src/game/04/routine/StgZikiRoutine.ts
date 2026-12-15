@@ -69,7 +69,7 @@ export class StgZikiRoutine extends RoutineBase {
       }
     }
   }
-  *generateUpdate () {
+  protected *generateUpdate () {
     const lFire = this.generateNormalShot()
     const rFire = this.generateLaser()
     try {

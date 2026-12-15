@@ -4,7 +4,7 @@ export class BulletRoutine extends RoutineBase {
   constructor (private speed: number = 6, private degree: number = 0, private lifetime: number = 60) {
     super()
   }
-  *generateUpdate () {
+  protected *generateUpdate () {
     // speed, degreeからvx, vyを計算(上向きが0度)
     this.actor.rotation = this.degree * Math.PI / 180
     const rad = this.degree * Math.PI / 180

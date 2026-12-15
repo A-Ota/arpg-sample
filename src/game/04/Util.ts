@@ -112,3 +112,11 @@ export function sweepRect (rect: RectLike, axis: 'x' | 'y', distance: number, wa
   })
   return allowed
 }
+
+// ジェネレーターを 1 フレーム進める。終わったら null を返す
+export function step (generator: Generator | null): Generator | null {
+  if (generator == null) {
+    return null
+  }
+  return generator.next().done ? null : generator
+}

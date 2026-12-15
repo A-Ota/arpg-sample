@@ -11,7 +11,7 @@ export class WeaponRoutine extends RoutineBase {
   constructor (private parent: Actor, private dir8State: Dir8State) {
     super()
   }
-  *generateUpdate (): Generator<void, void, unknown> {
+  protected *generateUpdate (): Generator<void, void, unknown> {
     for (let i = 0; i < 15; i++) {
       const direction = this.dir8State.direction
       const [x, y] = calcMoveXY(direction, FORWARD_OFFSET)

@@ -27,7 +27,7 @@ export class UroUroRoutine extends RoutineBase {
     }
   }
 
-  *generateUpdate (): Generator<void, void, unknown> {
+  protected *generateUpdate (): Generator<void, void, unknown> {
     let waitFrames = 60
     while (true) {
       yield* wait(waitFrames)

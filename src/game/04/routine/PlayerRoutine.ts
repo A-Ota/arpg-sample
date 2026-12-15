@@ -55,7 +55,7 @@ export class PlayerRoutine extends RoutineBase {
     this.actor.game.addActor(weapon, 'playerShot')
     yield* wait(10)
   }
-  *generateUpdate (): Generator<void, void, unknown> {
+  protected *generateUpdate (): Generator<void, void, unknown> {
     while (true) {
       this.move()
       if (this.inputManager.isPressed(KEY_CODE_L_SHOT) || this.inputManager.isPressedGamepad(GAME_PAD_L_SHOT)) {

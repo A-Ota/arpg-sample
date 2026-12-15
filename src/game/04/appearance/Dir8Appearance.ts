@@ -1,5 +1,4 @@
 import * as PIXI from "pixi.js"
-import { Actor } from "../actor/Actor"
 import { AppearanceBase } from "./ApppearanceBase"
 import { Dir8State } from "../Util"
 import { MAP_TEXTURE_URL } from "../field/Field"
@@ -11,7 +10,6 @@ const ANIMATION_STEPS = [0, 1, 2, 1]
 
 // 8 方向のキャラクターの見た目。スプライトシートの character-{方向}-{コマ} を使う
 export class Dir8Appearance extends AppearanceBase {
-  private actor!: Actor
   private body!: PIXI.Sprite
   private sheet!: PIXI.Spritesheet
   private animationFrame = 0
@@ -19,10 +17,8 @@ export class Dir8Appearance extends AppearanceBase {
   constructor (private jsonPath: string, private state: Dir8State) {
     super()
   }
-  // Actor のコンストラクタは setup の完了を待たないので、同期的に初期化する。
   // スプライトシートは Game.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
-  setup (actor: Actor): void {
-    this.actor = actor
+  protected setup (): void {
     const sheet = PIXI.Assets.get<PIXI.Spritesheet>(this.jsonPath)
     if (sheet == null) {
       throw new Error(`Spritesheet not loaded: ${this.jsonPath} (RESOURCE_URLS に追加してください)`)
@@ -34,22 +30,21 @@ export class Dir8Appearance extends AppearanceBase {
     const shadow = new PIXI.Sprite(new PIXI.Texture({ source: mapTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) }))
     shadow.alpha = 0.5
     shadow.anchor.set(0.5, 0.5)
-    actor.game.field.shadowLayer.attach(shadow)
+    this.actor.game.field.shadowLayer.attach(shadow)
 
     // 体
     this.body = new PIXI.Sprite(this.currentTexture())
     this.body.anchor.set(0.5, 1)
     this.body.y = 8
-    actor.addChild(shadow, this.body)
+    this.actor.addChild(shadow, this.body)
   }
-  *generateUpdate (): Generator {
+  protected *generateUpdate (): Generator {
     while (true) {
       if (++this.animationFrame >= ANIMATION_INTERVAL) {
         this.animationFrame = 0
         this.animationIndex = (this.animationIndex + 1) % ANIMATION_STEPS.length
       }
       this.body.texture = this.currentTexture()
-      this.drawHitDebug(this.actor)
       yield
     }
   }
