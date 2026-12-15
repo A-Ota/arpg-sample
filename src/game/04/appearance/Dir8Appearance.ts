@@ -11,6 +11,7 @@ const ANIMATION_STEPS = [0, 1, 2, 1]
 
 // 8 方向のキャラクターの見た目。スプライトシートの character-{方向}-{コマ} を使う
 export class Dir8Appearance extends AppearanceBase {
+  private actor!: Actor
   private body!: PIXI.Sprite
   private sheet!: PIXI.Spritesheet
   private animationFrame = 0
@@ -21,6 +22,7 @@ export class Dir8Appearance extends AppearanceBase {
   // Actor のコンストラクタは setup の完了を待たないので、同期的に初期化する。
   // スプライトシートは Game.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
   setup (actor: Actor): void {
+    this.actor = actor
     const sheet = PIXI.Assets.get<PIXI.Spritesheet>(this.jsonPath)
     if (sheet == null) {
       throw new Error(`Spritesheet not loaded: ${this.jsonPath} (RESOURCE_URLS に追加してください)`)
@@ -38,17 +40,7 @@ export class Dir8Appearance extends AppearanceBase {
     this.body = new PIXI.Sprite(this.currentTexture())
     this.body.anchor.set(0.5, 1)
     this.body.y = 8
-
-    // 当たり判定の表示（赤：他キャラとの判定に使う円、青：壁との判定に使う正方形、緑：中心点）
-    const half = actor.hitSize / 2
-    const debug = new PIXI.Graphics()
-    if (actor.hitRadius != null) {
-      debug.circle(0, 0, actor.hitRadius - 1).stroke({ width: 2, color: 0xFF5555, alpha: 1 })
-    }
-    debug.rect(-half, -half, actor.hitSize, actor.hitSize).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
-    debug.circle(0, 0, 2).fill({ color: 0x55FF55, alpha: 1 })
-    debug.alpha = 0.7
-    actor.addChild(shadow, this.body, debug)
+    actor.addChild(shadow, this.body)
   }
   *generateUpdate (): Generator {
     while (true) {
@@ -57,6 +49,7 @@ export class Dir8Appearance extends AppearanceBase {
         this.animationIndex = (this.animationIndex + 1) % ANIMATION_STEPS.length
       }
       this.body.texture = this.currentTexture()
+      this.drawHitDebug(this.actor)
       yield
     }
   }

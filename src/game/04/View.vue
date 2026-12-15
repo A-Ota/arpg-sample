@@ -13,8 +13,8 @@ import { Dir8Appearance } from './appearance/Dir8Appearance'
 import { PlayerRoutine } from './routine/PlayerRoutine'
 import { StgZikiRoutine } from './routine/StgZikiRoutine'
 import { UroUroRoutine } from './routine/UroUroRoutine'
-// キャラ同士の当たり判定に使う円の半径
-const CHARACTER_HIT_RADIUS = 12
+// キャラ同士の当たり判定に使う円（Actor の中心に半径 12）
+const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
 // import TitleScene from './TitleScene'
 // import StageScene from './StageScene'
 
@@ -85,7 +85,7 @@ export default defineComponent({
       */
       {
         const dir8State = { direction: 2 }
-        const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game, CHARACTER_HIT_RADIUS)
+        const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(inputManager, dir8State), game, CHARACTER_HIT_CIRCLES)
         player.position.set(200, 160)
         game.addActor(player, 'player')
       }
@@ -94,7 +94,7 @@ export default defineComponent({
       game.addActor(enemy, 'enemy')
       {
         const dir8State = { direction: 2 }
-        const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game, CHARACTER_HIT_RADIUS)
+        const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), game, CHARACTER_HIT_CIRCLES)
         witch.position.set(240, 180)
         game.addActor(witch, 'enemy') 
       }
