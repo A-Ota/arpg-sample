@@ -102,6 +102,12 @@ export default defineComponent({
         witch.position.set(240, 180)
         game.addActor(witch, 'enemy') 
       }
+      {
+        const dir8State = { direction: 2 }
+        const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/student.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+        student.position.set(260, 120)
+        game.addActor(student, 'enemy') 
+      }
       // const scene = new TitleScene()
       // app.stage.addChild(scene)
       (window as any).app = app

@@ -37,6 +37,7 @@ export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   '/arpg-sample/images/game/02/laser_red_2.png',
   spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
   spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
+  spritesheet('/arpg-sample/images/game/04/actor/student.json'),
   spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
   spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
   MAP_TEXTURE_URL,
