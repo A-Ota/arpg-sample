@@ -14,6 +14,7 @@ export const KEY_CODE_L_SHOT = 90
 export const KEY_CODE_R_SHOT = 88
 export const KEY_CODE_DASH = 16 // Shift
 export const KEY_CODE_DEBUG = 112 // F1
+export const KEY_CODE_SLOW = 113 // F2
 export const GAME_PAD_L_SHOT = 0
 export const GAME_PAD_R_SHOT = 1
 export const GAME_PAD_UP = 12
@@ -54,6 +55,8 @@ export const getGame = (): Game => {
 export class Game {
   // デバッグ表示（当たり判定など）。F1 で切り替える
   public debug = false
+  // スロー再生（0.2 倍速）。F2 で切り替える
+  public slow = false
   // マップと Actor をまとめたもの
   public field = new Field()
   public actorsMap: Map<ActorGroup, Actor[]> = new Map([
@@ -85,6 +88,9 @@ export class Game {
   update () {
     if (this.input.isPressed(KEY_CODE_DEBUG)) {
       this.debug = !this.debug
+    }
+    if (this.input.isPressed(KEY_CODE_SLOW)) {
+      this.slow = !this.slow
     }
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
     // 衝突判定。このフレームで消えた Actor は判定しない

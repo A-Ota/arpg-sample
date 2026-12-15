@@ -30,12 +30,14 @@ export default defineComponent({
     // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
     // 入力の押した瞬間・離した瞬間の判定も 1 回の更新ごとに行う
     const STEP_MS = 1000 / 60
+    // スロー再生時は経過時間を縮めて貯め、更新回数を減らす
+    const SLOW_RATE = 0.2
     let accumulator = 0
     const update = (ticker: PIXI.Ticker) => {
       if (game == null) {
         return
       }
-      accumulator += ticker.elapsedMS
+      accumulator += ticker.elapsedMS * (game.slow ? SLOW_RATE : 1)
       while (accumulator >= STEP_MS) {
         accumulator -= STEP_MS
         inputManager.enterUpdate()
