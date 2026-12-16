@@ -1,4 +1,6 @@
+import { Actor } from "../actor/Actor"
 import { RoutineBase } from "./RoutineBase"
+import { DamagedRoutine } from "./DamagedRoutine"
 import { calcMoveXY, Dir8State } from "../Util"
 import { wait } from "./Util"
 

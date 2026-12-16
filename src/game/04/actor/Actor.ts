@@ -64,6 +64,9 @@ export class Actor extends PIXI.Container {
       radius
     }))
   }
+  interrupt (routine: RoutineBase): void {
+    this.routine.interrupt(routine)
+  }
   // 他の Actor とぶつかったことを知らせる。どう反応するかはルーチンが決める
   hit (other: Actor) {
     this.routine.onHit(other)

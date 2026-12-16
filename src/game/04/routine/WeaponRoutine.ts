@@ -2,6 +2,7 @@ import { Actor } from "../actor/Actor"
 import { SpriteSheetAppearance } from "../appearance/SpriteSheetAppearance"
 import { getGame } from "../Game"
 import { calcMoveXY, contactPoint, Dir8State, findOverlap } from "../Util"
+import { DamagedRoutine } from "./DamagedRoutine"
 import { EmptyRoutine } from "./EmptyRoutine"
 import { RoutineBase } from "./RoutineBase"
 
@@ -37,6 +38,9 @@ export class WeaponRoutine extends RoutineBase {
     hitMark.position.set(x, y)
     hitMark.scale.set(0.6)
     getGame().addActor(hitMark, 'effect')
+    // 相手にダメージを与える。
+    other.interrupt(new DamagedRoutine(this.actor))
+
     super.onHit(other)
   }
 }
