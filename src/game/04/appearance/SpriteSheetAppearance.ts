@@ -24,12 +24,12 @@ export class SpriteSheetAppearance extends AppearanceBase {
     let frame = 0
     let index = 0
     while (true) {
-      yield
       if (++frame >= this.animationInterval) {
         frame = 0
         index = (index + 1) % this.textures.length
         this.sprite.texture = this.textures[index]
       }
+      yield
     }
   }
 }

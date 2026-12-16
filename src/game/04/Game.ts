@@ -40,6 +40,8 @@ export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   '/arpg-sample/images/game/02/laser_red_2.png',
   spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
   spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
+  spritesheet('/arpg-sample/images/game/04/actor/zundamon.json'),
+  spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
   spritesheet('/arpg-sample/images/game/04/actor/student.json'),
   spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
   spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
@@ -116,7 +118,7 @@ export class Game {
     */
     {
       const dir8State = { direction: 2 }
-      const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+      const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/metan.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES)
       player.position.set(200, 160)
       this.addActor(player, 'player')
     }

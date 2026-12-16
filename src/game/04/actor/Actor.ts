@@ -4,12 +4,17 @@ import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
 
+// zOffset に入れると、マップ上のどの位置の Actor よりも手前に描かれる値
+export const Z_FRONT = 10000
+
 export class Actor extends PIXI.Container {
   // ゲームに存在している。kill() で false になり、以後は更新されない。
   // 実際の後始末（finalize）は Game.update の最後でまとめて行う
   public exists = true
   // 壁との当たり判定に使う正方形の一辺。Actor の位置を中心に置く
   public hitSize = 24
+  // zIndex に足す値。エフェクトを常に手前に出すときなどに使う
+  public zOffset = 0
   // hitCircles: 他キャラとの当たり判定に使う円の一覧。x, y は Actor の位置からのオフセットで、Actor の rotation に合わせて回転する。
   // 空なら他キャラとぶつからない（弾など）。生成後に書き換えてもよい（判定の表示は Appearance が毎フレーム描き直す）
   constructor (private appearance: AppearanceBase, private routine: RoutineBase, public hitCircles: CircleLike[] = []) {
@@ -24,7 +29,7 @@ export class Actor extends PIXI.Container {
     this.routine.update()
     this.appearance.update()
     // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
-    this.zIndex = this.y
+    this.zIndex = this.y + this.zOffset
   }
   // (dx, dy) だけ動かす。X → Y の順に 1 軸ずつ動かし、壁や他キャラにぶつかる場合は接する位置で止まる（もう片方の軸は動けるので沿って滑る）。
   // 要求どおりに動けなかったら true を返す

@@ -1,4 +1,4 @@
-import { Actor } from "../../actor/Actor"
+import { Actor, Z_FRONT } from "../../actor/Actor"
 import { SpriteSheetAppearance } from "../../appearance/SpriteSheetAppearance"
 import { getGame } from "../../Game"
 import { calcMoveXY, contactPoint, Dir8State, findOverlap } from "../../Util"
@@ -21,16 +21,16 @@ export class WeaponRoutine extends RoutineBase {
       const direction = this.dir8State.direction
       const [x, y] = calcMoveXY(direction, FORWARD_OFFSET)
       this.actor.position.set(this.parent.x + x, this.parent.y + y)
-      if (i === 4) {
+      if (i === 5) {
         this.actor.hitCircles = [{ x: -18, y: -16, radius: 6 }]
       }
-      if (i === 7) {
+      if (i === 8) {
         this.actor.hitCircles = [{ x: 16, y: -18, radius: 6 }, { x: 0, y: -21, radius: 8 }, { x: -16, y: -18, radius: 6 }]
       }
-      if (i === 9) {
+      if (i === 10) {
         this.actor.hitCircles = [{ x: 18, y: -16, radius: 6 }]
       }
-      if (i === 12) {
+      if (i === 13) {
         this.actor.hitCircles = []
       }
       yield
@@ -47,9 +47,10 @@ export class WeaponRoutine extends RoutineBase {
     // Game が重なりを確認してから呼ぶので、組は必ず見つかる
     const [mine, others] = findOverlap(this.actor.worldHitCircles(), other.worldHitCircles())!
     const { x, y } = contactPoint(mine, others)
-    const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
+    const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 1), new EmptyRoutine(16))
     hitMark.position.set(x, y)
     hitMark.scale.set(0.6)
+    hitMark.zOffset = Z_FRONT
     getGame().addActor(hitMark, 'effect')
     // 相手にダメージを与える。
     other.interrupt(new DamagedRoutine(this.actor))
