@@ -20,7 +20,7 @@ export class WeaponRoutine extends RoutineBase {
       const [x, y] = calcMoveXY(direction, FORWARD_OFFSET)
       this.actor.position.set(this.parent.x + x, this.parent.y + y)
       if (i === 8) {
-        this.actor.hitCircles = [{ x: 10, y: -20, radius: 8 }, { x: -10, y: -20, radius: 8 }]
+        this.actor.hitCircles = [{ x: 16, y: -18, radius: 6 }, { x: 0, y: -21, radius: 8 }, { x: -16, y: -18, radius: 6 }]
       }
       if (i === 9) {
         this.actor.hitCircles = []
@@ -40,6 +40,8 @@ export class WeaponRoutine extends RoutineBase {
     getGame().addActor(hitMark, 'effect')
     // 相手にダメージを与える。
     other.interrupt(new DamagedRoutine(this.actor))
+    // ヒットストップ
+    getGame().hitStopFrame = 6
 
     super.onHit(other)
   }

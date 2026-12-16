@@ -71,6 +71,8 @@ export class Game {
   public debug = false
   // スロー再生（0.2 倍速）。F2 で切り替える
   public slow = false
+  // ヒットストップ残り時間
+  public hitStopFrame = 0
   // マップと Actor をまとめたもの
   public field = new Field()
   public actorsMap: Map<ActorGroup, Actor[]> = new Map([
@@ -83,18 +85,19 @@ export class Game {
   // 固定ステップの更新に回す前の、貯まっている経過時間（ms）
   private accumulator = 0
   // ゲームで使う画像とスプライトシートを読み込む。Game を生成する前に済ませておく
-  static async loadResources () {
+  static async loadResources (): Promise<void> {
     await PIXI.Assets.load(RESOURCE_URLS)
   }
   constructor (private app: PIXI.Application, public input: InputManager) {
     current = this
+    this.loadLocalStorage()
     app.stage.scale.set(2.0)
     app.stage.addChild(this.field)
     this.spawnInitialActors()
     app.ticker.add(this.tick, this)
   }
   // View を離れるときに呼ぶ。以後 getGame() は例外になる
-  dispose () {
+  dispose (): void {
     this.app.ticker.remove(this.tick, this)
     current = null
   }
@@ -134,7 +137,7 @@ export class Game {
       this.input.leaveUpdate()
     }
   }
-  public addActor (actor: Actor, actorGroup: ActorGroup) {
+  public addActor (actor: Actor, actorGroup: ActorGroup): void {
     const actors = this.actorsMap.get(actorGroup)
     if (actors != null) {
       actors.push(actor)
@@ -142,20 +145,42 @@ export class Game {
     }
   }
   // 存在しない状態にするだけ。配列やステージから外して破棄するのは update の最後（sweep）
-  public removeActor (actor: Actor) {
+  public removeActor (actor: Actor): void {
     actor.kill()
   }
-  update () {
+  private saveLocalStorage () {
+    localStorage.setItem('game/04/saveState', JSON.stringify({
+      debug: this.debug,
+      slow: this.slow
+    }))
+  }
+  private loadLocalStorage () {
+    const saveState = localStorage.getItem('game/04/saveState')
+    if (saveState != null) {
+      const state = JSON.parse(saveState)
+      this.debug = state.debug
+      this.slow = state.slow
+    }
+  }
+  update (): void {
     if (this.input.isPressed(KEY_CODE_DEBUG)) {
       this.debug = !this.debug
+      this.saveLocalStorage()
     }
     if (this.input.isPressed(KEY_CODE_SLOW)) {
       this.slow = !this.slow
+      this.saveLocalStorage()
+    }
+    // ヒットストップ中はエフェクトだけ更新して他の処理をスキップ
+    if (this.hitStopFrame > 0) {
+      this.actorsMap.get('effect')?.forEach(actor => actor.update())
+      this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
+      return
     }
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
     // 衝突判定。このフレームで消えた Actor は判定しない
-    this.actorsMap.get('playerShot')!.forEach(playerShot => {
-      this.actorsMap.get('enemy')!.forEach(enemy => {
+    this.actorsMap.get('playerShot')?.forEach(playerShot => {
+      this.actorsMap.get('enemy')?.forEach(enemy => {
         if (!playerShot.exists || !enemy.exists) {
           return
         }
@@ -167,7 +192,6 @@ export class Game {
       })
     })
     this.sweep()
-
     this.field.follow(this.actorsMap.get('player')![0])
   }
   // 存在しなくなった Actor を配列とステージから外し、後始末する。
