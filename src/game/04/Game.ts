@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "./actor/Actor"
-import { Dir8Appearance } from "./appearance/Dir8Appearance"
-import { Field, MAP_TEXTURE_URL } from "./field/Field"
+import { Dir8Appearance, SHADOW_TEXTURE_URL } from "./appearance/Dir8Appearance"
+import { Field, MAP_CHIP_URL, MAP_URL } from "./field/Field"
 import { PlayerRoutine } from "./routine/actor/PlayerRoutine"
 import { UroUroRoutine } from "./routine/actor/UroUroRoutine"
 import { circlesOverlap } from "./Util"
@@ -43,7 +43,9 @@ export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   spritesheet('/arpg-sample/images/game/04/actor/student.json'),
   spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
   spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
-  MAP_TEXTURE_URL,
+  MAP_URL,
+  MAP_CHIP_URL,
+  SHADOW_TEXTURE_URL,
 ]
 
 // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
@@ -91,8 +93,12 @@ export class Game {
   constructor (private app: PIXI.Application, public input: InputManager) {
     current = this
     this.loadLocalStorage()
-    app.stage.scale.set(2.0)
-    app.stage.addChild(this.field)
+    // 画面全体を 2 倍に拡大する。app.stage 自体を拡大すると、@pixi/tilemap が stage の変換を二重にかけて
+    // マップだけ 4 倍・2 倍速でスクロールしてしまうため、拡大用のコンテナを挟む
+    const screen = new PIXI.Container()
+    screen.scale.set(2.0)
+    screen.addChild(this.field)
+    app.stage.addChild(screen)
     this.spawnInitialActors()
     app.ticker.add(this.tick, this)
   }

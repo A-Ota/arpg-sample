@@ -1,4 +1,5 @@
 import * as PIXI from "pixi.js"
+import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
 import { RectLike } from "../Util"
 
@@ -6,117 +7,92 @@ const SCREEN_WIDTH = 320
 const SCREEN_HEIGHT = 240
 // プレイヤーが画面の端からこの距離以内に入ったらスクロールする
 const CAMERA_MARGIN = 96
-export const MAP_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
+// Tiled で作ったマップ（JSON）と、そのマップチップ画像
+export const MAP_URL = '/arpg-sample/images/stages/013/map01.json'
+export const MAP_CHIP_URL = '/arpg-sample/images/stages/013/mapchip.png'
+// 上空（Actor より手前に描く）と当たり判定のレイヤー名。それ以外のタイルレイヤーは地面として Actor より奥に描く
+const AIR_LAYER_NAME = 'air'
+const COLLISION_LAYER_NAME = 'collision'
+
+// Tiled のマップ JSON のうち、使う項目だけ
+interface TiledTileset {
+  firstgid: number
+  // 外部タイルセットの場合はファイル名だけが入り、以下の項目はない
+  source?: string
+  columns: number
+  tilecount: number
+  tilewidth: number
+  tileheight: number
+}
+interface TiledLayer {
+  name: string
+  type: string
+  data: number[]
+}
+interface TiledMap {
+  width: number
+  height: number
+  tilewidth: number
+  tileheight: number
+  tilesets: TiledTileset[]
+  layers: TiledLayer[]
+}
 
 // マップと Actor をまとめたもの。カメラに合わせて位置をずらす
 export class Field extends PIXI.Container {
   // 地面など、常に Actor より奥に描くもの
-  private backgroundLayer = new PIXI.Container()
+  private backgroundLayer: CompositeTilemap
   // キャラの影の描画順を決めるレイヤー。地面より手前、Actor や壁より奥に描く。
   // 影自体は Actor の子に置いたまま attach するので、位置は Actor に追従し、Actor と一緒に破棄される
   public shadowLayer = new PIXI.RenderLayer()
   // Actor と前後関係を zIndex で並べ替えるもの
   private sortedLayer = new PIXI.Container()
+  // 上空。常に Actor より手前に描く
+  private airLayer: CompositeTilemap
   private mapWidth: number
   private mapHeight: number
   // 当たり判定の壁
-  public walls: RectLike[]
+  public walls: RectLike[] = []
   constructor () {
     super()
+    const map = PIXI.Assets.get<TiledMap>(MAP_URL)
+    const texture = PIXI.Assets.get<PIXI.Texture>(MAP_CHIP_URL)
+    this.backgroundLayer = new CompositeTilemap([texture.source])
+    this.airLayer = new CompositeTilemap([texture.source])
     this.sortedLayer.sortableChildren = true
-    this.addChild(this.backgroundLayer, this.shadowLayer, this.sortedLayer)
+    this.addChild(this.backgroundLayer, this.shadowLayer, this.sortedLayer, this.airLayer)
 
-    const TILE = 16
-    const COLUMNS = 26
-    const ROWS = 22
-    // 手前に描く壁の zIndex（Actor より常に手前）
-    const FRONT = Number.MAX_VALUE
-    const texture = PIXI.Assets.get<PIXI.Texture>(MAP_TEXTURE_URL)
-    // 画像から指定範囲を切り出す（v8 では Texture.frame が読み取り専用）
-    const cut = (x: number, y: number, width: number, height: number) =>
-      new PIXI.Texture({ source: texture.source, frame: new PIXI.Rectangle(x, y, width, height) })
-    const placeBack = (tex: PIXI.Texture, x: number, y: number, alpha = 1) => {
-      const sprite = new PIXI.Sprite(tex)
-      sprite.position.set(x, y)
-      sprite.alpha = alpha
-      this.backgroundLayer.addChild(sprite)
-    }
-    const placeSorted = (tex: PIXI.Texture, x: number, y: number, zIndex: number) => {
-      const sprite = new PIXI.Sprite(tex)
-      sprite.position.set(x, y)
-      sprite.zIndex = zIndex
-      this.sortedLayer.addChild(sprite)
-    }
-    const width = COLUMNS * TILE
-    const height = ROWS * TILE
-    const right = width - TILE
-
-    // 地面
-    const ground = cut(176, 0, 16, 16)
-    for (let y = 0; y < ROWS; ++y) {
-      for (let x = 0; x < COLUMNS; ++x) {
-        placeBack(ground, x * TILE, y * TILE)
-      }
+    // マップチップ画像を gid 順に切り出す（gid は firstgid から始まる）
+    const chipset = map.tilesets.find(tileset => tileset.source == null)!
+    const chipTextures: PIXI.Texture[] = []
+    for (let i = 0; i < chipset.tilecount; ++i) {
+      const frame = new PIXI.Rectangle(
+        (i % chipset.columns) * chipset.tilewidth,
+        Math.floor(i / chipset.columns) * chipset.tileheight,
+        chipset.tilewidth,
+        chipset.tileheight)
+      // v8 では Texture.frame が読み取り専用なので、範囲を指定して作る
+      chipTextures.push(new PIXI.Texture({ source: texture.source, frame }))
     }
 
-    // 上下の壁
-    const upperWall = cut(176, 48, 16, 48)
-    const bottomWall = cut(176, 16, 16, 32)
-    for (let x = 1; x < COLUMNS - 1; ++x) {
-      placeBack(upperWall, x * TILE, 0)
-      placeSorted(bottomWall, x * TILE, height - 32, FRONT)
-    }
-    // 左右の壁
-    const leftWall = cut(192, 32, 16, 16)
-    const rightWall = cut(160, 32, 16, 32)
-    for (let y = 1; y < ROWS - 2; ++y) {
-      placeSorted(leftWall, 0, y * TILE, FRONT)
-      placeSorted(rightWall, right, y * TILE, FRONT)
-    }
-    // 四隅
-    const black = cut(176, 32, 16, 16)
-    placeSorted(cut(192, 64, 16, 16), 0, 0, FRONT)
-    placeSorted(cut(208, 64, 16, 16), right, 0, FRONT)
-    placeSorted(cut(192, 80, 16, 16), 0, height - 32, FRONT)
-    placeSorted(black, 0, height - TILE, FRONT)
-    placeSorted(cut(208, 80, 16, 16), right, height - 32, FRONT)
-    placeSorted(black, right, height - TILE, FRONT)
-
-    // 木箱（Actor と前後関係を持つ）
-    const box = cut(128, 32, 32, 32)
-    for (let x = 0; x < 3; ++x) {
-      const boxY = TILE * 12
-      placeSorted(box, TILE + x * 32, boxY, boxY)
-    }
-
-    // 影
-    const SHADOW_ALPHA = 0.3
-    const shadow = cut(0, 208, 16, 16)
-    for (let x = 1; x < COLUMNS - 1; ++x) {
-      placeBack(shadow, TILE * x, 48, SHADOW_ALPHA)
-    }
-    for (let y = 4; y < ROWS - 1; ++y) {
-      placeBack(shadow, TILE, TILE * y, SHADOW_ALPHA)
-    }
-    // 木箱の影
-    const shadowSmallBottom = cut(16, 192, 16, 16)
-    for (let x = 2; x < 7; ++x) {
-      placeBack(shadowSmallBottom, TILE * x, 224, SHADOW_ALPHA)
-    }
-    placeBack(cut(16, 208, 16, 16), TILE * 7, 224, SHADOW_ALPHA)
-    placeBack(cut(32, 192, 16, 16), TILE * 7, 208, SHADOW_ALPHA)
-    placeBack(cut(0, 192, 16, 16), TILE * 7, 192, SHADOW_ALPHA)
-
-    // 当たり判定
-    this.walls = [
-      { x: 0, y: 0, width: TILE, height },
-      { x: right, y: 0, width: TILE, height },
-      { x: TILE, y: 0, width: width - TILE * 2, height: 48 },
-      { x: TILE, y: height, width: width - TILE * 2, height: TILE },
-      { x: TILE, y: TILE * 12, width: 96, height: 32 }
-    ]
-    this.mapWidth = width
-    this.mapHeight = height
+    map.layers.filter(layer => layer.type === 'tilelayer').forEach(layer => {
+      layer.data.forEach((gid, index) => {
+        if (gid === 0) {
+          return
+        }
+        const x = (index % map.width) * map.tilewidth
+        const y = Math.floor(index / map.width) * map.tileheight
+        if (layer.name === COLLISION_LAYER_NAME) {
+          // 当たり判定の種類は今は区別せず、タイル全体を壁にする
+          this.walls.push({ x, y, width: map.tilewidth, height: map.tileheight })
+        } else {
+          const tilemap = layer.name === AIR_LAYER_NAME ? this.airLayer : this.backgroundLayer
+          tilemap.tile(chipTextures[gid - chipset.firstgid], x, y)
+        }
+      })
+    })
+    this.mapWidth = map.width * map.tilewidth
+    this.mapHeight = map.height * map.tileheight
   }
   // Actor を壁などと zIndex で前後関係を持つレイヤーに置く
   public addActor (actor: Actor) {

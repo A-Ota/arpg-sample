@@ -1,13 +1,14 @@
 import * as PIXI from "pixi.js"
 import { AppearanceBase } from "./ApppearanceBase"
 import { Dir8State } from "../Util"
-import { MAP_TEXTURE_URL } from "../field/Field"
 import { getGame } from "../Game"
 
 // 何フレームごとに歩行アニメのコマを進めるか
 const ANIMATION_INTERVAL = 16
 // 歩行アニメのコマの並び（スプライトシートのコマ番号）
 const ANIMATION_STEPS = [0, 1, 2, 1]
+// 影の画像（この画像の一部を切り出して使う）。Game.ts の RESOURCE_URLS で事前に読み込む
+export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 
 // 8 方向のキャラクターの見た目。スプライトシートの character-{方向}-{コマ} を使う
 export class Dir8Appearance extends AppearanceBase {
@@ -27,8 +28,8 @@ export class Dir8Appearance extends AppearanceBase {
     this.sheet = sheet
 
     // 影（足元＝Actor の位置に置く）。Actor や壁より奥に描くため、描画順だけ Game の影レイヤーに任せる
-    const mapTexture = PIXI.Assets.get<PIXI.Texture>(MAP_TEXTURE_URL)
-    const shadow = new PIXI.Sprite(new PIXI.Texture({ source: mapTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) }))
+    const shadowTexture = PIXI.Assets.get<PIXI.Texture>(SHADOW_TEXTURE_URL)
+    const shadow = new PIXI.Sprite(new PIXI.Texture({ source: shadowTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) }))
     shadow.alpha = 0.5
     shadow.anchor.set(0.5, 0.5)
     shadow.scale.set(0.7)
