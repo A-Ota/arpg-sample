@@ -1,6 +1,9 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "./actor/Actor"
+import { Dir8Appearance } from "./appearance/Dir8Appearance"
 import { Field, MAP_TEXTURE_URL } from "./field/Field"
+import { PlayerRoutine } from "./routine/PlayerRoutine"
+import { UroUroRoutine } from "./routine/UroUroRoutine"
 import { circlesOverlap } from "./Util"
 import { InputManager } from "./useInputManager"
 
@@ -43,6 +46,16 @@ export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   MAP_TEXTURE_URL,
 ]
 
+// 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
+// モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
+// 入力の押した瞬間・離した瞬間の判定も 1 回の更新ごとに行う
+const STEP_MS = 1000 / 60
+// スロー再生時は経過時間を縮めて貯め、更新回数を減らす
+const SLOW_RATE = 0.2
+
+// キャラ同士の当たり判定に使う円（Actor の中心に半径 12）
+const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
+
 let current: Game | null = null
 
 // どこからでも現在の Game を取得する。生成前や View を離れた後に呼ぶのはバグなので例外にする
@@ -67,13 +80,59 @@ export class Game {
     ['enemyShot', []],
     ['effect', []]
   ])
-  constructor (stage: PIXI.Container, public input: InputManager) {
+  // 固定ステップの更新に回す前の、貯まっている経過時間（ms）
+  private accumulator = 0
+  // ゲームで使う画像とスプライトシートを読み込む。Game を生成する前に済ませておく
+  static async loadResources () {
+    await PIXI.Assets.load(RESOURCE_URLS)
+  }
+  constructor (private app: PIXI.Application, public input: InputManager) {
     current = this
-    stage.addChild(this.field)
+    app.stage.scale.set(2.0)
+    app.stage.addChild(this.field)
+    this.spawnInitialActors()
+    app.ticker.add(this.tick, this)
   }
   // View を離れるときに呼ぶ。以後 getGame() は例外になる
   dispose () {
+    this.app.ticker.remove(this.tick, this)
     current = null
+  }
+  // 開始時に配置するキャラ
+  private spawnInitialActors () {
+    /*
+    const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new StgZikiRoutine())
+    player.position.set(320, 400)
+    this.addActor(player, 'player')
+    */
+    {
+      const dir8State = { direction: 2 }
+      const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+      player.position.set(200, 160)
+      this.addActor(player, 'player')
+    }
+    {
+      const dir8State = { direction: 2 }
+      const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+      witch.position.set(240, 180)
+      this.addActor(witch, 'enemy')
+    }
+    {
+      const dir8State = { direction: 2 }
+      const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/student.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+      student.position.set(260, 120)
+      this.addActor(student, 'enemy')
+    }
+  }
+  // メインループ。経過時間を貯め、STEP_MS ごとに入力の更新を挟んで update を呼ぶ
+  private tick (ticker: PIXI.Ticker) {
+    this.accumulator += ticker.elapsedMS * (this.slow ? SLOW_RATE : 1)
+    while (this.accumulator >= STEP_MS) {
+      this.accumulator -= STEP_MS
+      this.input.enterUpdate()
+      this.update()
+      this.input.leaveUpdate()
+    }
   }
   public addActor (actor: Actor, actorGroup: ActorGroup) {
     const actors = this.actorsMap.get(actorGroup)
