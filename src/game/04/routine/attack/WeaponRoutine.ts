@@ -47,9 +47,9 @@ export class WeaponRoutine extends RoutineBase {
     // Game が重なりを確認してから呼ぶので、組は必ず見つかる
     const [mine, others] = findOverlap(this.actor.worldHitCircles(), other.worldHitCircles())!
     const { x, y } = contactPoint(mine, others)
-    const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 1), new EmptyRoutine(16))
+    const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
     hitMark.position.set(x, y)
-    hitMark.scale.set(0.6)
+    hitMark.scale.set(0.7)
     hitMark.zOffset = Z_FRONT
     getGame().addActor(hitMark, 'effect')
     // 相手にダメージを与える。

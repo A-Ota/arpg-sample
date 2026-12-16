@@ -6,7 +6,8 @@ import { RectLike } from "../Util"
 const SCREEN_WIDTH = 320
 const SCREEN_HEIGHT = 240
 // プレイヤーが画面の端からこの距離以内に入ったらスクロールする
-const CAMERA_MARGIN = 96
+const CAMERA_MARGIN_X = 128
+const CAMERA_MARGIN_Y = 96
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
 export const MAP_URL = '/arpg-sample/images/stages/013/map01.json'
 export const MAP_CHIP_URL = '/arpg-sample/images/stages/013/mapchip.png'
@@ -105,17 +106,17 @@ export class Field extends PIXI.Container {
   public follow (target: PIXI.PointData) {
     let offsetX = this.x
     const screenX = target.x + offsetX
-    if (screenX > SCREEN_WIDTH - CAMERA_MARGIN) {
-      offsetX = -(target.x - (SCREEN_WIDTH - CAMERA_MARGIN))
-    } else if (screenX < CAMERA_MARGIN) {
-      offsetX = -(target.x - CAMERA_MARGIN)
+    if (screenX > SCREEN_WIDTH - CAMERA_MARGIN_X) {
+      offsetX = -(target.x - (SCREEN_WIDTH - CAMERA_MARGIN_X))
+    } else if (screenX < CAMERA_MARGIN_X) {
+      offsetX = -(target.x - CAMERA_MARGIN_X)
     }
     let offsetY = this.y
     const screenY = target.y + offsetY
-    if (screenY > SCREEN_HEIGHT - CAMERA_MARGIN) {
-      offsetY = -(target.y - (SCREEN_HEIGHT - CAMERA_MARGIN))
-    } else if (screenY < CAMERA_MARGIN) {
-      offsetY = -(target.y - CAMERA_MARGIN)
+    if (screenY > SCREEN_HEIGHT - CAMERA_MARGIN_Y) {
+      offsetY = -(target.y - (SCREEN_HEIGHT - CAMERA_MARGIN_Y))
+    } else if (screenY < CAMERA_MARGIN_Y) {
+      offsetY = -(target.y - CAMERA_MARGIN_Y)
     }
     this.position.set(
       Math.floor(Math.min(0, Math.max(-(this.mapWidth - SCREEN_WIDTH), offsetX))),
