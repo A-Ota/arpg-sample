@@ -11,6 +11,8 @@ const FORWARD_OFFSET = 6
 
 // 持ち主（parent）の位置に追従する。再生が終わったら WeaponAppearance が Actor を消す
 export class WeaponRoutine extends RoutineBase {
+  // この一振りで当たった相手
+  private hitActors = new Set<Actor>()
   constructor (private parent: Actor, private dir8State: Dir8State) {
     super()
   }
@@ -35,8 +37,13 @@ export class WeaponRoutine extends RoutineBase {
     }
     this.actor.kill()
   }
-  // 当たった位置（剣と相手の円の接点）にヒットマークを出してから消える
+  // 当たった位置（剣と相手の円の接点）にヒットマークを出し、相手にダメージを与える
   onHit (other: Actor): void {
+    // 一振りで同じ敵に複数回当たらないようにする
+    if (this.hitActors.has(other)) {
+      return
+    }
+    this.hitActors.add(other)
     // Game が重なりを確認してから呼ぶので、組は必ず見つかる
     const [mine, others] = findOverlap(this.actor.worldHitCircles(), other.worldHitCircles())!
     const { x, y } = contactPoint(mine, others)

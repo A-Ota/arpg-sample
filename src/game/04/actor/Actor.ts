@@ -17,7 +17,7 @@ export class Actor extends PIXI.Container {
     appearance.init(this)
     this.routine.init(this)
   }
-  update () {
+  update (): void {
     if (!this.exists) {
       return
     }
@@ -68,16 +68,16 @@ export class Actor extends PIXI.Container {
     this.routine.interrupt(routine)
   }
   // 他の Actor とぶつかったことを知らせる。どう反応するかはルーチンが決める
-  hit (other: Actor) {
+  hit (other: Actor): void {
     this.routine.onHit(other)
   }
   // 存在しない状態にする。何度呼んでもよい。
   // ルーチンの実行中に自分を消すこともあるので、ここではジェネレーターに触らない（実行中のジェネレーターに return() は呼べない）
-  kill () {
+  kill (): void {
     this.exists = false
   }
   // Game が更新ループの外で呼ぶ。コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する
-  finalize () {
+  finalize (): void {
     this.routine.finalize()
     this.appearance.finalize()
     // テクスチャは Assets のキャッシュを共有しているので破棄しない（children のみ）
