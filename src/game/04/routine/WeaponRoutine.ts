@@ -19,10 +19,16 @@ export class WeaponRoutine extends RoutineBase {
       const direction = this.dir8State.direction
       const [x, y] = calcMoveXY(direction, FORWARD_OFFSET)
       this.actor.position.set(this.parent.x + x, this.parent.y + y)
-      if (i === 8) {
+      if (i === 4) {
+        this.actor.hitCircles = [{ x: -18, y: -16, radius: 6 }]
+      }
+      if (i === 7) {
         this.actor.hitCircles = [{ x: 16, y: -18, radius: 6 }, { x: 0, y: -21, radius: 8 }, { x: -16, y: -18, radius: 6 }]
       }
       if (i === 9) {
+        this.actor.hitCircles = [{ x: 18, y: -16, radius: 6 }]
+      }
+      if (i === 12) {
         this.actor.hitCircles = []
       }
       yield
