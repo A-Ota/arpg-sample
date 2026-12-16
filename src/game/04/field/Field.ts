@@ -9,8 +9,8 @@ const SCREEN_HEIGHT = 240
 const CAMERA_MARGIN_X = 128
 const CAMERA_MARGIN_Y = 96
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
-export const MAP_URL = '/arpg-sample/images/stages/013/map01.json'
-export const MAP_CHIP_URL = '/arpg-sample/images/stages/013/mapchip.png'
+export const MAP_URL = '/arpg-sample/images/game/04/map/map01.json'
+export const MAP_CHIP_URL = '/arpg-sample/images/game/04/map/mapchip.png'
 // 上空（Actor より手前に描く）と当たり判定のレイヤー名。それ以外のタイルレイヤーは地面として Actor より奥に描く
 const AIR_LAYER_NAME = 'air'
 const COLLISION_LAYER_NAME = 'collision'
