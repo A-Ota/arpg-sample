@@ -126,7 +126,31 @@ const routes = [
   },
   {
     path: '/game/04',
-    component: () => import('../game/04/View.vue')
+    component: () => import('../game/04/View.vue'),
+    redirect: '/game/04/title',
+    children: [
+      {
+        path: 'title',
+        component: () => import('../game/04/scene/TitleScene.vue')
+      },
+      {
+        path: 'select',
+        component: () => import('../game/04/scene/SelectScene.vue')
+      },
+      {
+        path: 'shop',
+        component: () => import('../game/04/scene/ShopScene.vue')
+      },
+      {
+        path: 'stage/:id',
+        component: () => import('../game/04/scene/StageScene.vue'),
+        props: true
+      },
+      {
+        path: 'result',
+        component: () => import('../game/04/scene/ResultScene.vue')
+      }
+    ]
   },
   {
     path: '/mikan',
