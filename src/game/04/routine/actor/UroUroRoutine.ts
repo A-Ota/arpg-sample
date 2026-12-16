@@ -1,8 +1,6 @@
-import { Actor } from "../actor/Actor"
-import { RoutineBase } from "./RoutineBase"
-import { DamagedRoutine } from "./DamagedRoutine"
-import { calcMoveXY, Dir8State } from "../Util"
-import { wait } from "./Util"
+import { RoutineBase } from "../RoutineBase"
+import { calcMoveXY, Dir8State } from "../../Util"
+import { wait } from "../Util"
 
 const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
 

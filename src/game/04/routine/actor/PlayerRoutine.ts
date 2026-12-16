@@ -1,12 +1,12 @@
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP, getGame } from "../Game"
-import { Actor } from "../actor/Actor"
-import { LaserAppearance } from "../appearance/LaserAppearance"
-import { LaserRoutine } from "./LaserRoutine"
-import { RoutineBase } from "./RoutineBase"
-import { calcMoveXY, Dir8State } from "../Util"
-import { WeaponRoutine } from "./WeaponRoutine"
-import { WeaponAppearance } from "../appearance/WeaponAppearance"
-import { wait } from "./Util"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP, getGame } from "../../Game"
+import { Actor } from "../../actor/Actor"
+import { LaserAppearance } from "../../appearance/LaserAppearance"
+import { LaserRoutine } from "../LaserRoutine"
+import { RoutineBase } from "../RoutineBase"
+import { calcMoveXY, Dir8State } from "../../Util"
+import { WeaponRoutine } from "../attack/WeaponRoutine"
+import { WeaponAppearance } from "../../appearance/WeaponAppearance"
+import { wait } from "../Util"
 
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
 const WALK_SPEED = 1.4

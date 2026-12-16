@@ -1,10 +1,10 @@
-import { Actor } from "../actor/Actor"
-import { SpriteSheetAppearance } from "../appearance/SpriteSheetAppearance"
-import { getGame } from "../Game"
-import { calcMoveXY, contactPoint, Dir8State, findOverlap } from "../Util"
-import { DamagedRoutine } from "./DamagedRoutine"
-import { EmptyRoutine } from "./EmptyRoutine"
-import { RoutineBase } from "./RoutineBase"
+import { Actor } from "../../actor/Actor"
+import { SpriteSheetAppearance } from "../../appearance/SpriteSheetAppearance"
+import { getGame } from "../../Game"
+import { calcMoveXY, contactPoint, Dir8State, findOverlap } from "../../Util"
+import { DamagedRoutine } from "../interrupt/DamagedRoutine"
+import { EmptyRoutine } from "../EmptyRoutine"
+import { RoutineBase } from "../RoutineBase"
 
 // 武器をプレイヤーの中心から向いている方向へずらす距離（ピクセル）
 const FORWARD_OFFSET = 6

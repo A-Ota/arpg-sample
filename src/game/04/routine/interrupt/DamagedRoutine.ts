@@ -1,6 +1,6 @@
 import * as PIXI from "pixi.js"
-import { Actor } from "../actor/Actor"
-import { RoutineBase } from "./RoutineBase"
+import { Actor } from "../../actor/Actor"
+import { RoutineBase } from "../RoutineBase"
 
 // 点滅するフレーム数と、表示・非表示を切り替える間隔（フレーム）
 const DAMAGED_FRAMES = 30
