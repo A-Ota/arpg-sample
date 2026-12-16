@@ -26,7 +26,7 @@ import * as PIXI from 'pixi.js'
 import { createPixiApp } from '@/common/createPixiApp'
 import useInputManager from '../useInputManager'
 import { Game } from '../Game'
-import { STAGES, changeScene, openCurtain, session } from './Scene'
+import { changeScene, openCurtain, session } from './Scene'
 
 export default defineComponent({
   props: {
@@ -72,12 +72,8 @@ export default defineComponent({
       openCurtain()
     })
     const onClear = () => {
-      const stage = STAGES.find(stage => stage.id === Number(props.id))!
-      if (!session.clearedStageIds.includes(stage.id)) {
-        session.clearedStageIds.push(stage.id)
-        session.gold += stage.reward
-      }
-      if (session.clearedStageIds.length === STAGES.length) {
+      session.currentStage = session.currentStage + 1
+      if (session.currentStage > 3) {
         session.result = 'clear'
         changeScene('result')
       } else {

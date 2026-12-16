@@ -17,14 +17,13 @@
 <template>
   <div class="result">
     <h1>{{ session.result === 'clear' ? 'ゲームクリア' : 'ゲームオーバー' }}</h1>
-    <div>クリアしたステージ: {{ session.clearedStageIds.length }} / {{ stageCount }}</div>
     <div>所持金: {{ session.gold }} G</div>
     <button @click="onClickTitle">タイトルへ</button>
   </div>
 </template>
 <script lang="ts">
 import { defineComponent, onMounted } from '@vue/composition-api'
-import { STAGES, changeScene, openCurtain, session } from './Scene'
+import { changeScene, openCurtain, session } from './Scene'
 
 export default defineComponent({
   setup () {
@@ -33,7 +32,6 @@ export default defineComponent({
     })
     return {
       session,
-      stageCount: STAGES.length,
       onClickTitle: () => changeScene('title')
     }
   }

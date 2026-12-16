@@ -30,7 +30,7 @@ export const SHOP_ITEMS: ShopItem[] = [
 
 type Session = {
   gold: number
-  clearedStageIds: number[]
+  currentStage: number
   // アイテム ID ごとの所持数
   items: { [id: string]: number }
   // リザルトに出す結果
@@ -41,14 +41,14 @@ type Session = {
 // どのシーンからも読み書きし、Vue のテンプレートに反映するので observable にする
 export const session: Session = Vue.observable({
   gold: 0,
-  clearedStageIds: [],
+  currentStage: 0,
   items: {},
   result: 'clear'
 })
 
 export const resetSession = (): void => {
   session.gold = 0
-  session.clearedStageIds = []
+  session.currentStage = 0
   session.items = {}
   session.result = 'clear'
 }

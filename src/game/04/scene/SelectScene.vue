@@ -24,12 +24,13 @@
 </style>
 <template>
   <div class="select">
+    <div>{{ session.currentStage }} 階</div>
     <h1>ステージ選択</h1>
     <div>所持金: {{ session.gold }} G</div>
     <ul>
       <li v-for="stage in stages" :key="stage.id">
         <button @click="onClickStage(stage.id)">
-          {{ stage.name }}{{ session.clearedStageIds.includes(stage.id) ? '（クリア済み）' : '' }}
+          {{ stage.name }}
         </button>
       </li>
     </ul>
@@ -48,7 +49,9 @@ export default defineComponent({
     return {
       session,
       stages: STAGES,
-      onClickStage: (stageId: number) => changeScene('stage', stageId),
+      onClickStage: (stageId: number) => {
+        changeScene('stage', stageId)
+      },
       onClickShop: () => changeScene('shop')
     }
   }
