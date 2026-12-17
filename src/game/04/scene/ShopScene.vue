@@ -54,7 +54,7 @@ export default defineComponent({
       session,
       items: SHOP_ITEMS,
       onClickBuy,
-      onClickBack: () => changeScene('select')
+      onClickBack: () => changeScene('camp')
     }
   }
 })

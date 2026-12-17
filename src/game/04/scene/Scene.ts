@@ -2,7 +2,7 @@ import Vue from 'vue'
 import router from '@/router'
 import { Transition } from './Transition'
 
-export type SceneName = 'title' | 'select' | 'shop' | 'stage' | 'result'
+export type SceneName = 'title' | 'camp' | 'shop' | 'stage' | 'result'
 
 export type StageInfo = {
   id: number

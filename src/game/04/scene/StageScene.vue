@@ -77,7 +77,7 @@ export default defineComponent({
         session.result = 'clear'
         changeScene('result')
       } else {
-        changeScene('select')
+        changeScene('camp')
       }
     }
     const onGameOver = () => {

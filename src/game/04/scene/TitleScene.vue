@@ -31,7 +31,7 @@ export default defineComponent({
     })
     const onClickStart = () => {
       resetSession()
-      changeScene('select')
+      changeScene('camp')
     }
     return {
       onClickStart

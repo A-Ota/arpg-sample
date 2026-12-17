@@ -134,8 +134,8 @@ const routes = [
         component: () => import('../game/04/scene/TitleScene.vue')
       },
       {
-        path: 'select',
-        component: () => import('../game/04/scene/SelectScene.vue')
+        path: 'camp',
+        component: () => import('../game/04/scene/CampScene.vue')
       },
       {
         path: 'shop',
