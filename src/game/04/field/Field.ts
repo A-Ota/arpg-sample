@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js"
 import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
 import { RectLike } from "../Util"
+import { getGame } from "../Game"
 
 const SCREEN_WIDTH = 320
 const SCREEN_HEIGHT = 240
@@ -57,7 +58,7 @@ export class Field extends PIXI.Container {
   public walls: RectLike[] = []
   constructor () {
     super()
-    const map = PIXI.Assets.get<TiledMap>(Math.random() < 0.5 ? MAP1_URL : MAP2_URL)
+    const map = PIXI.Assets.get<TiledMap>(Number.parseInt(getGame().stageId) % 2 === 0 ? MAP1_URL : MAP2_URL)
     const texture = PIXI.Assets.get<PIXI.Texture>(MAP_CHIP_URL)
     this.backgroundLayer = new CompositeTilemap([texture.source])
     this.airLayer = new CompositeTilemap([texture.source])

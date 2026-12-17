@@ -65,7 +65,7 @@ export default defineComponent({
         return
       }
       pixiApp = app
-      game = new Game(app, inputManager);
+      game = new Game(app, inputManager, props.id);
       (window as any).app = app
       await game.start()
       if (destroyed) {

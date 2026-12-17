@@ -40,8 +40,6 @@ export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   spritesheet('/arpg-sample/images/game/04/actor/student.json'),
   spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
   spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
-  MAP1_URL,
-  MAP2_URL,
   MAP_CHIP_URL,
   SHADOW_TEXTURE_URL,
 ]
@@ -89,7 +87,7 @@ export class Game {
   private screen = new PIXI.Container()
   // dispose() 済みか。start() の読み込み中に破棄された場合、後続の処理を止める
   private disposed = false
-  constructor (private app: PIXI.Application, public input: InputManager) {
+  constructor (private app: PIXI.Application, public input: InputManager, public stageId: string) {
     current = this
     this.loadLocalStorage()
     this.screen.scale.set(2.0)
@@ -97,6 +95,7 @@ export class Game {
   }
   // ゲームで使う画像とスプライトシートを読み込んでから、マップとキャラを配置してメインループを始める
   async start (): Promise<void> {
+    RESOURCE_URLS.push(Number.parseInt(this.stageId) % 2 === 0 ? MAP1_URL : MAP2_URL)
     await PIXI.Assets.load(RESOURCE_URLS)
     if (this.disposed) {
       return
