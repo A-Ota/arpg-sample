@@ -1,8 +1,9 @@
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_UP, getGame } from "../../Game"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_UP, getGame } from "../../Game"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
-import { WeaponRoutine } from "../attack/WeaponRoutine"
+import { LongSwordRoutine } from "../attack/LongSwordRoutine"
+import { KnifeRoutine } from "../attack/KnifeRoutine"
 import { WeaponAppearance } from "../../appearance/WeaponAppearance"
 import { wait } from "../Util"
 
@@ -46,21 +47,33 @@ export class PlayerRoutine extends RoutineBase {
     this.actor.move(moveX, moveY)
     this.dir8State.direction = direction
   }
-  private *swingWeapon (): Generator<void, void, unknown> {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new WeaponRoutine(this.actor, this.dir8State))
+  private *swingLongSword (): Generator<void, void, unknown> {
+    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new LongSwordRoutine(this.actor, this.dir8State))
     weapon.position.set(this.actor.x, this.actor.y)
     getGame().addActor(weapon, 'playerShot')
     yield* wait(2)
     this.dir8State.attacking = true
     yield* wait(10)
     this.dir8State.attacking = false
-    yield* wait(4)
+    yield* wait(8)
+  }
+  private *stabKnife (): Generator<void, void, unknown> {
+    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/knife.json', this.dir8State), new KnifeRoutine(this.actor, this.dir8State))
+    weapon.position.set(this.actor.x, this.actor.y)
+    getGame().addActor(weapon, 'playerShot')
+    this.dir8State.attacking = true
+    yield* wait(8)
+    this.dir8State.attacking = false
+    yield* wait(6)
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
     while (true) {
       this.move()
-      if (getGame().input.isPressed(KEY_CODE_A) || getGame().input.isPressedGamepad(GAME_PAD_A)) {
-        yield* this.swingWeapon()
+      const input = getGame().input
+      if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
+        yield* this.swingLongSword()
+      } else if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {
+        yield* this.stabKnife()
       }
       yield
     }
