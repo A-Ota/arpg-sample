@@ -13,13 +13,19 @@ export const KEY_CODE_LEFT = 37
 export const KEY_CODE_UP = 38
 export const KEY_CODE_RIGHT = 39
 export const KEY_CODE_DOWN = 40
-export const KEY_CODE_L_SHOT = 90
-export const KEY_CODE_R_SHOT = 88
+// スーファミ型コントローラーの ABXY ボタン。キーボードは Z / X / A / S に割り当てる
+export const KEY_CODE_A = 90 // Z
+export const KEY_CODE_B = 88 // X
+export const KEY_CODE_X = 65 // A
+export const KEY_CODE_Y = 83 // S
 export const KEY_CODE_DASH = 16 // Shift
 export const KEY_CODE_DEBUG = 112 // F1
 export const KEY_CODE_SLOW = 113 // F2
-export const GAME_PAD_L_SHOT = 0
-export const GAME_PAD_R_SHOT = 1
+// standard マッピングの右側 4 ボタン（0:下 1:右 2:左 3:上）を、スーファミの配置（A:右 B:下 X:上 Y:左）に合わせる
+export const GAME_PAD_A = 1
+export const GAME_PAD_B = 0
+export const GAME_PAD_X = 3
+export const GAME_PAD_Y = 2
 export const GAME_PAD_UP = 12
 export const GAME_PAD_RIGHT = 15
 export const GAME_PAD_DOWN = 13
@@ -120,7 +126,7 @@ export class Game {
     */
     {
       const dir8State = { direction: 2 }
-      const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/metan.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+      const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES)
       player.position.set(200, 160)
       this.addActor(player, 'player')
     }
@@ -134,6 +140,18 @@ export class Game {
       const dir8State = { direction: 2 }
       const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/student.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
       student.position.set(260, 120)
+      this.addActor(student, 'enemy')
+    }
+    {
+      const dir8State = { direction: 2 }
+      const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/zundamon.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+      student.position.set(260, 140)
+      this.addActor(student, 'enemy')
+    }
+    {
+      const dir8State = { direction: 2 }
+      const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/metan.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
+      student.position.set(280, 140)
       this.addActor(student, 'enemy')
     }
   }

@@ -1,4 +1,4 @@
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_L_SHOT, KEY_CODE_R_SHOT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_L_SHOT, GAME_PAD_R_SHOT, GAME_PAD_UP, getGame } from "../../Game"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_UP, getGame } from "../../Game"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
@@ -59,7 +59,7 @@ export class PlayerRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
     while (true) {
       this.move()
-      if (getGame().input.isPressed(KEY_CODE_L_SHOT) || getGame().input.isPressedGamepad(GAME_PAD_L_SHOT)) {
+      if (getGame().input.isPressed(KEY_CODE_A) || getGame().input.isPressedGamepad(GAME_PAD_A)) {
         yield* this.swingWeapon()
       }
       yield
