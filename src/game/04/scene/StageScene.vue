@@ -62,12 +62,12 @@ export default defineComponent({
         return
       }
       pixiApp = app
-      await Game.loadResources()
+      game = new Game(app, inputManager);
+      (window as any).app = app
+      await game.start()
       if (destroyed) {
         return
       }
-      game = new Game(app, inputManager);
-      (window as any).app = app
       // 読み込みが終わってから幕を開ける
       openCurtain()
     })

@@ -73,8 +73,8 @@ export class Game {
   public slow = false
   // ヒットストップ残り時間
   public hitStopFrame = 0
-  // マップと Actor をまとめたもの
-  public field = new Field()
+  // マップと Actor をまとめたもの。リソースが必要なので start() で作る
+  public field!: Field
   public actorsMap: Map<ActorGroup, Actor[]> = new Map([
     ['player', []],
     ['playerShot', []],
@@ -84,24 +84,31 @@ export class Game {
   ])
   // 固定ステップの更新に回す前の、貯まっている経過時間（ms）
   private accumulator = 0
-  // ゲームで使う画像とスプライトシートを読み込む。Game を生成する前に済ませておく
-  static async loadResources (): Promise<void> {
-    await PIXI.Assets.load(RESOURCE_URLS)
-  }
+  // 画面全体を 2 倍に拡大するコンテナ。app.stage 自体を拡大すると、@pixi/tilemap が stage の変換を二重にかけて
+  // マップだけ 4 倍・2 倍速でスクロールしてしまうため、拡大用のコンテナを挟む
+  private screen = new PIXI.Container()
+  // dispose() 済みか。start() の読み込み中に破棄された場合、後続の処理を止める
+  private disposed = false
   constructor (private app: PIXI.Application, public input: InputManager) {
     current = this
     this.loadLocalStorage()
-    // 画面全体を 2 倍に拡大する。app.stage 自体を拡大すると、@pixi/tilemap が stage の変換を二重にかけて
-    // マップだけ 4 倍・2 倍速でスクロールしてしまうため、拡大用のコンテナを挟む
-    const screen = new PIXI.Container()
-    screen.scale.set(2.0)
-    screen.addChild(this.field)
-    app.stage.addChild(screen)
+    this.screen.scale.set(2.0)
+    app.stage.addChild(this.screen)
+  }
+  // ゲームで使う画像とスプライトシートを読み込んでから、マップとキャラを配置してメインループを始める
+  async start (): Promise<void> {
+    await PIXI.Assets.load(RESOURCE_URLS)
+    if (this.disposed) {
+      return
+    }
+    this.field = new Field()
+    this.screen.addChild(this.field)
     this.spawnInitialActors()
-    app.ticker.add(this.tick, this)
+    this.app.ticker.add(this.tick, this)
   }
   // View を離れるときに呼ぶ。以後 getGame() は例外になる
   dispose (): void {
+    this.disposed = true
     this.app.ticker.remove(this.tick, this)
     current = null
   }
