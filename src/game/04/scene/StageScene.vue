@@ -42,11 +42,14 @@ export default defineComponent({
     // init や読み込みの完了前に離れた場合に備え、フラグで後続処理を止める。
     let destroyed = false
     let pixiApp: PIXI.Application | null = null
+    // destroy(true) は Pixi 全体で共有するプール（Batcher の Batch など）まで解放し、
+    // 動き続けている Overlay の描画が壊れるので、removeView だけを指定する
+    const destroyOptions: PIXI.RendererDestroyOptions = { removeView: true }
     onUnmounted(() => {
       destroyed = true
       game?.dispose()
       game = null
-      pixiApp?.destroy(true, { children: true })
+      pixiApp?.destroy(destroyOptions, { children: true })
       pixiApp = null
     })
     onMounted(async () => {
@@ -58,7 +61,7 @@ export default defineComponent({
         backgroundColor: 0x004400
       })
       if (destroyed) {
-        app.destroy(true, { children: true })
+        app.destroy(destroyOptions, { children: true })
         return
       }
       pixiApp = app
