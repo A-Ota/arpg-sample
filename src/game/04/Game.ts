@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "./actor/Actor"
 import { Dir8Appearance, SHADOW_TEXTURE_URL } from "./appearance/Dir8Appearance"
-import { Field, MAP_CHIP_URL, MAP_URL } from "./field/Field"
+import { Field, MAP_CHIP_URL, MAP1_URL, MAP2_URL } from "./field/Field"
 import { PlayerRoutine } from "./routine/actor/PlayerRoutine"
 import { UroUroRoutine } from "./routine/actor/UroUroRoutine"
 import { circlesOverlap } from "./Util"
@@ -45,7 +45,8 @@ export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
   spritesheet('/arpg-sample/images/game/04/actor/student.json'),
   spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
   spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
-  MAP_URL,
+  MAP1_URL,
+  MAP2_URL,
   MAP_CHIP_URL,
   SHADOW_TEXTURE_URL,
 ]

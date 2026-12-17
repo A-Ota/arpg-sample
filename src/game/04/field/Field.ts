@@ -9,7 +9,8 @@ const SCREEN_HEIGHT = 240
 const CAMERA_MARGIN_X = 128
 const CAMERA_MARGIN_Y = 96
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
-export const MAP_URL = '/arpg-sample/images/game/04/map/map01.json'
+export const MAP1_URL = '/arpg-sample/images/game/04/map/map01.json'
+export const MAP2_URL = '/arpg-sample/images/game/04/map/map02.json'
 export const MAP_CHIP_URL = '/arpg-sample/images/game/04/map/mapchip.png'
 // 上空（Actor より手前に描く）と当たり判定のレイヤー名。それ以外のタイルレイヤーは地面として Actor より奥に描く
 const AIR_LAYER_NAME = 'air'
@@ -56,7 +57,7 @@ export class Field extends PIXI.Container {
   public walls: RectLike[] = []
   constructor () {
     super()
-    const map = PIXI.Assets.get<TiledMap>(MAP_URL)
+    const map = PIXI.Assets.get<TiledMap>(Math.random() < 0.5 ? MAP1_URL : MAP2_URL)
     const texture = PIXI.Assets.get<PIXI.Texture>(MAP_CHIP_URL)
     this.backgroundLayer = new CompositeTilemap([texture.source])
     this.airLayer = new CompositeTilemap([texture.source])
