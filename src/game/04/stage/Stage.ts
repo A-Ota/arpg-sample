@@ -1,11 +1,9 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor"
-import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../appearance/Dir8Appearance"
-import { Field, MAP_CHIP_URL, MAP1_URL, MAP2_URL } from "./Field"
-import { PlayerRoutine } from "../routine/actor/PlayerRoutine"
-import { UroUroRoutine } from "../routine/actor/UroUroRoutine"
+import { Field } from "./Field"
 import { circlesOverlap } from "../Util"
 import { InputManager } from "../useInputManager"
+import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
 
 type ActorGroup = 'player' | 'playerShot' | 'enemy' | 'enemyShot' | 'effect'
@@ -32,35 +30,12 @@ export const GAME_PAD_RIGHT = 15
 export const GAME_PAD_DOWN = 13
 export const GAME_PAD_LEFT = 14
 
-// スプライトシートは各コマのテクスチャもコマ名をキーにして Cache に登録される。
-// witch と alre はコマ名（character-{方向}-{コマ}）が同じでキーが衝突するため、JSON の URL を接頭辞にする。
-// コード側は sheet.textures（接頭辞なしのコマ名）から引くので影響しない
-const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: url, data: { cachePrefix: `${url}#` } })
-
-// ゲーム内で PIXI.Sprite.from(url) に渡す画像。
-// v8 の Sprite.from(文字列) は Assets のキャッシュを引くだけなので、ゲーム開始前に PIXI.Assets.load() で読み込んでおく
-export const RESOURCE_URLS: (string | PIXI.UnresolvedAsset)[] = [
-  spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
-  spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
-  spritesheet('/arpg-sample/images/game/04/actor/zundamon.json'),
-  spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
-  spritesheet('/arpg-sample/images/game/04/actor/student.json'),
-  spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
-  spritesheet('/arpg-sample/images/game/04/attack/knife.json'),
-  spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
-  MAP_CHIP_URL,
-  SHADOW_TEXTURE_URL,
-]
-
 // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
 // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
 // 入力の押した瞬間・離した瞬間の判定も 1 回の更新ごとに行う
 const STEP_MS = 1000 / 60
 // スロー再生時は経過時間を縮めて貯め、更新回数を減らす
 const SLOW_RATE = 0.2
-
-// キャラ同士の当たり判定に使う円（Actor の中心に半径 12）
-const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
 
 let current: Stage | null = null
 
@@ -79,6 +54,8 @@ export class Stage {
   public slow = false
   // ヒットストップ残り時間
   public hitStopFrame = 0
+  // マップ・キャラ配置・ルールを決めるマスタ
+  public master: StageMasterBase
   // マップと Actor をまとめたもの。リソースが必要なので start() で作る
   public field!: Field
   public actorsMap: Map<ActorGroup, Actor[]> = new Map([
@@ -95,22 +72,22 @@ export class Stage {
   private screen = new PIXI.Container()
   // dispose() 済みか。start() の読み込み中に破棄された場合、後続の処理を止める
   private disposed = false
-  constructor (private app: PIXI.Application, public input: InputManager, public stageId: string) {
+  constructor (private app: PIXI.Application, public input: InputManager, stageId: string) {
     current = this
     this.loadLocalStorage()
     this.screen.scale.set(2.0)
     app.stage.addChild(this.screen)
+    this.master = new StageMasterEliminate(stageId)
   }
   // ゲームで使う画像とスプライトシートを読み込んでから、マップとキャラを配置してメインループを始める
   async start (): Promise<void> {
-    RESOURCE_URLS.push(Number.parseInt(this.stageId) % 2 === 0 ? MAP1_URL : MAP2_URL)
-    await PIXI.Assets.load(RESOURCE_URLS)
+    await PIXI.Assets.load(this.master.resourceUrls())
     if (this.disposed) {
       return
     }
-    this.field = new Field(new StageMasterEliminate(0))
+    this.field = new Field()
     this.screen.addChild(this.field)
-    this.spawnInitialActors()
+    this.master.setupField(this)
     this.app.ticker.add(this.tick, this)
   }
   // View を離れるときに呼ぶ。以後 getStage() は例外になる
@@ -118,44 +95,6 @@ export class Stage {
     this.disposed = true
     this.app.ticker.remove(this.tick, this)
     current = null
-  }
-  // 開始時に配置するキャラ
-  private spawnInitialActors () {
-    /*
-    const player = new Actor(new SimpleAppearance('/arpg-sample/images/game/02/fighter_a.png'), new StgZikiRoutine())
-    player.position.set(320, 400)
-    this.addActor(player, 'player')
-    */
-    {
-      const dir8State = { direction: 2 }
-      const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES)
-      player.position.set(200, 160)
-      this.addActor(player, 'player')
-    }
-    {
-      const dir8State = { direction: 2 }
-      const witch = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/witch.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
-      witch.position.set(240, 180)
-      this.addActor(witch, 'enemy')
-    }
-    {
-      const dir8State = { direction: 2 }
-      const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/student.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
-      student.position.set(260, 120)
-      this.addActor(student, 'enemy')
-    }
-    {
-      const dir8State = { direction: 2 }
-      const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/zundamon.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
-      student.position.set(140, 140)
-      this.addActor(student, 'enemy')
-    }
-    {
-      const dir8State = { direction: 2 }
-      const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/metan.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
-      student.position.set(120, 170)
-      this.addActor(student, 'enemy')
-    }
   }
   // メインループ。経過時間を貯め、STEP_MS ごとに入力の更新を挟んで update を呼ぶ
   private tick (ticker: PIXI.Ticker) {

@@ -6,6 +6,9 @@ const BLINK_INTERVAL = 3
 
 // 被弾：点滅する。Actor.interrupt で割り込ませて使う
 export class DamagedRoutine extends RoutineBase {
+  constructor (private damage: number) {
+    super()
+  }
   protected *generateUpdate (): Generator<void, void, unknown> {
     try {
       for (let i = 0; i < DAMAGED_FRAMES; i++) {
@@ -14,6 +17,12 @@ export class DamagedRoutine extends RoutineBase {
       }
     } finally {
       this.actor.visible = true
+      if (this.actor.status != null) {
+        this.actor.status.hp = Math.max(0, this.actor.status.hp - this.damage)
+        if (this.actor.status.hp === 0) {
+          this.actor.kill()
+        }
+      }
     }
   }
 }

@@ -2,18 +2,12 @@ import * as PIXI from "pixi.js"
 import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
 import { RectLike } from "../Util"
-import { getStage } from "./Stage"
-import { StageMasterBase } from "./master/StageMasterBase"
 
 const SCREEN_WIDTH = 320
 const SCREEN_HEIGHT = 240
 // プレイヤーが画面の端からこの距離以内に入ったらスクロールする
 const CAMERA_MARGIN_X = 128
 const CAMERA_MARGIN_Y = 96
-// Tiled で作ったマップ（JSON）と、そのマップチップ画像
-export const MAP1_URL = '/arpg-sample/images/game/04/map/map01.json'
-export const MAP2_URL = '/arpg-sample/images/game/04/map/map02.json'
-export const MAP_CHIP_URL = '/arpg-sample/images/game/04/map/mapchip.png'
 // 上空（Actor より手前に描く）と当たり判定のレイヤー名。それ以外のタイルレイヤーは地面として Actor より奥に描く
 const AIR_LAYER_NAME = 'air'
 const COLLISION_LAYER_NAME = 'collision'
@@ -45,26 +39,29 @@ interface TiledMap {
 // マップと Actor をまとめたもの。カメラに合わせて位置をずらす
 export class Field extends PIXI.Container {
   // 地面など、常に Actor より奥に描くもの
-  private backgroundLayer: CompositeTilemap
+  private backgroundLayer = new CompositeTilemap()
   // キャラの影の描画順を決めるレイヤー。地面より手前、Actor や壁より奥に描く。
   // 影自体は Actor の子に置いたまま attach するので、位置は Actor に追従し、Actor と一緒に破棄される
   public shadowLayer = new PIXI.RenderLayer()
   // Actor と前後関係を zIndex で並べ替えるもの
   private sortedLayer = new PIXI.Container()
   // 上空。常に Actor より手前に描く
-  private airLayer: CompositeTilemap
-  private mapWidth: number
-  private mapHeight: number
+  private airLayer = new CompositeTilemap()
+  private mapWidth = 0
+  private mapHeight = 0
   // 当たり判定の壁
   public walls: RectLike[] = []
-  constructor (private stageMaster: StageMasterBase) {
+  constructor () {
     super()
-    const map = PIXI.Assets.get<TiledMap>(Number.parseInt(getStage().stageId) % 2 === 0 ? MAP1_URL : MAP2_URL)
-    const texture = PIXI.Assets.get<PIXI.Texture>(MAP_CHIP_URL)
-    this.backgroundLayer = new CompositeTilemap([texture.source])
-    this.airLayer = new CompositeTilemap([texture.source])
     this.sortedLayer.sortableChildren = true
     this.addChild(this.backgroundLayer, this.shadowLayer, this.sortedLayer, this.airLayer)
+  }
+  // Tiled のマップを配置し、当たり判定の壁を作る。マップとチップ画像は Assets.load 済みであること
+  public loadTiledMap (mapUrl: string, chipUrl: string) {
+    const map = PIXI.Assets.get<TiledMap>(mapUrl)
+    const texture = PIXI.Assets.get<PIXI.Texture>(chipUrl)
+    this.backgroundLayer.tileset([texture.source])
+    this.airLayer.tileset([texture.source])
 
     // マップチップ画像を gid 順に切り出す（gid は firstgid から始まる）
     const chipset = map.tilesets.find(tileset => tileset.source == null)!

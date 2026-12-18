@@ -3,9 +3,17 @@ import { getStage } from "../stage/Stage"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
+import { DamagedRoutine } from "../routine/interrupt/DamagedRoutine"
+import { KnockBackRoutine } from "../routine/interrupt/KnockBackRoutine"
 
 // zOffset に入れると、マップ上のどの位置の Actor よりも手前に描かれる値
 export const Z_FRONT = 10000
+
+// プレイヤーや敵のステータス。生成側で作って Actor に渡し、HP バーなどの表示も同じオブジェクトを参照する
+export type Status = {
+  hp: number
+  maxHp: number
+}
 
 export class Actor extends PIXI.Container {
   // ゲームに存在している。kill() で false になり、以後は更新されない。
@@ -19,7 +27,8 @@ export class Actor extends PIXI.Container {
   private interrupters: RoutineBase[] = []
   // hitCircles: 他キャラとの当たり判定に使う円の一覧。x, y は Actor の位置からのオフセットで、Actor の rotation に合わせて回転する。
   // 空なら他キャラとぶつからない（弾など）。生成後に書き換えてもよい（判定の表示は Appearance が毎フレーム描き直す）
-  constructor (private appearance: AppearanceBase, private routine: RoutineBase, public hitCircles: CircleLike[] = []) {
+  // status: HP などを持つ Actor（プレイヤーや敵）だけに渡す。武器やエフェクトには渡さない
+  constructor (private appearance: AppearanceBase, private routine: RoutineBase, public hitCircles: CircleLike[] = [], public readonly status?: Status) {
     super()
     appearance.init(this)
     this.routine.init(this)

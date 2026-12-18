@@ -1,7 +1,69 @@
-import { StageMasterBase } from "./StageMasterBase";
+import * as PIXI from "pixi.js"
+import { CHARACTER_HIT_CIRCLES, StageMasterBase } from "./StageMasterBase"
+import type { Stage } from "../Stage"
+import { Actor } from "../../actor/Actor"
+import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
+import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
+import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
 
+// Tiled で作ったマップ（JSON）と、そのマップチップ画像
+const MAP1_URL = '/arpg-sample/images/game/04/map/map01.json'
+const MAP2_URL = '/arpg-sample/images/game/04/map/map02.json'
+const MAP_CHIP_URL = '/arpg-sample/images/game/04/map/mapchip.png'
+
+// プレイヤーと敵の最大 HP
+const PLAYER_HP = 10
+const ENEMY_HP = 5
+
+// スプライトシートは各コマのテクスチャもコマ名をキーにして Cache に登録される。
+// witch と alre はコマ名（character-{方向}-{コマ}）が同じでキーが衝突するため、JSON の URL を接頭辞にする。
+// コード側は sheet.textures（接頭辞なしのコマ名）から引くので影響しない
+const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: url, data: { cachePrefix: `${url}#` } })
+
+// 敵を全滅させるステージ
 export class StageMasterEliminate extends StageMasterBase {
-  protected attack(): void {
-    throw new Error("Method not implemented.");
+  private get mapUrl (): string {
+    return Number.parseInt(this.stageId) % 2 === 0 ? MAP1_URL : MAP2_URL
+  }
+  resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
+    return [
+      spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
+      spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
+      spritesheet('/arpg-sample/images/game/04/actor/zundamon.json'),
+      spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
+      spritesheet('/arpg-sample/images/game/04/actor/student.json'),
+      spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
+      spritesheet('/arpg-sample/images/game/04/attack/knife.json'),
+      spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
+      this.mapUrl,
+      MAP_CHIP_URL,
+      SHADOW_TEXTURE_URL
+    ]
+  }
+  setupField (stage: Stage): void {
+    stage.field.loadTiledMap(this.mapUrl, MAP_CHIP_URL)
+    {
+      const dir8State = { direction: 2 }
+      const status = { hp: PLAYER_HP, maxHp: PLAYER_HP }
+      const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
+      player.position.set(200, 160)
+      stage.addActor(player, 'player')
+    }
+    const enemies: [string, number, number][] = [
+      ['/arpg-sample/images/game/04/actor/witch.json', 240, 180],
+      ['/arpg-sample/images/game/04/actor/student.json', 260, 120],
+      ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
+      ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
+    ]
+    enemies.forEach(([url, x, y]) => {
+      const dir8State = { direction: 2 }
+      const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
+      const enemy = new Actor(new Dir8Appearance(url, dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
+      enemy.position.set(x, y)
+      stage.addActor(enemy, 'enemy')
+    })
+  }
+  isClear (stage: Stage): boolean {
+    return stage.actorsMap.get('enemy')?.length === 0
   }
 }

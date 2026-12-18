@@ -54,7 +54,7 @@ export class LongSwordRoutine extends RoutineBase {
     hitMark.zOffset = Z_FRONT
     getStage().addActor(hitMark, 'effect')
     // 相手にダメージを与える。
-    other.interrupt(new DamagedRoutine())
+    other.interrupt(new DamagedRoutine(2))
     other.interrupt(new KnockBackRoutine(this.actor))
     // ヒットストップ
     getStage().hitStopFrame = 6

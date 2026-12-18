@@ -48,7 +48,7 @@ export class KnifeRoutine extends RoutineBase {
     hitMark.zOffset = Z_FRONT
     getStage().addActor(hitMark, 'effect')
     // 相手にダメージを与える。
-    other.interrupt(new DamagedRoutine())
+    other.interrupt(new DamagedRoutine(1))
     other.interrupt(new KnockBackRoutine(this.actor))
     // ヒットストップ
     getStage().hitStopFrame = 3
