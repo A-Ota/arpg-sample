@@ -46,14 +46,14 @@ export class StageMasterEliminate extends StageMasterBase {
       const dir8State = { direction: 2 }
       const status = { hp: PLAYER_HP, maxHp: PLAYER_HP }
       const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
-      player.position.set(200, 160)
+      player.position.set(290, 100)
       stage.addActor(player, 'player')
     }
     const enemies: [string, number, number][] = [
       ['/arpg-sample/images/game/04/actor/witch.json', 240, 180],
       ['/arpg-sample/images/game/04/actor/student.json', 260, 120],
-      ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
-      ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
+      // ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
+      // ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
     ]
     enemies.forEach(([url, x, y]) => {
       const dir8State = { direction: 2 }

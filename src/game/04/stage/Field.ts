@@ -3,8 +3,8 @@ import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
 import { RectLike } from "../Util"
 
-const SCREEN_WIDTH = 320
-const SCREEN_HEIGHT = 240
+export const SCREEN_WIDTH = 320
+export const SCREEN_HEIGHT = 240
 // プレイヤーが画面の端からこの距離以内に入ったらスクロールする
 const CAMERA_MARGIN_X = 128
 const CAMERA_MARGIN_Y = 96
@@ -98,9 +98,6 @@ export class Field extends PIXI.Container {
   // Actor を壁などと zIndex で前後関係を持つレイヤーに置く
   public addActor (actor: Actor) {
     this.sortedLayer.addChild(actor)
-  }
-  public removeActor (actor: Actor) {
-    this.sortedLayer.removeChild(actor)
   }
   // カメラ：対象が画面の端から CAMERA_MARGIN 以内に入ったらスクロールし、マップの外は映さない
   public follow (target: PIXI.PointData) {

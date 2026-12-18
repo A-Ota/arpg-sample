@@ -65,7 +65,8 @@ export default defineComponent({
         return
       }
       pixiApp = app
-      stage = new Stage(app, inputManager, props.id);
+      // クリア演出が終わったらリザルトへ
+      stage = new Stage(app, inputManager, props.id, onClear);
       (window as any).app = app
       await stage.start()
       if (destroyed) {

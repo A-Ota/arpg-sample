@@ -1,12 +1,15 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor"
+import { TextAppearance } from "../appearance/TextAppearance"
+import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { Field } from "./Field"
 import { circlesOverlap } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
 
-type ActorGroup = 'player' | 'playerShot' | 'enemy' | 'enemyShot' | 'effect'
+// 'ui' だけはフィールドではなく画面に置き、スクロールしない（座標は画面上の位置）
+type ActorGroup = 'player' | 'playerShot' | 'enemy' | 'enemyShot' | 'effect' | 'ui'
 
 export const KEY_CODE_LEFT = 37
 export const KEY_CODE_UP = 38
@@ -54,6 +57,8 @@ export class Stage {
   public slow = false
   // ヒットストップ残り時間
   public hitStopFrame = 0
+  // ステージをクリアしたか
+  private cleared = false
   // マップ・キャラ配置・ルールを決めるマスタ
   public master: StageMasterBase
   // マップと Actor をまとめたもの。リソースが必要なので start() で作る
@@ -63,16 +68,20 @@ export class Stage {
     ['playerShot', []],
     ['enemy', []],
     ['enemyShot', []],
-    ['effect', []]
+    ['effect', []],
+    ['ui', []]
   ])
   // 固定ステップの更新に回す前の、貯まっている経過時間（ms）
   private accumulator = 0
   // 画面全体を 2 倍に拡大するコンテナ。app.stage 自体を拡大すると、@pixi/tilemap が stage の変換を二重にかけて
   // マップだけ 4 倍・2 倍速でスクロールしてしまうため、拡大用のコンテナを挟む
   private screen = new PIXI.Container()
+  // 'ui' グループの Actor を置くレイヤー。フィールドより手前に描き、スクロールしない
+  private uiLayer = new PIXI.Container()
   // dispose() 済みか。start() の読み込み中に破棄された場合、後続の処理を止める
   private disposed = false
-  constructor (private app: PIXI.Application, public input: InputManager, stageId: string) {
+  // onClear: クリア演出が終わったときに呼ぶ。シーンの切り替えは呼び出し側（StageScene.vue）が行う
+  constructor (private app: PIXI.Application, public input: InputManager, stageId: string, public readonly onClear: () => void) {
     current = this
     this.loadLocalStorage()
     this.screen.scale.set(2.0)
@@ -86,7 +95,7 @@ export class Stage {
       return
     }
     this.field = new Field()
-    this.screen.addChild(this.field)
+    this.screen.addChild(this.field, this.uiLayer)
     this.master.setupField(this)
     this.app.ticker.add(this.tick, this)
   }
@@ -110,7 +119,11 @@ export class Stage {
     const actors = this.actorsMap.get(actorGroup)
     if (actors != null) {
       actors.push(actor)
-      this.field.addActor(actor)
+      if (actorGroup === 'ui') {
+        this.uiLayer.addChild(actor)
+      } else {
+        this.field.addActor(actor)
+      }
     }
   }
   // 存在しない状態にするだけ。配列やステージから外して破棄するのは update の最後（sweep）
@@ -132,6 +145,11 @@ export class Stage {
     }
   }
   update (): void {
+    // ステージクリア判定。クリアした最初のフレームだけ「ステージクリア」を表示する
+    if (!this.cleared && this.master.isClear(this)) {
+      this.cleared = true
+      this.addActor(new Actor(new TextAppearance('ステージクリア'), new StageClearRoutine()), 'ui')
+    }
     if (this.input.isPressed(KEY_CODE_DEBUG)) {
       this.debug = !this.debug
       this.saveLocalStorage()
@@ -140,9 +158,10 @@ export class Stage {
       this.slow = !this.slow
       this.saveLocalStorage()
     }
-    // ヒットストップ中はエフェクトだけ更新して他の処理をスキップ
+    // ヒットストップ中はエフェクトと UI だけ更新して他の処理をスキップ
     if (this.hitStopFrame > 0) {
       this.actorsMap.get('effect')?.forEach(actor => actor.update())
+      this.actorsMap.get('ui')?.forEach(actor => actor.update())
       this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
       return
     }
@@ -174,7 +193,7 @@ export class Stage {
         this.actorsMap.set(group, actors.filter(actor => actor.exists))
       })
       deadActors.forEach(actor => {
-        this.field.removeActor(actor)
+        actor.removeFromParent()
         actor.finalize()
       })
     } while (deadActors.length > 0)
