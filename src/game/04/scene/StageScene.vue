@@ -25,8 +25,8 @@ import { defineComponent, onMounted, onUnmounted, ref } from '@vue/composition-a
 import * as PIXI from 'pixi.js'
 import { createPixiApp } from '@/common/createPixiApp'
 import useInputManager from '../useInputManager'
-import { Game } from '../Game'
 import { changeScene, openCurtain, session } from './Scene'
+import { Stage } from '../stage/Stage'
 
 export default defineComponent({
   props: {
@@ -37,7 +37,7 @@ export default defineComponent({
     const pixiArea = ref<HTMLElement>()
     // キー入力の登録と解除は Vue のライフサイクルに合わせるため View 側で作る
     const inputManager = useInputManager()
-    let game: Game | null = null
+    let stage: Stage | null = null
     // アンマウント時に Pixi アプリを片付ける。
     // init や読み込みの完了前に離れた場合に備え、フラグで後続処理を止める。
     let destroyed = false
@@ -47,8 +47,8 @@ export default defineComponent({
     const destroyOptions: PIXI.RendererDestroyOptions = { removeView: true }
     onUnmounted(() => {
       destroyed = true
-      game?.dispose()
-      game = null
+      stage?.dispose()
+      stage = null
       pixiApp?.destroy(destroyOptions, { children: true })
       pixiApp = null
     })
@@ -65,9 +65,9 @@ export default defineComponent({
         return
       }
       pixiApp = app
-      game = new Game(app, inputManager, props.id);
+      stage = new Stage(app, inputManager, props.id);
       (window as any).app = app
-      await game.start()
+      await stage.start()
       if (destroyed) {
         return
       }

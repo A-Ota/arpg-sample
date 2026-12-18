@@ -9,7 +9,7 @@ export class SpriteSheetAppearance extends AppearanceBase {
   constructor (private jsonPath: string, private animationInterval: number = 1) {
     super()
   }
-  // スプライトシートは Game.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
+  // スプライトシートは stage/Stage.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
   protected setup (): void {
     const sheet = PIXI.Assets.get<PIXI.Spritesheet>(this.jsonPath)
     if (sheet == null) {

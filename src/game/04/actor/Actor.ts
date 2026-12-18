@@ -1,5 +1,5 @@
 import * as PIXI from "pixi.js"
-import { getGame } from "../Game"
+import { getStage } from "../stage/Stage"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
@@ -9,7 +9,7 @@ export const Z_FRONT = 10000
 
 export class Actor extends PIXI.Container {
   // ゲームに存在している。kill() で false になり、以後は更新されない。
-  // 実際の後始末（finalize）は Game.update の最後でまとめて行う
+  // 実際の後始末（finalize）は Stage.update の最後でまとめて行う
   public exists = true
   // 壁との当たり判定に使う正方形の一辺。Actor の位置を中心に置く
   public hitSize = 24
@@ -53,7 +53,7 @@ export class Actor extends PIXI.Container {
     let rate = 1
     const circles = this.worldHitCircles()
     const [dx, dy] = axis === 'x' ? [distance, 0] : [0, distance]
-    getGame().actorsMap.forEach(actors => actors.forEach(other => {
+    getStage().actorsMap.forEach(actors => actors.forEach(other => {
       if (other === this || !other.exists) {
         return
       }
@@ -64,7 +64,7 @@ export class Actor extends PIXI.Container {
     }))
     // 壁（矩形）
     const half = this.hitSize / 2
-    return sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, distance * rate, getGame().field.walls)
+    return sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, distance * rate, getStage().field.walls)
   }
   // hitCircles をゲーム内の座標に変換して返す（オフセットを rotation で回転させ、Actor の位置を足す）
   worldHitCircles (): CircleLike[] {
@@ -97,7 +97,7 @@ export class Actor extends PIXI.Container {
   kill (): void {
     this.exists = false
   }
-  // Game が更新ループの外で呼ぶ。コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する
+  // Stage が更新ループの外で呼ぶ。コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する
   finalize (): void {
     this.interrupters.forEach(interrupter => interrupter.finalize())
     this.interrupters = []

@@ -1,5 +1,5 @@
 import { onMounted, onUnmounted } from '@vue/composition-api'
-import { KEY_CODE_DEBUG } from './Game'
+import { KEY_CODE_DEBUG } from './stage/Stage'
 
 export type InputManager = {
   enterUpdate: () => void;

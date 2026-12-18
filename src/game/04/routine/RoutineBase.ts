@@ -19,7 +19,7 @@ export abstract class RoutineBase {
   get finished (): boolean {
     return this.updater == null
   }
-  // 他の Actor とぶつかったときに Game の衝突判定から呼ばれる（generateUpdate の外）。既定では消える
+  // 他の Actor とぶつかったときに Stage の衝突判定から呼ばれる（generateUpdate の外）。既定では消える
   onHit (other: Actor): void {
     // console.log(`Hit by ${other}`)
   }

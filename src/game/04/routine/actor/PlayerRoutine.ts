@@ -1,4 +1,4 @@
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_UP, getGame } from "../../Game"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_UP, getStage } from "../../stage/Stage"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
@@ -17,7 +17,7 @@ export class PlayerRoutine extends RoutineBase {
   }
   // 押されている方向キー（またはゲームパッドの十字キー）から向き（テンキー配置）を求める。押されていなければ null
   private readDirection (): number | null {
-    const input = getGame().input
+    const input = getStage().input
     const left = input.isPressing(KEY_CODE_LEFT) || input.isPressingGamepad(GAME_PAD_LEFT)
     const right = input.isPressing(KEY_CODE_RIGHT) || input.isPressingGamepad(GAME_PAD_RIGHT)
     const up = input.isPressing(KEY_CODE_UP) || input.isPressingGamepad(GAME_PAD_UP)
@@ -42,7 +42,7 @@ export class PlayerRoutine extends RoutineBase {
     if (direction == null) {
       return
     }
-    const speed = getGame().input.isPressing(KEY_CODE_DASH) ? DASH_SPEED : WALK_SPEED
+    const speed = getStage().input.isPressing(KEY_CODE_DASH) ? DASH_SPEED : WALK_SPEED
     const [moveX, moveY] = calcMoveXY(direction, speed)
     this.actor.move(moveX, moveY)
     this.dir8State.direction = direction
@@ -50,7 +50,7 @@ export class PlayerRoutine extends RoutineBase {
   private *swingLongSword (): Generator<void, void, unknown> {
     const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new LongSwordRoutine(this.actor, this.dir8State))
     weapon.position.set(this.actor.x, this.actor.y)
-    getGame().addActor(weapon, 'playerShot')
+    getStage().addActor(weapon, 'playerShot')
     yield* wait(2)
     this.dir8State.attacking = true
     yield* wait(10)
@@ -60,7 +60,7 @@ export class PlayerRoutine extends RoutineBase {
   private *stabKnife (): Generator<void, void, unknown> {
     const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/knife.json', this.dir8State), new KnifeRoutine(this.actor, this.dir8State))
     weapon.position.set(this.actor.x, this.actor.y)
-    getGame().addActor(weapon, 'playerShot')
+    getStage().addActor(weapon, 'playerShot')
     this.dir8State.attacking = true
     yield* wait(8)
     this.dir8State.attacking = false
@@ -69,7 +69,7 @@ export class PlayerRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
     while (true) {
       this.move()
-      const input = getGame().input
+      const input = getStage().input
       if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
         yield* this.swingLongSword()
       } else if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {

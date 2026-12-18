@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor";
 import { step } from "../Util";
-import { getGame } from "../Game";
+import { getStage } from "../stage/Stage";
 
 // Actor の見た目。派生クラスは setup で表示物を作り、generateUpdate で毎フレームの変化を書く。
 // 当たり判定の表示（デバッグ表示が ON のときだけ）はこのクラスが毎フレーム描き直すので、派生クラスは気にしなくてよい
@@ -42,7 +42,7 @@ export abstract class AppearanceBase {
   // デバッグ表示の ON/OFF に合わせて当たり判定の表示を切り替え、ON なら描き直す。
   // 更新中に追加された Actor は update されずに描画されることがあるので、init でも呼ぶ
   private refreshHitDebug (): void {
-    this.hitDebug.visible = getGame().debug
+    this.hitDebug.visible = getStage().debug
     if (this.hitDebug.visible) {
       this.drawHitDebug()
     }

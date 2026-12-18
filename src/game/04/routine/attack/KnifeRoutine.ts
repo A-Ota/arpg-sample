@@ -1,6 +1,6 @@
 import { Actor, Z_FRONT } from "../../actor/Actor"
 import { SpriteSheetAppearance } from "../../appearance/SpriteSheetAppearance"
-import { getGame } from "../../Game"
+import { getStage } from "../../stage/Stage"
 import { calcMoveXY, contactPoint, Dir8State, findOverlap } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { KnockBackRoutine } from "../interrupt/KnockBackRoutine"
@@ -39,19 +39,19 @@ export class KnifeRoutine extends RoutineBase {
       return
     }
     this.hitActors.add(other)
-    // Game が重なりを確認してから呼ぶので、組は必ず見つかる
+    // Stage が重なりを確認してから呼ぶので、組は必ず見つかる
     const [mine, others] = findOverlap(this.actor.worldHitCircles(), other.worldHitCircles())!
     const { x, y } = contactPoint(mine, others)
     const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
     hitMark.position.set(x, y)
     hitMark.scale.set(0.7)
     hitMark.zOffset = Z_FRONT
-    getGame().addActor(hitMark, 'effect')
+    getStage().addActor(hitMark, 'effect')
     // 相手にダメージを与える。
     other.interrupt(new DamagedRoutine())
     other.interrupt(new KnockBackRoutine(this.actor))
     // ヒットストップ
-    getGame().hitStopFrame = 3
+    getStage().hitStopFrame = 3
 
     super.onHit(other)
   }

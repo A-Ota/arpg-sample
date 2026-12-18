@@ -1,11 +1,12 @@
 import * as PIXI from "pixi.js"
-import { Actor } from "./actor/Actor"
-import { Dir8Appearance, SHADOW_TEXTURE_URL } from "./appearance/Dir8Appearance"
-import { Field, MAP_CHIP_URL, MAP1_URL, MAP2_URL } from "./field/Field"
-import { PlayerRoutine } from "./routine/actor/PlayerRoutine"
-import { UroUroRoutine } from "./routine/actor/UroUroRoutine"
-import { circlesOverlap } from "./Util"
-import { InputManager } from "./useInputManager"
+import { Actor } from "../actor/Actor"
+import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../appearance/Dir8Appearance"
+import { Field, MAP_CHIP_URL, MAP1_URL, MAP2_URL } from "./Field"
+import { PlayerRoutine } from "../routine/actor/PlayerRoutine"
+import { UroUroRoutine } from "../routine/actor/UroUroRoutine"
+import { circlesOverlap } from "../Util"
+import { InputManager } from "../useInputManager"
+import { StageMasterEliminate } from "./master/StageMasterEliminate"
 
 type ActorGroup = 'player' | 'playerShot' | 'enemy' | 'enemyShot' | 'effect'
 
@@ -61,17 +62,17 @@ const SLOW_RATE = 0.2
 // キャラ同士の当たり判定に使う円（Actor の中心に半径 12）
 const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
 
-let current: Game | null = null
+let current: Stage | null = null
 
-// どこからでも現在の Game を取得する。生成前や View を離れた後に呼ぶのはバグなので例外にする
-export const getGame = (): Game => {
+// どこからでも現在の Stage を取得する。生成前や View を離れた後に呼ぶのはバグなので例外にする
+export const getStage = (): Stage => {
   if (current == null) {
-    throw new Error('Game is not created')
+    throw new Error('Stage is not created')
   }
   return current
 }
 
-export class Game {
+export class Stage {
   // デバッグ表示（当たり判定など）。F1 で切り替える
   public debug = false
   // スロー再生（0.2 倍速）。F2 で切り替える
@@ -107,12 +108,12 @@ export class Game {
     if (this.disposed) {
       return
     }
-    this.field = new Field()
+    this.field = new Field(new StageMasterEliminate(0))
     this.screen.addChild(this.field)
     this.spawnInitialActors()
     this.app.ticker.add(this.tick, this)
   }
-  // View を離れるときに呼ぶ。以後 getGame() は例外になる
+  // View を離れるときに呼ぶ。以後 getStage() は例外になる
   dispose (): void {
     this.disposed = true
     this.app.ticker.remove(this.tick, this)
