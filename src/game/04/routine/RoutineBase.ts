@@ -21,7 +21,7 @@ export abstract class RoutineBase {
   }
   // 他の Actor とぶつかったときに Game の衝突判定から呼ばれる（generateUpdate の外）。既定では消える
   onHit (other: Actor): void {
-    console.log(`Hit by ${other}`)
+    // console.log(`Hit by ${other}`)
   }
   // generateUpdate を終わらせる（finally が実行される）
   finalize (): void {

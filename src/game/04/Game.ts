@@ -146,13 +146,13 @@ export class Game {
     {
       const dir8State = { direction: 2 }
       const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/zundamon.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
-      student.position.set(260, 140)
+      student.position.set(140, 140)
       this.addActor(student, 'enemy')
     }
     {
       const dir8State = { direction: 2 }
       const student = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/metan.json', dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES)
-      student.position.set(280, 140)
+      student.position.set(120, 170)
       this.addActor(student, 'enemy')
     }
   }
