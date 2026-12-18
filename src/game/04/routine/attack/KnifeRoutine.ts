@@ -3,6 +3,7 @@ import { SpriteSheetAppearance } from "../../appearance/SpriteSheetAppearance"
 import { getGame } from "../../Game"
 import { calcMoveXY, contactPoint, Dir8State, findOverlap } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
+import { KnockBackRoutine } from "../interrupt/KnockBackRoutine"
 import { EmptyRoutine } from "../EmptyRoutine"
 import { RoutineBase } from "../RoutineBase"
 
@@ -47,7 +48,8 @@ export class KnifeRoutine extends RoutineBase {
     hitMark.zOffset = Z_FRONT
     getGame().addActor(hitMark, 'effect')
     // 相手にダメージを与える。
-    other.interrupt(new DamagedRoutine(this.actor))
+    other.interrupt(new DamagedRoutine())
+    other.interrupt(new KnockBackRoutine(this.actor))
     // ヒットストップ
     getGame().hitStopFrame = 3
 

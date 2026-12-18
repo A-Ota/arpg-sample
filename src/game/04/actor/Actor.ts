@@ -15,6 +15,8 @@ export class Actor extends PIXI.Container {
   public hitSize = 24
   // zIndex に足す値。エフェクトを常に手前に出すときなどに使う
   public zOffset = 0
+  // 割り込み中のルーチン。1 つでも残っている間は routine を止め、空になったら routine を続きから再開する
+  private interrupters: RoutineBase[] = []
   // hitCircles: 他キャラとの当たり判定に使う円の一覧。x, y は Actor の位置からのオフセットで、Actor の rotation に合わせて回転する。
   // 空なら他キャラとぶつからない（弾など）。生成後に書き換えてもよい（判定の表示は Appearance が毎フレーム描き直す）
   constructor (private appearance: AppearanceBase, private routine: RoutineBase, public hitCircles: CircleLike[] = []) {
@@ -26,7 +28,12 @@ export class Actor extends PIXI.Container {
     if (!this.exists) {
       return
     }
-    this.routine.update()
+    if (this.interrupters.length > 0) {
+      this.interrupters.forEach(interrupter => interrupter.update())
+      this.interrupters = this.interrupters.filter(interrupter => !interrupter.finished)
+    } else {
+      this.routine.update()
+    }
     this.appearance.update()
     // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
     this.zIndex = this.y + this.zOffset
@@ -69,8 +76,17 @@ export class Actor extends PIXI.Container {
       radius
     }))
   }
+  // routine を止めて割り込ませる。同じクラスの割り込みが残っていれば終わらせて（finally が実行される）置き換える
   interrupt (routine: RoutineBase): void {
-    this.routine.interrupt(routine)
+    this.interrupters = this.interrupters.filter(interrupter => {
+      if (interrupter.constructor !== routine.constructor) {
+        return true
+      }
+      interrupter.finalize()
+      return false
+    })
+    routine.init(this)
+    this.interrupters.push(routine)
   }
   // 他の Actor とぶつかったことを知らせる。どう反応するかはルーチンが決める
   hit (other: Actor): void {
@@ -83,6 +99,8 @@ export class Actor extends PIXI.Container {
   }
   // Game が更新ループの外で呼ぶ。コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する
   finalize (): void {
+    this.interrupters.forEach(interrupter => interrupter.finalize())
+    this.interrupters = []
     this.routine.finalize()
     this.appearance.finalize()
     // テクスチャは Assets のキャッシュを共有しているので破棄しない（children のみ）
