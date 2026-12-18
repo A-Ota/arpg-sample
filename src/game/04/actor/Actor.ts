@@ -25,6 +25,8 @@ export class Actor extends PIXI.Container {
   public zOffset = 0
   // 割り込み中のルーチン。1 つでも残っている間は routine を止め、空になったら routine を続きから再開する
   private interrupters: RoutineBase[] = []
+  // アニメーションストップするか？
+  public pauseAnimation = false
   // hitCircles: 他キャラとの当たり判定に使う円の一覧。x, y は Actor の位置からのオフセットで、Actor の rotation に合わせて回転する。
   // 空なら他キャラとぶつからない（弾など）。生成後に書き換えてもよい（判定の表示は Appearance が毎フレーム描き直す）
   // status: HP などを持つ Actor（プレイヤーや敵）だけに渡す。武器やエフェクトには渡さない
@@ -43,7 +45,9 @@ export class Actor extends PIXI.Container {
     } else {
       this.routine.update()
     }
-    this.appearance.update()
+    if (!this.pauseAnimation) {
+      this.appearance.update()
+    }
     // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
     this.zIndex = this.y + this.zOffset
   }

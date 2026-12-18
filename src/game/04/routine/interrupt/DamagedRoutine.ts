@@ -11,12 +11,14 @@ export class DamagedRoutine extends RoutineBase {
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
     try {
+      this.actor.pauseAnimation = true
       for (let i = 0; i < DAMAGED_FRAMES; i++) {
         this.actor.visible = Math.floor(i / BLINK_INTERVAL) % 2 === 1
         yield
       }
     } finally {
       this.actor.visible = true
+      this.actor.pauseAnimation = false
       if (this.actor.status != null) {
         this.actor.status.hp = Math.max(0, this.actor.status.hp - this.damage)
         if (this.actor.status.hp === 0) {
