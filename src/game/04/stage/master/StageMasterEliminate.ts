@@ -2,9 +2,10 @@ import * as PIXI from "pixi.js"
 import { CHARACTER_HIT_CIRCLES, StageMasterBase } from "./StageMasterBase"
 import type { Stage } from "../Stage"
 import { Actor } from "../../actor/Actor"
-import { Dir8Appearance, Dir8FrameCount, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
+import { Dir8Appearance, AnimeStepCount, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
 import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
+import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
 
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
 const MAP1_URL = '/arpg-sample/images/game/04/map/map01.json'
@@ -50,20 +51,26 @@ export class StageMasterEliminate extends StageMasterBase {
       player.position.set(290, 100)
       stage.addActor(player, 'player')
     }
-    const enemies: [string, number, number, Dir8FrameCount?][] = [
+    const enemies: [string, number, number, AnimeStepCount?][] = [
       ['/arpg-sample/images/game/04/actor/witch.json', 240, 180],
       ['/arpg-sample/images/game/04/actor/student.json', 260, 120],
       ['/arpg-sample/images/game/04/actor/slime.json', 280, 140, 2],
       // ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
       // ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
     ]
-    enemies.forEach(([url, x, y, frameCount]) => {
+    enemies.forEach(([url, x, y, animeStepCount]) => {
       const dir8State = { direction: 2 }
       const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
-      const enemy = new Actor(new Dir8Appearance(url, dir8State, frameCount),new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
+      const enemy = new Actor(new Dir8Appearance(url, dir8State, animeStepCount),new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
       enemy.position.set(x, y)
       stage.addActor(enemy, 'enemy')
     })
+    {
+      const dir8State = { direction: 2 }
+      const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
+      const enemy = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/slime.json', dir8State, 2), new SlimeRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)    
+      stage.addActor(enemy, 'enemy')
+    }
   }
   isClear (stage: Stage): boolean {
     return stage.actorsMap.get('enemy')?.length === 0

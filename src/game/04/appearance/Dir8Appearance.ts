@@ -10,7 +10,7 @@ const ANIMATION_STEPS = {
   2: [0, 1],
   3: [0, 1, 2, 1]
 }
-export type Dir8FrameCount = keyof typeof ANIMATION_STEPS
+export type AnimeStepCount = keyof typeof ANIMATION_STEPS
 // 影の画像（この画像の一部を切り出して使う）。stage/Stage.ts の RESOURCE_URLS で事前に読み込む
 export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 
@@ -22,9 +22,9 @@ export class Dir8Appearance extends AppearanceBase {
   private animationIndex = 0
   private steps: number[]
   // frameCount: スプライトシートの歩行アニメのコマ数（character-{方向}-0 〜 frameCount - 1）
-  constructor (private jsonPath: string, private state: Dir8State, frameCount: Dir8FrameCount = 3) {
+  constructor (private jsonPath: string, private state: Dir8State, stepCount: AnimeStepCount = 3) {
     super()
-    this.steps = ANIMATION_STEPS[frameCount]
+    this.steps = ANIMATION_STEPS[stepCount]
   }
   // スプライトシートは stage/Stage.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
   protected setup (): void {
