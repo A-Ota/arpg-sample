@@ -14,7 +14,7 @@ const FORWARD_OFFSET = 6
 export class LongSwordRoutine extends RoutineBase {
   // この一振りで当たった相手
   private hitActors = new Set<Actor>()
-  constructor (private parent: Actor, private dir8State: Dir8State) {
+  constructor (private parent: Actor, private dir8State: Dir8State, private onHitCallback: (other: Actor) => void) {
     super()
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
@@ -45,6 +45,7 @@ export class LongSwordRoutine extends RoutineBase {
       return
     }
     this.hitActors.add(other)
+    this.onHitCallback(other)
     // Stage が重なりを確認してから呼ぶので、組は必ず見つかる
     const [mine, others] = findOverlap(this.actor.worldHitCircles(), other.worldHitCircles())!
     const { x, y } = contactPoint(mine, others)

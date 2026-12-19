@@ -12,6 +12,9 @@ import { step } from "../../Util"
 const WALK_SPEED = 1.4
 const DASH_SPEED = 1.4 * 3
 
+// ヒットの何フレーム前までに押された攻撃を連撃として受け付けるか
+const RESERVE_FRAMES_BEFORE_HIT = 4
+
 // 攻撃を始める関数。呼ぶと攻撃 1 回分のジェネレーターを返す
 type Attack = () => Generator<void, void, unknown>
 
@@ -20,9 +23,14 @@ export class PlayerRoutine extends RoutineBase {
   // 進行中の攻撃。null なら攻撃していない
   private attack: Generator | null = null
   // 進行中の攻撃をキャンセルして次の攻撃を出せる
-  private cancelable = false
-  // ヒットストップ中に押された攻撃。ヒットストップが終わったフレームで入力として扱う
+  private attackCancelable = false
+  // 攻撃がヒットしたか
+  private hasAttackHit = false
+  // 押されたがまだ出していない攻撃（先行入力）。
+  // ヒット前は RESERVE_FRAMES_BEFORE_HIT フレームで消え、ヒット後は攻撃が終わるまで残る
   private reservedAttack: Attack | null = null
+  // reservedAttack が消えるまでの残りフレーム数（ヒットストップ中とヒット後は減らない）
+  private reservedFrames = 2
   constructor (private dir8State: Dir8State) {
     super()
   }
@@ -71,7 +79,9 @@ export class PlayerRoutine extends RoutineBase {
   }
   // 武器の Actor を出す。キャンセルされても finally で消す
   private *swingLongSword (): Generator<void, void, unknown> {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new LongSwordRoutine(this.actor, this.dir8State))
+    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new LongSwordRoutine(this.actor, this.dir8State, () => {
+      this.hasAttackHit = true
+    }))
     weapon.position.set(this.actor.x, this.actor.y)
     getStage().addActor(weapon, 'playerShot')
     try {
@@ -79,12 +89,13 @@ export class PlayerRoutine extends RoutineBase {
       this.dir8State.attacking = true
       yield* wait(10)
       this.dir8State.attacking = false
-      this.cancelable = true
+      this.attackCancelable = true
       yield* wait(8)
     } finally {
       weapon.kill()
       this.dir8State.attacking = false
-      this.cancelable = false
+      this.attackCancelable = false
+      this.hasAttackHit = false
     }
   }
   private *stabKnife (): Generator<void, void, unknown> {
@@ -99,23 +110,26 @@ export class PlayerRoutine extends RoutineBase {
     } finally {
       weapon.kill()
       this.dir8State.attacking = false
-      this.cancelable = false
+      this.attackCancelable = false
+      this.hasAttackHit = false
     }
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
     try {
       while (true) {
         const pressed = this.readAttack()
+        if (pressed != null) {
+          this.reservedAttack = pressed
+          this.reservedFrames = RESERVE_FRAMES_BEFORE_HIT
+        }
         // ヒットストップ中は武器と一緒に止まり、押された攻撃だけ覚えておく
         if (getStage().hitStopFrame > 0) {
-          this.reservedAttack = pressed ?? this.reservedAttack
           yield
           continue
         }
-        const next = pressed ?? this.reservedAttack
-        this.reservedAttack = null
-        // キャンセルできる間に押されたら、今の攻撃を終わらせる（finally で武器が消える）
-        if (this.attack != null && this.cancelable && next != null) {
+        const next = this.reservedAttack
+        // ヒットした攻撃がキャンセルできるようになったら、今の攻撃を終わらせる（finally で武器が消える）
+        if (this.attack != null && this.attackCancelable && this.hasAttackHit && next != null) {
           this.attack.return(undefined)
           this.attack = null
         }
@@ -125,10 +139,14 @@ export class PlayerRoutine extends RoutineBase {
         // 攻撃していない（このフレームで終わった場合を含む）なら、次の攻撃を出すか移動する
         if (this.attack == null) {
           if (next != null) {
+            this.reservedAttack = null
             this.attack = step(next())
           } else {
             this.move()
           }
+        } else if (!this.hasAttackHit && --this.reservedFrames < 0) {
+          // ヒットしないまま受付時間が過ぎた先行入力は捨てる（当たり判定はこの後なので、このフレームのヒットにも間に合う）
+          this.reservedAttack = null
         }
         yield
       }
