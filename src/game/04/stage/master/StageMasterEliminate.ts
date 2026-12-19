@@ -54,7 +54,7 @@ export class StageMasterEliminate extends StageMasterBase {
     const enemies: [string, number, number, AnimeStepCount?][] = [
       ['/arpg-sample/images/game/04/actor/witch.json', 240, 180],
       ['/arpg-sample/images/game/04/actor/student.json', 260, 120],
-      ['/arpg-sample/images/game/04/actor/slime.json', 280, 140, 2],
+      // ['/arpg-sample/images/game/04/actor/slime.json', 280, 140, 2],
       // ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
       // ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
     ]
@@ -69,6 +69,7 @@ export class StageMasterEliminate extends StageMasterBase {
       const dir8State = { direction: 2 }
       const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
       const enemy = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/slime.json', dir8State, 2), new SlimeRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)    
+      enemy.position.set(280, 140)
       stage.addActor(enemy, 'enemy')
     }
   }

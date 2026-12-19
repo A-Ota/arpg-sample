@@ -159,22 +159,30 @@ export class Stage {
       this.saveLocalStorage()
     }
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
-    // 衝突判定。このフレームで消えた Actor は判定しない
-    this.actorsMap.get('playerShot')?.forEach(playerShot => {
-      this.actorsMap.get('enemy')?.forEach(enemy => {
-        if (!playerShot.exists || !enemy.exists) {
+    this.collide('playerShot', 'enemy')
+    this.collide('enemyShot', 'player')
+    this.sweep()
+    // プレイヤーが死亡して消えた後はカメラを止める
+    const player = this.actorsMap.get('player')![0]
+    if (player != null) {
+      this.field.follow(player)
+    }
+    this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
+  }
+  // 攻撃側グループと受ける側グループの衝突判定。重なっていれば両方の hit を呼ぶ。このフレームで消えた Actor は判定しない
+  private collide (attackerGroup: ActorGroup, targetGroup: ActorGroup) {
+    this.actorsMap.get(attackerGroup)!.forEach(attacker => {
+      this.actorsMap.get(targetGroup)!.forEach(target => {
+        if (!attacker.exists || !target.exists) {
           return
         }
         // フィールド上の座標（hitCircles）どうしで判定する。getBounds() は画面上の座標なので使わない
-        if (circlesOverlap(playerShot.worldHitCircles(), enemy.worldHitCircles())) {
-          playerShot.hit(enemy)
-          enemy.hit(playerShot)
+        if (circlesOverlap(attacker.worldHitCircles(), target.worldHitCircles())) {
+          attacker.hit(target)
+          target.hit(attacker)
         }
       })
     })
-    this.sweep()
-    this.field.follow(this.actorsMap.get('player')![0])
-    this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
   }
   // 存在しなくなった Actor を配列とステージから外し、後始末する。
   // finalize でルーチンの finally が走り、別の Actor が消されることがある（プレイヤー → レーザーなど）ので、なくなるまで繰り返す

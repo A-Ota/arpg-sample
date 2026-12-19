@@ -63,11 +63,13 @@ export class Actor extends PIXI.Container {
   }
   // 現在位置から指定の軸方向に distance だけ動かすとき、他キャラと壁にぶつからずに進める距離を返す
   private limitMove (axis: 'x' | 'y', distance: number): number {
-    // 他キャラ（円）。このフレームで先に動いた Actor は移動後の位置で判定される
+    // 他キャラ（円）。このフレームで先に動いた Actor は移動後の位置で判定される。
+    // 動きを妨げるのはキャラ（プレイヤーと敵）だけで、武器や体当たりなどの攻撃判定は通り抜ける（止まると攻撃判定に重ならなくなる）
     let rate = 1
     const circles = this.worldHitCircles()
     const [dx, dy] = axis === 'x' ? [distance, 0] : [0, distance]
-    getStage().actorsMap.forEach(actors => actors.forEach(other => {
+    const stage = getStage();
+    (['player', 'enemy'] as const).forEach(group => stage.actorsMap.get(group)!.forEach(other => {
       if (other === this || !other.exists) {
         return
       }

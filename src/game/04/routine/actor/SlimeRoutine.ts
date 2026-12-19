@@ -1,6 +1,10 @@
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
 import { wait } from "../Util"
+import { Actor } from "../../actor/Actor"
+import { EmptyAppearance } from "../../appearance/EmptyAppearance"
+import { getStage } from "../../stage/Stage"
+import { BodyAttackRoutine } from "../attack/BodyAttackRoutine"
 
 const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
 
@@ -29,11 +33,19 @@ export class SlimeRoutine extends RoutineBase {
   }
 
   protected *generateUpdate (): Generator<void, void, unknown> {
-    let waitFrames = 60
-    while (true) {
-      yield* wait(waitFrames)
-      yield* this.walk(DIRECTIONS[this.randomInt(DIRECTIONS.length)], 0.6, 60)
-      waitFrames = 60 + 30 * this.randomInt(3)
+    // 当たるだけでダメージを受けるように、生まれた瞬間に体当たりの攻撃判定を纏う。スライムが消えたら（finally）一緒に消す
+    const bodyAttack = new Actor(new EmptyAppearance(), new BodyAttackRoutine(this.actor))
+    bodyAttack.position.set(this.actor.x, this.actor.y)
+    getStage().addActor(bodyAttack, 'enemyShot')
+    try {
+      let waitFrames = 60
+      while (true) {
+        yield* wait(waitFrames)
+        yield* this.walk(DIRECTIONS[this.randomInt(DIRECTIONS.length)], 0.6, 60)
+        waitFrames = 60 + 30 * this.randomInt(3)
+      }
+    } finally {
+      bodyAttack.kill()
     }
   }
 }
