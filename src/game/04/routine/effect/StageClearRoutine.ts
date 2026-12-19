@@ -13,6 +13,7 @@ const FADE_OUT_FRAMES = 30
 // ステージクリアの表示：画面の左から中央へ滑り込み、しばらく止まってからフェードアウトして消える。
 // 消えたら Stage にクリア演出の終了を知らせる。'ui' グループ（画面上の座標）に置いて使う
 export class StageClearRoutine extends RoutineBase {
+  public readonly updateDuringHitstop = true
   protected *generateUpdate (): Generator<void, void, unknown> {
     // 画面の左外（Actor の右端が画面の左端に接する位置）から始める
     const startX = -this.actor.width / 2

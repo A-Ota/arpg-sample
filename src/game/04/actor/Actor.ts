@@ -3,9 +3,6 @@ import { getStage } from "../stage/Stage"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
-import { DamagedRoutine } from "../routine/interrupt/DamagedRoutine"
-import { KnockBackRoutine } from "../routine/interrupt/KnockBackRoutine"
-
 // zOffset に入れると、マップ上のどの位置の Actor よりも手前に描かれる値
 export const Z_FRONT = 10000
 
@@ -37,6 +34,10 @@ export class Actor extends PIXI.Container {
   }
   update (): void {
     if (!this.exists) {
+      return
+    }
+    // ヒットストップ中に更新をスキップする対象であれば抜ける
+    if (!this.routine.updateDuringHitstop && getStage().hitStopFrame > 0) {
       return
     }
     if (this.interrupters.length > 0) {

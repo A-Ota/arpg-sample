@@ -12,6 +12,7 @@ const WALK_SPEED = 1.4
 const DASH_SPEED = 1.4 * 3
 
 export class PlayerRoutine extends RoutineBase {
+  public readonly updateDuringHitstop = true
   constructor (private dir8State: Dir8State) {
     super()
   }
@@ -55,7 +56,14 @@ export class PlayerRoutine extends RoutineBase {
     this.dir8State.attacking = true
     yield* wait(10)
     this.dir8State.attacking = false
-    yield* wait(8)
+    const input = getStage().input
+    for (let i = 0; i < 8; i++) {
+      if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
+        console.log('Attack button pressed during swing')
+      }
+      yield
+    }
+    // yield* wait(8)
   }
   private *stabKnife (): Generator<void, void, unknown> {
     const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/knife.json', this.dir8State), new KnifeRoutine(this.actor, this.dir8State))

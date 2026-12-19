@@ -2,6 +2,7 @@ import { RoutineBase } from "./RoutineBase"
 import { wait } from "./Util"
 
 export class EmptyRoutine extends RoutineBase {
+  public readonly updateDuringHitstop = true
   constructor (private lifeTime: number | null = null) {
     super()
   }

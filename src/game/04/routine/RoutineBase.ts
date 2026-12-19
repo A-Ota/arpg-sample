@@ -5,6 +5,7 @@ import { step } from "../Util"
 export abstract class RoutineBase {
   protected actor!: Actor
   private updater: Generator | null = null
+  public abstract readonly updateDuringHitstop: boolean
   protected abstract generateUpdate (): Generator
   // Actor のコンストラクタや Actor.interrupt から呼ぶ
   init (actor: Actor): void {

@@ -158,13 +158,6 @@ export class Stage {
       this.slow = !this.slow
       this.saveLocalStorage()
     }
-    // ヒットストップ中はエフェクトと UI だけ更新して他の処理をスキップ
-    if (this.hitStopFrame > 0) {
-      this.actorsMap.get('effect')?.forEach(actor => actor.update())
-      this.actorsMap.get('ui')?.forEach(actor => actor.update())
-      this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
-      return
-    }
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
     // 衝突判定。このフレームで消えた Actor は判定しない
     this.actorsMap.get('playerShot')?.forEach(playerShot => {
@@ -181,6 +174,7 @@ export class Stage {
     })
     this.sweep()
     this.field.follow(this.actorsMap.get('player')![0])
+    this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
   }
   // 存在しなくなった Actor を配列とステージから外し、後始末する。
   // finalize でルーチンの finally が走り、別の Actor が消されることがある（プレイヤー → レーザーなど）ので、なくなるまで繰り返す
