@@ -2,6 +2,8 @@ import { Actor } from "../../actor/Actor"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { KnockBackRoutine } from "../interrupt/KnockBackRoutine"
 import { RoutineBase } from "../RoutineBase"
+import { getStage } from "../../stage/Stage"
+import { spawnHitMark } from "../Util"
 
 // 体当たりの攻撃判定を持ち主（parent）の当たり判定より外側にはみ出させる量（ピクセル）
 const MARGIN = 1
@@ -20,13 +22,15 @@ export class BodyAttackRoutine extends RoutineBase {
       yield
     }
   }
-  // 被弾の点滅中（無敵時間）の相手には当たらない
+  // 被弾の点滅中（無敵時間）の相手には当たらない。当たったら接点にヒットマークを出す
   onHit (other: Actor): void {
     if (other.isInterruptedBy(DamagedRoutine)) {
       return
     }
+    spawnHitMark(this.actor, other)
     other.interrupt(new DamagedRoutine(1))
     other.interrupt(new KnockBackRoutine(this.actor))
+    getStage().hitStopFrame = 6  
     super.onHit(other)
   }
 }

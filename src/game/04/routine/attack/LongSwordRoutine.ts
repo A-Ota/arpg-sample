@@ -1,10 +1,9 @@
-import { Actor, Z_FRONT } from "../../actor/Actor"
-import { SpriteSheetAppearance } from "../../appearance/SpriteSheetAppearance"
+import { Actor } from "../../actor/Actor"
 import { getStage } from "../../stage/Stage"
-import { calcMoveXY, CircleLike, contactPoint, Dir8State, findOverlap } from "../../Util"
+import { calcMoveXY, CircleLike, Dir8State } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { KnockBackRoutine } from "../interrupt/KnockBackRoutine"
-import { EmptyRoutine } from "../EmptyRoutine"
+import { spawnHitMark } from "../Util"
 import { RoutineBase } from "../RoutineBase"
 
 // 武器をプレイヤーの中心から向いている方向へずらす距離（ピクセル）
@@ -50,14 +49,7 @@ export class LongSwordRoutine extends RoutineBase {
     }
     this.hitActors.add(other)
     this.onHitCallback(other)
-    // Stage が重なりを確認してから呼ぶので、組は必ず見つかる
-    const [mine, others] = findOverlap(this.actor.worldHitCircles(), other.worldHitCircles())!
-    const { x, y } = contactPoint(mine, others)
-    const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
-    hitMark.position.set(x, y)
-    hitMark.scale.set(0.7)
-    hitMark.zOffset = Z_FRONT
-    getStage().addActor(hitMark, 'effect')
+    spawnHitMark(this.actor, other)
     // 相手にダメージを与える。被弾の点滅中に当たったらコンボ
     if (other.isInterruptedBy(DamagedRoutine)) {
       console.log('Combo hit (LongSword)')
