@@ -2,7 +2,7 @@ import * as PIXI from "pixi.js"
 import { CHARACTER_HIT_CIRCLES, StageMasterBase } from "./StageMasterBase"
 import type { Stage } from "../Stage"
 import { Actor } from "../../actor/Actor"
-import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
+import { Dir8Appearance, Dir8FrameCount, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
 import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
 
@@ -50,17 +50,17 @@ export class StageMasterEliminate extends StageMasterBase {
       player.position.set(290, 100)
       stage.addActor(player, 'player')
     }
-    const enemies: [string, number, number][] = [
+    const enemies: [string, number, number, Dir8FrameCount?][] = [
       ['/arpg-sample/images/game/04/actor/witch.json', 240, 180],
       ['/arpg-sample/images/game/04/actor/student.json', 260, 120],
-      ['/arpg-sample/images/game/04/actor/slime.json', 280, 140],
+      ['/arpg-sample/images/game/04/actor/slime.json', 280, 140, 2],
       // ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
       // ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
     ]
-    enemies.forEach(([url, x, y]) => {
+    enemies.forEach(([url, x, y, frameCount]) => {
       const dir8State = { direction: 2 }
       const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
-      const enemy = new Actor(new Dir8Appearance(url, dir8State), new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
+      const enemy = new Actor(new Dir8Appearance(url, dir8State, frameCount),new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
       enemy.position.set(x, y)
       stage.addActor(enemy, 'enemy')
     })

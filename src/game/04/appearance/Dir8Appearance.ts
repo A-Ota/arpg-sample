@@ -5,8 +5,12 @@ import { getStage } from "../stage/Stage"
 
 // 何フレームごとに歩行アニメのコマを進めるか
 const ANIMATION_INTERVAL = 16
-// 歩行アニメのコマの並び（スプライトシートのコマ番号）
-const ANIMATION_STEPS = [0, 1, 2, 1]
+// 歩行アニメのコマ数ごとのコマの並び（スプライトシートのコマ番号）
+const ANIMATION_STEPS = {
+  2: [0, 1],
+  3: [0, 1, 2, 1]
+}
+export type Dir8FrameCount = keyof typeof ANIMATION_STEPS
 // 影の画像（この画像の一部を切り出して使う）。stage/Stage.ts の RESOURCE_URLS で事前に読み込む
 export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 
@@ -16,8 +20,11 @@ export class Dir8Appearance extends AppearanceBase {
   private sheet!: PIXI.Spritesheet
   private animationFrame = 0
   private animationIndex = 0
-  constructor (private jsonPath: string, private state: Dir8State) {
+  private steps: number[]
+  // frameCount: スプライトシートの歩行アニメのコマ数（character-{方向}-0 〜 frameCount - 1）
+  constructor (private jsonPath: string, private state: Dir8State, frameCount: Dir8FrameCount = 3) {
     super()
+    this.steps = ANIMATION_STEPS[frameCount]
   }
   // スプライトシートは stage/Stage.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
   protected setup (): void {
@@ -46,7 +53,7 @@ export class Dir8Appearance extends AppearanceBase {
     while (true) {
       if (++this.animationFrame >= ANIMATION_INTERVAL) {
         this.animationFrame = 0
-        this.animationIndex = (this.animationIndex + 1) % ANIMATION_STEPS.length
+        this.animationIndex = (this.animationIndex + 1) % this.steps.length
       }
       this.body.texture = this.currentTexture()
       yield
@@ -59,6 +66,6 @@ export class Dir8Appearance extends AppearanceBase {
         return this.sheet.textures[`character-${this.state.direction}-atk`]
       }
     }
-    return this.sheet.textures[`character-${this.state.direction}-${ANIMATION_STEPS[this.animationIndex]}`]
+    return this.sheet.textures[`character-${this.state.direction}-${this.steps[this.animationIndex]}`]
   }
 }
