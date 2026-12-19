@@ -14,21 +14,30 @@ const DASH_SPEED = 1.4 * 3
 
 // ヒットの何フレーム前までに押された攻撃を連撃として受け付けるか
 const RESERVE_FRAMES_BEFORE_HIT = 4
+// キャンセルで繋げられる回数（1 なら 2 連撃まで）
+const MAX_CHAIN_COUNT = 1
+// 2 撃目の踏み込みの速度（1 フレームあたりのピクセル数）とフレーム数
+const STEP_IN_SPEED = 5
+const STEP_IN_FRAMES = 4
 
-// 攻撃を始める関数。呼ぶと攻撃 1 回分のジェネレーターを返す
-type Attack = () => Generator<void, void, unknown>
+// 攻撃に使う武器
+type Weapon = 'longSword' | 'knife'
 
 export class PlayerRoutine extends RoutineBase {
   public readonly updateDuringHitstop = true
   // 進行中の攻撃。null なら攻撃していない
   private attack: Generator | null = null
+  // 進行中（または最後）の攻撃の武器
+  private attackWeapon: Weapon | null = null
+  // 進行中の攻撃がキャンセルで何回繋がったか（0 なら 1 撃目）
+  private chainCount = 0
   // 進行中の攻撃をキャンセルして次の攻撃を出せる
   private attackCancelable = false
   // 攻撃がヒットしたか
   private hasAttackHit = false
   // 押されたがまだ出していない攻撃（先行入力）。
   // ヒット前は RESERVE_FRAMES_BEFORE_HIT フレームで消え、ヒット後は攻撃が終わるまで残る
-  private reservedAttack: Attack | null = null
+  private reservedAttack: Weapon | null = null
   // reservedAttack が消えるまでの残りフレーム数（ヒットストップ中とヒット後は減らない）
   private reservedFrames = 2
   constructor (private dir8State: Dir8State) {
@@ -66,26 +75,45 @@ export class PlayerRoutine extends RoutineBase {
     this.actor.move(moveX, moveY)
     this.dir8State.direction = direction
   }
-  // 押された攻撃ボタンに対応する攻撃。押されていなければ null
-  private readAttack (): Attack | null {
+  // 押された攻撃ボタンに対応する武器。押されていなければ null
+  private readAttack (): Weapon | null {
     const input = getStage().input
     if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
-      return () => this.swingLongSword()
+      return 'longSword'
     }
     if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {
-      return () => this.stabKnife()
+      return 'knife'
     }
     return null
   }
-  // 武器の Actor を出す。キャンセルされても finally で消す
-  private *swingLongSword (): Generator<void, void, unknown> {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new LongSwordRoutine(this.actor, this.dir8State, () => {
+  // 攻撃 1 回分のジェネレーターを返す
+  private startAttack (weapon: Weapon, chainCount: number): Generator<void, void, unknown> {
+    switch (weapon) {
+      case 'longSword':
+        return this.swingLongSword(chainCount)
+      case 'knife':
+        return this.stabKnife()
+    }
+  }
+  // 向いている方向へ踏み込む
+  private *stepIn (): Generator<void, void, unknown> {
+    for (let i = 0; i < STEP_IN_FRAMES; i++) {
+      const [moveX, moveY] = calcMoveXY(this.dir8State.direction, STEP_IN_SPEED)
+      this.actor.move(moveX, moveY)
+      yield
+    }
+  }
+  // 武器の Actor を出す。キャンセルされても finally で消す。
+  // 2 撃目は踏み込みつつ逆向きに振る
+  private *swingLongSword (chainCount: number): Generator<void, void, unknown> {
+    const mirrored = chainCount === 1
+    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State, mirrored), new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
       this.hasAttackHit = true
     }))
     weapon.position.set(this.actor.x, this.actor.y)
     getStage().addActor(weapon, 'playerShot')
     try {
-      yield* wait(2)
+      yield* mirrored ? this.stepIn() : wait(STEP_IN_FRAMES)
       this.dir8State.attacking = true
       yield* wait(10)
       this.dir8State.attacking = false
@@ -128,10 +156,12 @@ export class PlayerRoutine extends RoutineBase {
           continue
         }
         const next = this.reservedAttack
-        // ヒットした攻撃がキャンセルできるようになったら、今の攻撃を終わらせる（finally で武器が消える）
-        if (this.attack != null && this.attackCancelable && this.hasAttackHit && next != null) {
+        // ヒットした攻撃がキャンセルできるようになったら、同じ武器の攻撃に限り今の攻撃を終わらせて繋ぐ（finally で武器が消える）
+        let chained = false
+        if (this.attack != null && this.attackCancelable && this.hasAttackHit && next === this.attackWeapon && this.chainCount < MAX_CHAIN_COUNT) {
           this.attack.return(undefined)
           this.attack = null
+          chained = true
         }
         if (this.attack != null) {
           this.attack = step(this.attack)
@@ -140,7 +170,9 @@ export class PlayerRoutine extends RoutineBase {
         if (this.attack == null) {
           if (next != null) {
             this.reservedAttack = null
-            this.attack = step(next())
+            this.attackWeapon = next
+            this.chainCount = chained ? this.chainCount + 1 : 0
+            this.attack = step(this.startAttack(next, this.chainCount))
           } else {
             this.move()
           }

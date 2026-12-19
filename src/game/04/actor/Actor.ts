@@ -90,6 +90,10 @@ export class Actor extends PIXI.Container {
       radius
     }))
   }
+  // 指定したクラスの割り込みが実行中か
+  isInterruptedBy (routineClass: abstract new (...args: never[]) => RoutineBase): boolean {
+    return this.interrupters.some(interrupter => interrupter instanceof routineClass)
+  }
   // routine を止めて割り込ませる。同じクラスの割り込みが残っていれば終わらせて（finally が実行される）置き換える
   interrupt (routine: RoutineBase): void {
     this.interrupters = this.interrupters.filter(interrupter => {

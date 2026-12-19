@@ -47,7 +47,10 @@ export class KnifeRoutine extends RoutineBase {
     hitMark.scale.set(0.7)
     hitMark.zOffset = Z_FRONT
     getStage().addActor(hitMark, 'effect')
-    // 相手にダメージを与える。
+    // 相手にダメージを与える。被弾の点滅中に当たったらコンボ
+    if (other.isInterruptedBy(DamagedRoutine)) {
+      console.log('Combo hit (Knife)')
+    }
     other.interrupt(new DamagedRoutine(1))
     other.interrupt(new KnockBackRoutine(this.actor))
     // ヒットストップ

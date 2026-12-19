@@ -10,11 +10,11 @@ const DIRECTION_DEGREES: { [direction: number]: number } = {
   8: 0, 9: 45, 6: 90, 3: 135, 2: 180, 1: 225, 4: 270, 7: 315
 }
 
-// スプライトシートのコマを先頭から 1 回だけ再生する。
+// スプライトシートのコマを先頭から 1 回だけ再生する。mirrored なら左右反転して逆向きに振る
 export class WeaponAppearance extends AppearanceBase {
   private sprite!: PIXI.Sprite
   private textures: PIXI.Texture[] = []
-  constructor (private jsonPath: string, private dir8State: Dir8State) {
+  constructor (private jsonPath: string, private dir8State: Dir8State, private mirrored = false) {
     super()
   }
   // スプライトシートは stage/Stage.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
@@ -27,6 +27,7 @@ export class WeaponAppearance extends AppearanceBase {
     this.textures = Object.keys(sheet.textures).sort().map(name => sheet.textures[name])
     this.sprite = new PIXI.Sprite(this.textures[0])
     this.sprite.anchor.set(0.5, 0.8)
+    this.sprite.scale.x = this.mirrored ? -1 : 1
     this.actor.addChild(this.sprite)
   }
   protected *generateUpdate (): Generator {
