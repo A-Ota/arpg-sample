@@ -51,10 +51,10 @@ export class KnifeRoutine extends RoutineBase {
     if (other.isInterruptedBy(DamagedRoutine)) {
       console.log('Combo hit (Knife)')
     }
-    other.interrupt(new DamagedRoutine(1))
-    other.interrupt(new KnockBackRoutine(this.actor))
+    other.interrupt(new DamagedRoutine(1, 'weak'))
+    other.interrupt(new KnockBackRoutine(this.actor, 'weak'))
     // ヒットストップ
-    getStage().hitStopFrame = 3
+    getStage().hitStopFrame = 6
 
     super.onHit(other)
   }

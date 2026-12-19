@@ -2,13 +2,22 @@ import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { DeadRoutine } from "./DeadRoutine"
 
+type DamageType = 'weak' | 'normal'
+
 // 点滅するフレーム数と、表示・非表示を切り替える間隔（フレーム）
-const DAMAGED_FRAMES = 30
+const DAMAGED_PARAMS: Record<DamageType, { frames: number }> = {
+  weak: {
+    frames: 18
+  },
+  normal: {
+    frames: 24
+  }
+}
 const BLINK_INTERVAL = 3
 
 // 被弾：点滅する。HP が 0 になっていたら点滅後に死亡する。Actor.interrupt で割り込ませて使う
 export class DamagedRoutine extends RoutineBase {
-  constructor (private damage: number) {
+  constructor (private damage: number, private damageType: DamageType = 'normal') {
     super()
   }
   // 被弾した時点で HP を減らす（点滅中に次の被弾で置き換えられても、ダメージは失われない）
@@ -25,7 +34,7 @@ export class DamagedRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
     try {
       this.actor.pauseAnimation = true
-      for (let i = 0; i < DAMAGED_FRAMES; i++) {
+      for (let i = 0; i < DAMAGED_PARAMS[this.damageType].frames; i++) {
         this.actor.visible = Math.floor(i / BLINK_INTERVAL) % 2 === 1
         yield
       }

@@ -118,7 +118,7 @@ export class PlayerRoutine extends RoutineBase {
       yield* wait(10)
       this.dir8State.attacking = false
       this.attackCancelable = true
-      yield* wait(8)
+      yield* wait(11)
     } finally {
       weapon.kill()
       this.dir8State.attacking = false
@@ -134,7 +134,7 @@ export class PlayerRoutine extends RoutineBase {
       this.dir8State.attacking = true
       yield* wait(8)
       this.dir8State.attacking = false
-      yield* wait(6)
+      yield* wait(9)
     } finally {
       weapon.kill()
       this.dir8State.attacking = false
