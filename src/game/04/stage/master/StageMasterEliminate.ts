@@ -32,6 +32,7 @@ export class StageMasterEliminate extends StageMasterBase {
       spritesheet('/arpg-sample/images/game/04/actor/zundamon.json'),
       spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
       spritesheet('/arpg-sample/images/game/04/actor/student.json'),
+      spritesheet('/arpg-sample/images/game/04/actor/slime.json'),
       spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
       spritesheet('/arpg-sample/images/game/04/attack/knife.json'),
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
@@ -52,6 +53,7 @@ export class StageMasterEliminate extends StageMasterBase {
     const enemies: [string, number, number][] = [
       ['/arpg-sample/images/game/04/actor/witch.json', 240, 180],
       ['/arpg-sample/images/game/04/actor/student.json', 260, 120],
+      ['/arpg-sample/images/game/04/actor/slime.json', 280, 140],
       // ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
       // ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
     ]
