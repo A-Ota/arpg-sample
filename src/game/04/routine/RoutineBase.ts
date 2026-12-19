@@ -3,9 +3,10 @@ import { step } from "../Util"
 
 // Actor の振る舞い。派生クラスは generateUpdate で毎フレームの処理を書く
 export abstract class RoutineBase {
-  public actor!: Actor
+  protected actor!: Actor
   private updater: Generator | null = null
-  public abstract readonly updateDuringHitstop: boolean
+  // ヒットストップ中も update を呼ぶか。既定では止める
+  public readonly updateDuringHitstop: boolean = false
   protected abstract generateUpdate (): Generator
   // Actor のコンストラクタや Actor.interrupt から呼ぶ
   init (actor: Actor): void {
