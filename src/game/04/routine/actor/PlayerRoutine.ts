@@ -6,14 +6,64 @@ import { LongSwordRoutine } from "../attack/LongSwordRoutine"
 import { KnifeRoutine } from "../attack/KnifeRoutine"
 import { WeaponAppearance } from "../../appearance/WeaponAppearance"
 import { wait } from "../Util"
+import { step } from "../../Util"
+
 
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
 const WALK_SPEED = 1.4
 const DASH_SPEED = 1.4 * 3
 
+type WeaponType = 'long-sword' | 'knife'
+
+export class WeaponActionRoutine {
+  private updater: Generator | null = null
+  public cancelable = false
+
+  constructor(private parent: PlayerRoutine, private weaponType: WeaponType) {
+    this.updater = this.generateUpdate()
+  }
+  update (): void {
+    this.updater = step(this.updater)
+  }
+  get finished (): boolean {
+    return this.updater == null
+  }
+  public *generateUpdate (): Generator<void, void, unknown> {
+    switch (this.weaponType) {
+      case 'long-sword': {
+        const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.parent.dir8State), new LongSwordRoutine(this.parent.actor, this.parent.dir8State))
+        weapon.position.set(this.parent.actor.x, this.parent.actor.y)
+        getStage().addActor(weapon, 'playerShot')
+        yield* wait(2)
+        this.parent.dir8State.attacking = true
+        yield* wait(10)
+        this.parent.dir8State.attacking = false
+        this.cancelable = true
+        yield* wait(8)
+      }
+        break
+      case 'knife': {
+        const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/knife.json', this.parent.dir8State), new KnifeRoutine(this.parent.actor, this.parent.dir8State))
+        weapon.position.set(this.parent.actor.x, this.parent.actor.y)
+        getStage().addActor(weapon, 'playerShot')
+        this.parent.dir8State.attacking = true
+        yield* wait(8)
+        this.parent.dir8State.attacking = false
+        yield* wait(6)
+      }
+        break
+    }
+  }
+  finalize (): void {
+    const updater = this.updater
+    this.updater = null
+    updater?.return(undefined)
+  }
+}
+
 export class PlayerRoutine extends RoutineBase {
   public readonly updateDuringHitstop = true
-  constructor (private dir8State: Dir8State) {
+  constructor (public dir8State: Dir8State) {
     super()
   }
   // 押されている方向キー（またはゲームパッドの十字キー）から向き（テンキー配置）を求める。押されていなければ null
@@ -48,33 +98,35 @@ export class PlayerRoutine extends RoutineBase {
     this.actor.move(moveX, moveY)
     this.dir8State.direction = direction
   }
-  private *swingLongSword (): Generator<void, void, unknown> {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State), new LongSwordRoutine(this.actor, this.dir8State))
-    weapon.position.set(this.actor.x, this.actor.y)
-    getStage().addActor(weapon, 'playerShot')
-    yield* wait(2)
-    this.dir8State.attacking = true
-    yield* wait(10)
-    this.dir8State.attacking = false
-    yield* wait(8)
-  }
-  private *stabKnife (): Generator<void, void, unknown> {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/knife.json', this.dir8State), new KnifeRoutine(this.actor, this.dir8State))
-    weapon.position.set(this.actor.x, this.actor.y)
-    getStage().addActor(weapon, 'playerShot')
-    this.dir8State.attacking = true
-    yield* wait(8)
-    this.dir8State.attacking = false
-    yield* wait(6)
-  }
+  private weaponActionRoutine: WeaponActionRoutine | null = null
   protected *generateUpdate (): Generator<void, void, unknown> {
     while (true) {
-      this.move()
       const input = getStage().input
-      if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
-        yield* this.swingLongSword()
-      } else if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {
-        yield* this.stabKnife()
+      if (this.weaponActionRoutine != null) {
+        if (this.weaponActionRoutine.finished) {
+          this.weaponActionRoutine = null
+        } else {
+          if (this.weaponActionRoutine.cancelable) {
+            if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
+              this.weaponActionRoutine.finalize()
+              this.weaponActionRoutine = new WeaponActionRoutine(this, 'long-sword')
+            } else if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {
+              this.weaponActionRoutine.finalize()
+              this.weaponActionRoutine = new WeaponActionRoutine(this, 'knife')
+            }
+            this.weaponActionRoutine.update()
+          } else {
+            this.weaponActionRoutine.update()
+          }
+        }
+      } else {
+        if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
+          this.weaponActionRoutine = new WeaponActionRoutine(this, 'long-sword')
+        } else if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {
+          this.weaponActionRoutine = new WeaponActionRoutine(this, 'knife')
+        } else {
+          this.move()
+        }
       }
       yield
     }

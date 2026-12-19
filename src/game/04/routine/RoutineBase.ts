@@ -3,7 +3,7 @@ import { step } from "../Util"
 
 // Actor の振る舞い。派生クラスは generateUpdate で毎フレームの処理を書く
 export abstract class RoutineBase {
-  protected actor!: Actor
+  public actor!: Actor
   private updater: Generator | null = null
   public abstract readonly updateDuringHitstop: boolean
   protected abstract generateUpdate (): Generator
