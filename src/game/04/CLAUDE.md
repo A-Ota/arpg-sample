@@ -54,7 +54,10 @@
 
 ### ヒットストップ
 
-- `stage.hitStopFrame` による**全体停止**。`routine.updateDuringHitstop` が `false` の Actor（既定）は止まる。`PlayerRoutine` は `true` で、停止中も先行入力だけ受け付ける。
+- `stage.hitStopFrame` による**全体停止**。Actor 単位ではなく、通常ルーチン・割り込み・見た目がそれぞれ自分の `updateDuringHitstop`（どれも既定 `false`）に従って止まる。
+  - 通常ルーチン：`PlayerRoutine` は `true` で、停止中も先行入力だけ受け付ける。
+  - 割り込み（`interrupt`）：通常ルーチンの設定に関係なく、割り込み自身の値に従う。
+  - 見た目（Appearance の `generateUpdate`）：ルーチンとは別に判定するので、プレイヤーは入力を受け付けつつ歩行モーションは止まる。ヒットマークの `SpriteSheetAppearance` は `true` で、停止中も再生する。当たり判定の表示は常に更新する。
 - かけるときは `getStage().hitStop(N)` を呼ぶ。`hitStopFrame` に直接代入しない。
 - `onHit` で `hitStop(N)` すると、**次のフレームからちょうど N フレーム**止まる。減算を衝突判定の前に行っているので、ヒットしたフレームの分は数に入らない。
 - 同じフレームに複数ヒットしたときや、止まっている最中に重なったときは、残りの長い方を採る（`Math.max`）。

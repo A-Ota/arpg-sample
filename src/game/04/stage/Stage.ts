@@ -55,7 +55,7 @@ export class Stage {
   public debug = false
   // スロー再生（0.2 倍速）。F2 で切り替える
   public slow = false
-  // ヒットストップの残りフレーム数。0 より大きい間、updateDuringHitstop でない Actor は update されない。
+  // ヒットストップの残りフレーム数。0 より大きい間、ルーチン・割り込み・見た目のうち updateDuringHitstop でないものは進まない。
   // 書き込みは hitStop() から行う
   public hitStopFrame = 0
   // ステージをクリアしたか

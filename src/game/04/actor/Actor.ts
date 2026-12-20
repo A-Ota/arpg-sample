@@ -38,15 +38,21 @@ export class Actor extends PIXI.Container {
     if (!this.exists) {
       return
     }
-    // ヒットストップ中に更新をスキップする対象であれば抜ける
-    if (!this.routine.updateDuringHitstop && getStage().hitStopFrame > 0) {
-      return
-    }
+    const hitStopping = getStage().hitStopFrame > 0
     if (this.interrupters.length > 0) {
-      this.interrupters.forEach(interrupter => interrupter.update())
+      // 割り込みは通常ルーチンの設定に関係なく、割り込み自身の updateDuringHitstop に従う。
+      // 被弾した次のフレームからヒットストップが明けるまで、点滅・ノックバック・空中からの落下は始まらない
+      this.interrupters.forEach(interrupter => {
+        if (!hitStopping || interrupter.updateDuringHitstop) {
+          interrupter.update()
+        }
+      })
       this.interrupters = this.interrupters.filter(interrupter => !interrupter.finished)
     } else {
-      this.routine.update()
+      // ヒットストップ中は更新しないが、ヒットストップ中でも更新をする対象であれば更新する
+      if (!hitStopping || this.routine.updateDuringHitstop) {
+        this.routine.update()
+      }
     }
     this.appearance.update()
     // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）

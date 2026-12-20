@@ -3,6 +3,8 @@ import { AppearanceBase } from "./ApppearanceBase"
 
 // スプライトシートの全コマを JSON の並び順にループ再生するだけの見た目
 export class SpriteSheetAppearance extends AppearanceBase {
+  // ヒットマークはヒットストップ中に再生する
+  public readonly updateDuringHitstop = true
   private sprite!: PIXI.Sprite
   private textures!: PIXI.Texture[]
   // animationInterval: 何フレームごとにコマを進めるか

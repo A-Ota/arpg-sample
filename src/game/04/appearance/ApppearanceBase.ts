@@ -9,6 +9,9 @@ export abstract class AppearanceBase {
   protected actor!: Actor
   private updater: Generator | null = null
   private hitDebug!: PIXI.Graphics
+  // ヒットストップ中も generateUpdate を進めるか。既定では止める（当たり判定の表示は止めない）。
+  // ルーチンや割り込みの updateDuringHitstop とは別に判定するので、入力を受け付け続けるプレイヤーでも見た目は止められる
+  public readonly updateDuringHitstop: boolean = false
   // Actor のコンストラクタは init の完了を待たないので、setup は同期的に初期化する
   protected abstract setup (): void
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -30,7 +33,9 @@ export abstract class AppearanceBase {
   }
   // Actor.update から毎フレーム呼ぶ。generateUpdate が終わった後も当たり判定の表示は更新し続ける
   update (): void {
-    this.updater = step(this.updater)
+    if (this.updateDuringHitstop || getStage().hitStopFrame === 0) {
+      this.updater = step(this.updater)
+    }
     this.refreshHitDebug()
   }
   // Actor.finalize から呼ぶ。generateUpdate を終わらせる（finally が実行される）

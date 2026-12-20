@@ -13,7 +13,7 @@ const FORWARD_OFFSET = 6
 // mirrored なら逆向きに振る（当たり判定を左右反転する）
 export class LongSwordRoutine extends RoutineBase {
   // この一振りで当たった相手
-  private hitActors = new Set<Actor>()
+  private hitActorSet = new Set<Actor>()
   constructor (private parent: Actor, private dir8State: Dir8State, private mirrored: boolean, private onHitCallback: (other: Actor) => void) {
     super()
   }
@@ -44,10 +44,10 @@ export class LongSwordRoutine extends RoutineBase {
   // 当たった位置（武器と相手の円の接点）にヒットマークを出し、相手にダメージを与える
   onHit (other: Actor): void {
     // 一振りで同じ敵に複数回当たらないようにする
-    if (this.hitActors.has(other)) {
+    if (this.hitActorSet.has(other)) {
       return
     }
-    this.hitActors.add(other)
+    this.hitActorSet.add(other)
     this.onHitCallback(other)
     spawnHitMark(this.actor, other)
     // 相手にダメージを与える。被弾の点滅中に当たったらコンボ
