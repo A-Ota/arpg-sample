@@ -26,13 +26,13 @@
 | `actor/Actor.ts` | 全オブジェクト共通の器。見た目（Appearance）と振る舞い（Routine）を受け取る |
 | `appearance/` | 見た目。`Dir8Appearance`（8 方向キャラ）、`WeaponAppearance`（武器の 1 回再生）など |
 | `routine/actor/` | キャラの振る舞い（`PlayerRoutine`、敵 AI） |
-| `routine/attack/` | 攻撃判定を持つ Actor の振る舞い（武器・体当たり） |
+| `routine/attack/` | 攻撃判定を持つ Actor の振る舞い（武器・体当たり・床のトゲ） |
 | `routine/interrupt/` | 割り込み（被弾・ノックバック・死亡） |
 | `routine/effect/` | 演出 |
 | `Util.ts` / `routine/Util.ts` | 共通関数（幾何・ジェネレーター操作 / `wait`・`spawnHitMark`） |
 | `useInputManager.ts` | キーボードとゲームパッド。押下・押した瞬間・離した瞬間 |
 
-素材は `public/images/game/04/{actor,attack,effect,map}/`。URL は `/arpg-sample/images/game/04/...`。新しい素材は `StageMaster*.resourceUrls()` に追加して `Assets.load` させる（スプライトシートは `spritesheet()` で `cachePrefix` を付ける）。
+素材は `public/images/game/04/{actor,attack,effect,gimik,map}/`。URL は `/arpg-sample/images/game/04/...`。新しい素材は `StageMaster*.resourceUrls()` に追加して `Assets.load` させる（スプライトシートは `spritesheet()` で `cachePrefix` を付ける）。
 
 ## コアの仕組み（変えるときは影響範囲を確認する）
 

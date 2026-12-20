@@ -1,16 +1,19 @@
 import * as PIXI from "pixi.js"
 import { CHARACTER_HIT_CIRCLES, StageMasterBase } from "./StageMasterBase"
 import type { Stage } from "../Stage"
-import { Actor } from "../../actor/Actor"
+import { Actor, Z_FLOOR } from "../../actor/Actor"
 import { Dir8Appearance, AnimeStepCount, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
 import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
 import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
+import { FrameSelectAppearance } from "../../appearance/FrameSelectAppearance"
+import { SpikesRoutine } from "../../routine/attack/SpikesRoutine"
 
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
 const MAP1_URL = '/arpg-sample/images/game/04/map/map01.json'
 const MAP2_URL = '/arpg-sample/images/game/04/map/map02.json'
 const MAP_CHIP_URL = '/arpg-sample/images/game/04/map/mapchip.png'
+const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
 // プレイヤーと敵の最大 HP
 const PLAYER_HP = 10
@@ -37,6 +40,7 @@ export class StageMasterEliminate extends StageMasterBase {
       spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
       spritesheet('/arpg-sample/images/game/04/attack/knife.json'),
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
+      spritesheet(SPIKES_URL),
       this.mapUrl,
       MAP_CHIP_URL,
       SHADOW_TEXTURE_URL
@@ -44,6 +48,19 @@ export class StageMasterEliminate extends StageMasterBase {
   }
   setupField (stage: Stage): void {
     stage.field.loadTiledMap(this.mapUrl, MAP_CHIP_URL)
+    // 床のトゲ。マップのタイル（16px）2×2 に合わせて置き、右へいくほど 20 フレームずつ遅れて出る
+    const spikes: [number, number, number][] = [
+      [304, 144, 90],
+      [336, 144, 110],
+      [368, 144, 130]
+    ]
+    spikes.forEach(([x, y, startFrames]) => {
+      const frameState = { frame: 'spikes-down' }
+      const spike = new Actor(new FrameSelectAppearance(SPIKES_URL, frameState), new SpikesRoutine(frameState, startFrames))
+      spike.position.set(x, y)
+      spike.zOffset = Z_FLOOR
+      stage.addActor(spike, 'enemyShot')
+    })
     {
       const dir8State = { direction: 2 }
       const status = { hp: PLAYER_HP, maxHp: PLAYER_HP }

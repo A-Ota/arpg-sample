@@ -5,6 +5,8 @@ import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
 // zOffset に入れると、マップ上のどの位置の Actor よりも手前に描かれる値
 export const Z_FRONT = 10000
+// zOffset に入れると、マップ上のどの位置の Actor よりも奥に描かれる値（床に置くギミックなど）
+export const Z_FLOOR = -10000
 
 // プレイヤーや敵のステータス。生成側で作って Actor に渡し、HP バーなどの表示も同じオブジェクトを参照する
 export type Status = {

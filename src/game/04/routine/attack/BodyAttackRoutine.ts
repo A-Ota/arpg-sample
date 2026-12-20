@@ -12,6 +12,7 @@ const MARGIN = 1
 // 持ち主の当たり判定を毎フレーム写すので、持ち主が死亡して判定がなくなればこちらも当たらなくなる。
 // 消すのは持ち主のルーチン（finally で kill する）
 export class BodyAttackRoutine extends RoutineBase {
+  private hitDelay = 0
   constructor (private parent: Actor) {
     super()
   }
@@ -19,14 +20,16 @@ export class BodyAttackRoutine extends RoutineBase {
     while (true) {
       this.actor.position.set(this.parent.x, this.parent.y)
       this.actor.hitCircles = this.parent.hitCircles.map(circle => ({ ...circle, radius: circle.radius + MARGIN }))
+      this.hitDelay = Math.max(0, this.hitDelay - 1)
       yield
     }
   }
-  // 被弾の点滅中（無敵時間）の相手には当たらない。当たったら接点にヒットマークを出す
   onHit (other: Actor): void {
-    if (other.isInterruptedBy(DamagedRoutine)) {
+    if (this.hitDelay > 0) {
       return
     }
+    // 30フレーム間は攻撃判定がなくなる
+    this.hitDelay = 30
     spawnHitMark(this.actor, other)
     other.interrupt(new DamagedRoutine(1))
     other.interrupt(new KnockBackRoutine(this.actor))

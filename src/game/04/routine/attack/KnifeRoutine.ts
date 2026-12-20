@@ -12,7 +12,7 @@ const FORWARD_OFFSET = 1
 // 持ち主（parent）の位置に追従する。再生が終わったら WeaponAppearance が Actor を消す
 export class KnifeRoutine extends RoutineBase {
   // この一突きで当たった相手
-  private hitActors = new Set<Actor>()
+  private hitActorSet = new Set<Actor>()
   constructor (private parent: Actor, private dir8State: Dir8State) {
     super()
   }
@@ -34,10 +34,10 @@ export class KnifeRoutine extends RoutineBase {
   // 当たった位置（武器と相手の円の接点）にヒットマークを出し、相手にダメージを与える
   onHit (other: Actor): void {
     // 一突きで同じ敵に複数回当たらないようにする
-    if (this.hitActors.has(other)) {
+    if (this.hitActorSet.has(other)) {
       return
     }
-    this.hitActors.add(other)
+    this.hitActorSet.add(other)
     spawnHitMark(this.actor, other)
     // 相手にダメージを与える。被弾の点滅中に当たったらコンボ
     if (other.isInterruptedBy(DamagedRoutine)) {

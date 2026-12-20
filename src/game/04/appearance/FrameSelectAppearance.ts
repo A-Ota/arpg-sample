@@ -1,0 +1,29 @@
+import * as PIXI from "pixi.js"
+import { AppearanceBase } from "./ApppearanceBase"
+
+// どのコマを表示するか。ルーチンと共有し、ルーチン側が書き換える
+export type FrameState = { frame: string }
+
+// スプライトシートのコマのうち、frameState.frame で指定されたコマを表示する見た目。
+// コマ送りをルーチンの状態に合わせたいもの（トゲの出入りなど）に使う
+export class FrameSelectAppearance extends AppearanceBase {
+  private sprite!: PIXI.Sprite
+  private sheet!: PIXI.Spritesheet
+  constructor (private jsonPath: string, private frameState: FrameState) {
+    super()
+  }
+  // スプライトシートは StageMaster の resourceUrls() で事前に PIXI.Assets.load しておくこと
+  protected setup (): void {
+    this.sheet = PIXI.Assets.get<PIXI.Spritesheet>(this.jsonPath)
+    this.sprite = new PIXI.Sprite(this.sheet.textures[this.frameState.frame])
+    this.sprite.anchor.set(0.5, 0.5)
+    this.actor.addChild(this.sprite)
+  }
+  // Actor.update ではルーチンの後に呼ばれるので、同じフレームでルーチンが選んだコマが表示される
+  protected *generateUpdate (): Generator {
+    while (true) {
+      this.sprite.texture = this.sheet.textures[this.frameState.frame]
+      yield
+    }
+  }
+}
