@@ -57,15 +57,21 @@ export class Field extends PIXI.Container {
     this.addChild(this.backgroundLayer, this.shadowLayer, this.sortedLayer, this.airLayer)
   }
   // Tiled のマップを配置し、当たり判定の壁を作る。マップとチップ画像は Assets.load 済みであること
-  public loadTiledMap (mapUrl: string, chipUrl: string) {
+  public loadTiledMap (mapUrl: string, chipUrl: string): void {
     const map = PIXI.Assets.get<TiledMap>(mapUrl)
     const texture = PIXI.Assets.get<PIXI.Texture>(chipUrl)
     this.backgroundLayer.tileset([texture.source])
     this.airLayer.tileset([texture.source])
 
     // マップチップ画像を gid 順に切り出す（gid は firstgid から始まる）
-    const mapChipset = map.tilesets.find(tileset => tileset.name === 'mapchip')!
-    const collisionChipset = map.tilesets.find(tileset => tileset.source === 'collision.json')!
+    const mapChipset = map.tilesets.find(tileset => (tileset as any).name === 'mapchip')
+    if (!mapChipset) {
+      throw new Error('mapchip tileset not found')
+    }
+    const collisionChipset = map.tilesets.find(tileset => tileset.source === 'collision.json')
+    if (!collisionChipset) {
+      throw new Error('collision tileset not found')
+    }
     const chipTextures: PIXI.Texture[] = []
     for (let i = 0; i < mapChipset.tilecount; ++i) {
       const frame = new PIXI.Rectangle(
