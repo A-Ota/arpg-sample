@@ -51,11 +51,14 @@ export class Dir8Appearance extends AppearanceBase {
   }
   protected *generateUpdate (): Generator {
     while (true) {
-      if (++this.animationFrame >= ANIMATION_INTERVAL) {
-        this.animationFrame = 0
-        this.animationIndex = (this.animationIndex + 1) % this.steps.length
+      if (!this.actor.pauseAnimation) {
+        if (++this.animationFrame >= ANIMATION_INTERVAL) {
+          this.animationFrame = 0
+          this.animationIndex = (this.animationIndex + 1) % this.steps.length
+        }
       }
       this.body.texture = this.currentTexture()
+      this.body.y = 8 - (this.state.jumpHeight ?? 0)
       yield
     }
   }

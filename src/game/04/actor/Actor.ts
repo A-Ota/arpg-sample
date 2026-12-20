@@ -48,9 +48,7 @@ export class Actor extends PIXI.Container {
     } else {
       this.routine.update()
     }
-    if (!this.pauseAnimation) {
-      this.appearance.update()
-    }
+    this.appearance.update()
     // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
     this.zIndex = this.y + this.zOffset
   }

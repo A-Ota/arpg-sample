@@ -1,4 +1,4 @@
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_UP, getStage } from "../../stage/Stage"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_X, GAME_PAD_UP, getStage } from "../../stage/Stage"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
@@ -7,10 +7,12 @@ import { KnifeRoutine } from "../attack/KnifeRoutine"
 import { WeaponAppearance } from "../../appearance/WeaponAppearance"
 import { wait } from "../Util"
 import { step } from "../../Util"
+import { DamagedRoutine } from "../interrupt/DamagedRoutine"
+import { FallRoutine } from "../interrupt/FallRoutine"
 
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
-const WALK_SPEED = 1.4
-const DASH_SPEED = 1.4 * 3
+const WALK_SPEED = 1.5
+const DASH_SPEED = WALK_SPEED * 3
 
 // ヒットの何フレーム前までに押された攻撃を連撃として受け付けるか
 const RESERVE_FRAMES_BEFORE_HIT = 4
@@ -19,6 +21,12 @@ const MAX_CHAIN_COUNT = 1
 // 2 撃目の踏み込みの速度（1 フレームあたりのピクセル数）とフレーム数
 const STEP_IN_SPEED = 5
 const STEP_IN_FRAMES = 4
+// ジャンプの初速（1 フレームあたりのピクセル数）、重力（1 フレームごとに速度から引くピクセル数）、頂点で高さを保つフレーム数。
+// 押したフレームを 1 フレーム目として、1〜12 フレーム目に上昇（最高 約 25 ピクセル）、13〜16 フレーム目に頂点で滞空、
+// 17〜26 フレーム目に下降し、27 フレーム目に着地する
+const JUMP_SPEED = 4
+const JUMP_GRAVITY = 0.35
+const JUMP_APEX_HANG_FRAMES = 5
 
 // 攻撃に使う武器
 type Weapon = 'longSword' | 'knife'
@@ -40,6 +48,11 @@ export class PlayerRoutine extends RoutineBase {
   private reservedAttack: Weapon | null = null
   // reservedAttack が消えるまでの残りフレーム数（ヒットストップ中とヒット後は減らない）
   private reservedFrames = 2
+  // 進行中のジャンプ。null でなければジャンプ状態（移動だけ受け付け、攻撃やジャンプの入力は捨てる）。
+  // 高さは見た目のためだけに dir8State.jumpHeight へ書き、判定には使わない
+  private jump: Generator | null = null
+  // ジャンプ中に被弾した。上昇と頂点の滞空を打ち切り、すぐに下降させる
+  private jumpHit = false
   constructor (private dir8State: Dir8State) {
     super()
   }
@@ -85,6 +98,50 @@ export class PlayerRoutine extends RoutineBase {
       return 'knife'
     }
     return null
+  }
+  // ジャンプボタンが押されたか
+  private readJump (): boolean {
+    const input = getStage().input
+    return input.isPressed(KEY_CODE_X) || input.isPressedGamepad(GAME_PAD_X)
+  }
+  // 上昇 → 頂点で滞空 → 下降の順に高さを更新する。高さが 0 以下になったフレームで着地して終わる。
+  // jumpHit が立ったら上昇・滞空を次のフレームで打ち切り、その時点の高さから速度 0 で落ち始める
+  private *leap (): Generator<void, void, unknown> {
+    let height = 0
+    let speed = JUMP_SPEED
+    try {
+      while (speed > 0 && !this.jumpHit) {
+        height += speed
+        this.dir8State.jumpHeight = height
+        yield
+        speed -= JUMP_GRAVITY
+      }
+      for (let i = 0; i < JUMP_APEX_HANG_FRAMES && !this.jumpHit; i++) {
+        yield
+      }
+      speed = Math.min(speed, 0)
+      while (true) {
+        speed -= JUMP_GRAVITY
+        height += speed
+        if (height <= 0) {
+          return
+        }
+        this.dir8State.jumpHeight = height
+        yield
+      }
+    } finally {
+      this.dir8State.jumpHeight = 0
+    }
+  }
+  // 被弾（DamagedRoutine の割り込み）は攻撃側の onHit で入り、その後にこの onHit が呼ばれる。
+  // 割り込み中はこのルーチンが止まり、ジャンプも空中で止まってしまうので、下降に切り替えたジャンプを FallRoutine として割り込みに並べて進める
+  onHit (): void {
+    if (this.jump == null || !this.actor.isInterruptedBy(DamagedRoutine)) {
+      return
+    }
+    this.jumpHit = true
+    this.actor.interrupt(new FallRoutine(this.jump))
+    this.jump = null
   }
   // 攻撃 1 回分のジェネレーターを返す
   private startAttack (weapon: Weapon, chainCount: number): Generator<void, void, unknown> {
@@ -145,13 +202,21 @@ export class PlayerRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
     try {
       while (true) {
-        const pressed = this.readAttack()
+        // ジャンプ中に押された攻撃は先行入力にも残さない（着地と同時に出ないようにする）
+        const pressed = this.jump == null ? this.readAttack() : null
         if (pressed != null) {
           this.reservedAttack = pressed
           this.reservedFrames = RESERVE_FRAMES_BEFORE_HIT
         }
         // ヒットストップ中は武器と一緒に止まり、押された攻撃だけ覚えておく
         if (getStage().hitStopFrame > 0) {
+          yield
+          continue
+        }
+        // ジャンプ中は移動だけ。着地したフレームまではジャンプ状態として扱う
+        if (this.jump != null) {
+          this.jump = step(this.jump)
+          this.move()
           yield
           continue
         }
@@ -174,6 +239,11 @@ export class PlayerRoutine extends RoutineBase {
             this.chainCount = chained ? this.chainCount + 1 : 0
             this.attack = step(this.startAttack(next, this.chainCount))
           } else {
+            // ジャンプは攻撃していないときだけ出せる。押したフレームから浮き、移動もする
+            if (this.readJump()) {
+              this.jumpHit = false
+              this.jump = step(this.leap())
+            }
             this.move()
           }
         } else if (!this.hasAttackHit && --this.reservedFrames < 0) {
@@ -184,6 +254,7 @@ export class PlayerRoutine extends RoutineBase {
       }
     } finally {
       this.attack?.return(undefined)
+      this.jump?.return(undefined)
     }
   }
 }

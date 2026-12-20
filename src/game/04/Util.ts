@@ -1,6 +1,8 @@
 export type Dir8State = {
   direction: number,
   attacking?: boolean
+  // ジャンプで地面から浮いている高さ（ピクセル）。見た目だけに使い、体の絵をこの分だけ上にずらす（影と当たり判定は地面に残る）
+  jumpHeight?: number
 }
 
 export function calcMoveXY (direction: number, speed: number): [number, number] {
