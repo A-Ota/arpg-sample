@@ -55,7 +55,8 @@ export class Stage {
   public debug = false
   // スロー再生（0.2 倍速）。F2 で切り替える
   public slow = false
-  // ヒットストップ残り時間
+  // ヒットストップの残りフレーム数。0 より大きい間、updateDuringHitstop でない Actor は update されない。
+  // 書き込みは hitStop() から行う
   public hitStopFrame = 0
   // ステージをクリアしたか
   private cleared = false
@@ -115,6 +116,11 @@ export class Stage {
       this.input.leaveUpdate()
     }
   }
+  // frames フレームのヒットストップをかける。衝突判定（onHit）から呼ぶと、次のフレームからちょうど frames フレーム止まる。
+  // 同じフレームに複数ヒットしたり、止まっている最中に重なったりしたら、残りの長い方を採る
+  public hitStop (frames: number): void {
+    this.hitStopFrame = Math.max(this.hitStopFrame, frames)
+  }
   public addActor (actor: Actor, actorGroup: ActorGroup): void {
     const actors = this.actorsMap.get(actorGroup)
     if (actors != null) {
@@ -159,6 +165,8 @@ export class Stage {
       this.saveLocalStorage()
     }
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
+    // このフレームの停止を消化してから衝突判定する。判定で hitStop(N) されると、次のフレームから N フレーム止まる
+    this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
     this.collide('playerShot', 'enemy')
     this.collide('enemyShot', 'player')
     this.sweep()
@@ -167,7 +175,6 @@ export class Stage {
     if (player != null) {
       this.field.follow(player)
     }
-    this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
   }
   // 攻撃側グループと受ける側グループの衝突判定。重なっていれば両方の hit を呼ぶ。このフレームで消えた Actor は判定しない
   private collide (attackerGroup: ActorGroup, targetGroup: ActorGroup) {

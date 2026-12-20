@@ -30,7 +30,7 @@ export class BodyAttackRoutine extends RoutineBase {
     spawnHitMark(this.actor, other)
     other.interrupt(new DamagedRoutine(1))
     other.interrupt(new KnockBackRoutine(this.actor))
-    getStage().hitStopFrame = 6  
+    getStage().hitStop(6)
     super.onHit(other)
   }
 }

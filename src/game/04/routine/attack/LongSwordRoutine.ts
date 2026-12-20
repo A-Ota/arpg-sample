@@ -57,7 +57,7 @@ export class LongSwordRoutine extends RoutineBase {
     other.interrupt(new DamagedRoutine(2))
     other.interrupt(new KnockBackRoutine(this.actor))
     // ヒットストップ
-    getStage().hitStopFrame = 6
+    getStage().hitStop(6)
 
     super.onHit(other)
   }

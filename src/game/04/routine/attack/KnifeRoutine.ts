@@ -46,7 +46,7 @@ export class KnifeRoutine extends RoutineBase {
     other.interrupt(new DamagedRoutine(1, 'weak'))
     other.interrupt(new KnockBackRoutine(this.actor, 'weak'))
     // ヒットストップ
-    getStage().hitStopFrame = 6
+    getStage().hitStop(6)
 
     super.onHit(other)
   }
