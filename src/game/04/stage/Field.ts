@@ -64,14 +64,15 @@ export class Field extends PIXI.Container {
     this.airLayer.tileset([texture.source])
 
     // マップチップ画像を gid 順に切り出す（gid は firstgid から始まる）
-    const chipset = map.tilesets.find(tileset => tileset.source == null)!
+    const mapChipset = map.tilesets.find(tileset => tileset.name === 'mapchip')!
+    const collisionChipset = map.tilesets.find(tileset => tileset.source === 'collision.json')!
     const chipTextures: PIXI.Texture[] = []
-    for (let i = 0; i < chipset.tilecount; ++i) {
+    for (let i = 0; i < mapChipset.tilecount; ++i) {
       const frame = new PIXI.Rectangle(
-        (i % chipset.columns) * chipset.tilewidth,
-        Math.floor(i / chipset.columns) * chipset.tileheight,
-        chipset.tilewidth,
-        chipset.tileheight)
+        (i % mapChipset.columns) * mapChipset.tilewidth,
+        Math.floor(i / mapChipset.columns) * mapChipset.tileheight,
+        mapChipset.tilewidth,
+        mapChipset.tileheight)
       // v8 では Texture.frame が読み取り専用なので、範囲を指定して作る
       chipTextures.push(new PIXI.Texture({ source: texture.source, frame }))
     }
@@ -84,11 +85,14 @@ export class Field extends PIXI.Container {
         const x = (index % map.width) * map.tilewidth
         const y = Math.floor(index / map.width) * map.tileheight
         if (layer.name === COLLISION_LAYER_NAME) {
+          const collisionType = gid -collisionChipset.firstgid
           // 当たり判定の種類は今は区別せず、タイル全体を壁にする
-          this.walls.push({ x, y, width: map.tilewidth, height: map.tileheight })
+          if (collisionType === 2) {
+            this.walls.push({ x, y, width: map.tilewidth, height: map.tileheight })
+          }
         } else {
           const tilemap = layer.name === AIR_LAYER_NAME ? this.airLayer : this.backgroundLayer
-          tilemap.tile(chipTextures[gid - chipset.firstgid], x, y)
+          tilemap.tile(chipTextures[gid - mapChipset.firstgid], x, y)
         }
       })
     })

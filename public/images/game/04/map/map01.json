@@ -91,7 +91,7 @@
         }, 
         {
          "firstgid":609,
-         "source":"collosion.json"
+         "source":"collision.json"
         }],
  "tilewidth":16,
  "type":"map",
