@@ -20,15 +20,12 @@ export class DamagedRoutine extends RoutineBase {
   constructor (private damage: number, private damageType: DamageType = 'normal') {
     super()
   }
-  // 被弾した時点で HP を減らす（点滅中に次の被弾で置き換えられても、ダメージは失われない）
+  // 被弾した時点で HP を減らす（点滅中に次の被弾で置き換えられても、ダメージは失われない）。
+  // HP が 0 になっても点滅中（コンボ中）は当たり判定を残し、追撃が当たるようにする。当たり判定は DeadRoutine で消す
   init (actor: Actor): void {
     super.init(actor)
     if (actor.status != null) {
       actor.status.hp = Math.max(0, actor.status.hp - this.damage)
-      // HP が 0 になったら当たり判定をなくし、死亡までの間に再び被弾したり他キャラの移動を妨げたりしないようにする
-      if (actor.status.hp === 0) {
-        actor.hitCircles = []
-      }
     }
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
