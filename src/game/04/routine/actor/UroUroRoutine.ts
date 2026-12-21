@@ -1,6 +1,7 @@
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
 import { wait } from "../Util"
+import { PitFallRoutine } from "../interrupt/PitFallRoutine"
 
 const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
 
@@ -26,6 +27,11 @@ export class UroUroRoutine extends RoutineBase {
       }
       yield
     }
+  }
+
+  // 穴に落ちたら縮んで消える
+  onFallIntoPit (): void {
+    this.actor.interrupt(new PitFallRoutine(this.dir8State))
   }
 
   protected *generateUpdate (): Generator<void, void, unknown> {

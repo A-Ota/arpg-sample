@@ -21,13 +21,13 @@
 | --- | --- |
 | `scene/` | Vue のシーン、`Scene.ts`（遷移・`session`・ステージ/ショップのマスタ）、`Transition.ts`（幕） |
 | `stage/Stage.ts` | メインループ、Actor グループ、衝突判定、ヒットストップ、デバッグ切り替え。`getStage()` で取得 |
-| `stage/Field.ts` | Tiled マップと壁、カメラ追従 |
+| `stage/Field.ts` | Tiled マップと壁・穴、カメラ追従 |
 | `stage/master/` | ステージごとの素材・配置・クリア条件。ルールごとに `StageMasterBase` の派生を作る |
 | `actor/Actor.ts` | 全オブジェクト共通の器。見た目（Appearance）と振る舞い（Routine）を受け取る |
 | `appearance/` | 見た目。`Dir8Appearance`（8 方向キャラ）、`WeaponAppearance`（武器の 1 回再生）など |
 | `routine/actor/` | キャラの振る舞い（`PlayerRoutine`、敵 AI） |
 | `routine/attack/` | 攻撃判定を持つ Actor の振る舞い（武器・体当たり・床のトゲ） |
-| `routine/interrupt/` | 割り込み（被弾・ノックバック・死亡） |
+| `routine/interrupt/` | 割り込み（被弾・ノックバック・死亡・穴への落下） |
 | `routine/effect/` | 演出 |
 | `Util.ts` / `routine/Util.ts` | 共通関数（幾何・ジェネレーター操作 / `wait`・`spawnHitMark`） |
 | `useInputManager.ts` | キーボードとゲームパッド。押下・押した瞬間・離した瞬間 |
@@ -40,7 +40,7 @@
 
 - `Stage.tick` が経過時間を貯め、1/60 秒ごとに `input.enterUpdate()` → `stage.update()` → `input.leaveUpdate()` を回す。
 - **ゲームロジックはすべて「1 フレーム = 1 update」の整数フレームで書く**。`ticker.deltaTime` や ms を戦闘ロジックに持ち込まない（スロー再生 F2 やリフレッシュレートの違いでフレームデータが崩れる）。
-- 1 フレーム内の順序：クリア判定 → デバッグキー → 全 Actor の `update` → `hitStopFrame` を 1 減らす → 衝突判定（`playerShot`×`enemy`、`enemyShot`×`player`）→ `sweep`（消えた Actor の後始末）→ カメラ。
+- 1 フレーム内の順序：クリア判定 → デバッグキー → 全 Actor の `update` → 穴の判定（`dropIntoPits`）→ `hitStopFrame` を 1 減らす → 衝突判定（`playerShot`×`enemy`、`enemyShot`×`player`）→ `sweep`（消えた Actor の後始末）→ カメラ。
 - 衝突は全 Actor が動いた後に判定するので、`onHit` での処理は次フレームの `update` から効く。
 
 ### Actor = Appearance + Routine

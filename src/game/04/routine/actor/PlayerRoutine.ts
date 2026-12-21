@@ -1,3 +1,4 @@
+import * as PIXI from "pixi.js"
 import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_DASH, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_X, GAME_PAD_UP, getStage } from "../../stage/Stage"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
@@ -9,6 +10,7 @@ import { wait } from "../Util"
 import { step } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { FallRoutine } from "../interrupt/FallRoutine"
+import { PitFallRoutine } from "../interrupt/PitFallRoutine"
 
 // 通常の移動速度と、Shift を押している間のダッシュ速度（1 フレームあたりのピクセル数）
 const WALK_SPEED = 1.5
@@ -27,6 +29,8 @@ const STEP_IN_FRAMES = 4
 const JUMP_SPEED = 4
 const JUMP_GRAVITY = 0.35
 const JUMP_APEX_HANG_FRAMES = 5
+// 穴に落ちて復帰したときに受けるダメージ
+const PIT_FALL_DAMAGE = 2
 
 // 攻撃に使う武器
 type Weapon = 'longSword' | 'knife'
@@ -53,6 +57,8 @@ export class PlayerRoutine extends RoutineBase {
   private jump: Generator | null = null
   // ジャンプ中に被弾した。上昇と頂点の滞空を打ち切り、すぐに下降させる
   private jumpHit = false
+  // 最後に穴の外にいた位置。穴に落ちたらここに戻る。毎フレームの最初に書き込むので、初期値は使われない
+  private groundPosition: PIXI.PointData = { x: 0, y: 0 }
   constructor (private dir8State: Dir8State) {
     super()
   }
@@ -143,6 +149,17 @@ export class PlayerRoutine extends RoutineBase {
     this.actor.interrupt(new FallRoutine(this.jump))
     this.jump = null
   }
+  // ジャンプ中は穴の上を飛び越えられる。着地した位置が穴なら、着地したフレームで落ちる
+  holdsPitFall (): boolean {
+    return this.jump != null
+  }
+  // 攻撃中なら取りやめ（武器は finally で消える）、先行入力も捨ててから落ちる。復帰後は何もしていない状態から再開する
+  onFallIntoPit (): void {
+    this.attack?.return(undefined)
+    this.attack = null
+    this.reservedAttack = null
+    this.actor.interrupt(new PitFallRoutine(this.dir8State, { position: this.groundPosition, damage: PIT_FALL_DAMAGE }))
+  }
   // 攻撃 1 回分のジェネレーターを返す
   private startAttack (weapon: Weapon, chainCount: number): Generator<void, void, unknown> {
     switch (weapon) {
@@ -202,6 +219,10 @@ export class PlayerRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
     try {
       while (true) {
+        // 前のフレームの終わりに穴の外にいたなら、そこを復帰位置にする（穴の上を飛び越えている間は更新しない）
+        if (!getStage().field.isPit(this.actor)) {
+          this.groundPosition = { x: this.actor.x, y: this.actor.y }
+        }
         // ジャンプ中に押された攻撃は先行入力にも残さない（着地と同時に出ないようにする）
         const pressed = this.jump == null ? this.readAttack() : null
         if (pressed != null) {

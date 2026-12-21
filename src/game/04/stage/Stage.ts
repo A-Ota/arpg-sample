@@ -165,6 +165,8 @@ export class Stage {
       this.saveLocalStorage()
     }
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
+    // 全員が動いた後の位置で穴に落とす。落下の割り込みは次のフレームの update から進む
+    this.dropIntoPits()
     // このフレームの停止を消化してから衝突判定する。判定で hitStop(N) されると、次のフレームから N フレーム止まる
     this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
     this.collide('playerShot', 'enemy')
@@ -175,6 +177,14 @@ export class Stage {
     if (player != null) {
       this.field.follow(player)
     }
+  }
+  // 中心点が穴に入ったキャラ（プレイヤーと敵）を落とす。ノックバック中やジャンプ中など、落下を保留しているキャラは穴の上にいても落ちない
+  private dropIntoPits () {
+    (['player', 'enemy'] as const).forEach(group => this.actorsMap.get(group)!.forEach(actor => {
+      if (actor.exists && this.field.isPit(actor) && !actor.holdsPitFall()) {
+        actor.fallIntoPit()
+      }
+    }))
   }
   // 攻撃側グループと受ける側グループの衝突判定。重なっていれば両方の hit を呼ぶ。このフレームで消えた Actor は判定しない
   private collide (attackerGroup: ActorGroup, targetGroup: ActorGroup) {

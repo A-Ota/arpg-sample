@@ -114,6 +114,19 @@ export class Actor extends PIXI.Container {
     routine.init(this)
     this.interrupters.push(routine)
   }
+  // 割り込みをすべて終わらせる（finally が実行される）。穴に落ちるときなど、他の割り込みと並べて進めたくない割り込みの前に呼ぶ
+  cancelInterrupts (): void {
+    this.interrupters.forEach(interrupter => interrupter.finalize())
+    this.interrupters = []
+  }
+  // 穴の上にいても落ちずにいる状態か。通常ルーチンと割り込みのどれか 1 つでも保留していれば落ちない
+  holdsPitFall (): boolean {
+    return this.routine.holdsPitFall() || this.interrupters.some(interrupter => interrupter.holdsPitFall())
+  }
+  // 中心点が穴に入ったことを知らせる。どう落ちるかはルーチンが決める
+  fallIntoPit (): void {
+    this.routine.onFallIntoPit()
+  }
   // 他の Actor とぶつかったことを知らせる。どう反応するかはルーチンが決める
   hit (other: Actor): void {
     this.routine.onHit(other)
@@ -125,8 +138,7 @@ export class Actor extends PIXI.Container {
   }
   // Stage が更新ループの外で呼ぶ。コルーチンを終わらせ（ルーチン側の finally が実行される）、Pixi オブジェクトを破棄する
   finalize (): void {
-    this.interrupters.forEach(interrupter => interrupter.finalize())
-    this.interrupters = []
+    this.cancelInterrupts()
     this.routine.finalize()
     this.appearance.finalize()
     // テクスチャは Assets のキャッシュを共有しているので破棄しない（children のみ）

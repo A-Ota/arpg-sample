@@ -6,6 +6,10 @@ export class FallRoutine extends RoutineBase {
   constructor (private jump: Generator) {
     super()
   }
+  // 空中にいる間は穴に落ちない。着地した位置が穴なら、着地したフレームで落ちる
+  holdsPitFall (): boolean {
+    return true
+  }
   // jump に yield* で委ねるので、途中で終わらせても jump の finally（高さを 0 に戻す）が実行される
   protected *generateUpdate (): Generator {
     yield* this.jump

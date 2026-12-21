@@ -30,6 +30,10 @@ export class KnockBackRoutine extends RoutineBase {
     super()
     this.attackerPosition = { x: attacker.x, y: attacker.y }
   }
+  // 吹き飛んでいる間は穴の上を通り過ぎられる。止まった位置が穴なら、終わったフレームで落ちる
+  holdsPitFall (): boolean {
+    return true
+  }
   protected *generateUpdate (): Generator<void, void, unknown> {
     for (let i = 0; i < STARTUP_FRAMES; i++) {
       yield

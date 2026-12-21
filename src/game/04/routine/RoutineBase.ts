@@ -25,6 +25,13 @@ export abstract class RoutineBase {
   onHit (other: Actor): void {
     // console.log(`Hit by ${other}`)
   }
+  // 穴の上にいても落ちずにいる状態か（ノックバック中・ジャンプ中など）。通常ルーチンと割り込みのどれか 1 つでも true なら落ちない
+  holdsPitFall (): boolean {
+    return false
+  }
+  // 中心点が穴に入ったときに Stage から呼ばれる（generateUpdate の外）。落ち方はルーチンが決め、既定では落ちない
+  onFallIntoPit (): void {
+  }
   // generateUpdate を終わらせる（finally が実行される）
   finalize (): void {
     const updater = this.updater

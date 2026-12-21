@@ -51,6 +51,8 @@ export class Field extends PIXI.Container {
   private mapHeight = 0
   // 当たり判定の壁
   public walls: RectLike[] = []
+  // 穴。壁と違って移動は妨げず、中心点が入ったキャラを落とす（Stage.dropIntoPits）
+  public pits: RectLike[] = []
   constructor () {
     super()
     this.sortedLayer.sortableChildren = true
@@ -95,6 +97,8 @@ export class Field extends PIXI.Container {
           // 当たり判定の種類は今は区別せず、タイル全体を壁にする
           if (collisionType === 2) {
             this.walls.push({ x, y, width: map.tilewidth, height: map.tileheight })
+          } else if (collisionType === 3) {
+            this.pits.push({ x, y, width: map.tilewidth, height: map.tileheight })
           }
         } else {
           const tilemap = layer.name === AIR_LAYER_NAME ? this.airLayer : this.backgroundLayer
@@ -104,6 +108,10 @@ export class Field extends PIXI.Container {
     })
     this.mapWidth = map.width * map.tilewidth
     this.mapHeight = map.height * map.tileheight
+  }
+  // 点が穴のタイルの中にあるか。タイルの境目ちょうどは右・下のタイルに属する
+  public isPit (point: PIXI.PointData): boolean {
+    return this.pits.some(pit => pit.x <= point.x && point.x < pit.x + pit.width && pit.y <= point.y && point.y < pit.y + pit.height)
   }
   // Actor を壁などと zIndex で前後関係を持つレイヤーに置く
   public addActor (actor: Actor) {
