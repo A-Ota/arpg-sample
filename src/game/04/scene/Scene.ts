@@ -13,7 +13,10 @@ export type StageInfo = {
 
 export const STAGES: StageInfo[] = [
   { id: 1, name: '草原', reward: 100 },
-  { id: 2, name: '森', reward: 200 }
+  { id: 2, name: '森', reward: 200 },
+  { id: 3, name: 'ダンジョン', reward: 200 },
+  { id: 4, name: '森', reward: 200 },
+  { id: 5, name: '下水道', reward: 200 }
 ]
 
 export type ShopItem = {

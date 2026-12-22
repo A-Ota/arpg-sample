@@ -85,7 +85,7 @@ export class Stage {
   constructor (private app: PIXI.Application, public input: InputManager, stageId: string, public readonly onClear: () => void) {
     current = this
     this.loadLocalStorage()
-    this.screen.scale.set(2.0)
+    this.screen.scale.set(1.0)
     app.stage.addChild(this.screen)
     this.master = new StageMasterEliminate(stageId)
   }

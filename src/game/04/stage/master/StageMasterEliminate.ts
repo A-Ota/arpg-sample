@@ -12,6 +12,9 @@ import { SpikesRoutine } from "../../routine/attack/SpikesRoutine"
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
 const MAP1_URL = '/arpg-sample/images/game/04/map/map01.json'
 const MAP2_URL = '/arpg-sample/images/game/04/map/map02.json'
+const MAP3_URL = '/arpg-sample/images/game/04/map/map03.json'
+const MAP4_URL = '/arpg-sample/images/game/04/map/map04.json'
+const MAP5_URL = '/arpg-sample/images/game/04/map/map05.json'
 const MAP_CHIP_URL = '/arpg-sample/images/game/04/map/mapchip.png'
 const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
@@ -27,7 +30,12 @@ const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: u
 // 敵を全滅させるステージ
 export class StageMasterEliminate extends StageMasterBase {
   private get mapUrl (): string {
-    return Number.parseInt(this.stageId) % 2 === 0 ? MAP1_URL : MAP2_URL
+    const stageNum = Number.parseInt(this.stageId)
+    if (stageNum % 5 === 1) return MAP1_URL
+    if (stageNum % 5 === 2) return MAP2_URL
+    if (stageNum % 5 === 3) return MAP3_URL
+    if (stageNum % 5 === 4) return MAP4_URL
+    return MAP5_URL
   }
   resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
     return [
