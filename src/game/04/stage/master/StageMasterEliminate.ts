@@ -73,7 +73,7 @@ export class StageMasterEliminate extends StageMasterBase {
       const dir8State = { direction: 2 }
       const status = { hp: PLAYER_HP, maxHp: PLAYER_HP }
       const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
-      player.position.set(290, 100)
+      player.position.set(290, 200)
       stage.addActor(player, 'player')
     }
     const enemies: [string, number, number, AnimeStepCount?][] = [
