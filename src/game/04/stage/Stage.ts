@@ -20,7 +20,6 @@ export const KEY_CODE_A = 90 // Z
 export const KEY_CODE_B = 88 // X
 export const KEY_CODE_X = 65 // A
 export const KEY_CODE_Y = 83 // S
-export const KEY_CODE_DASH = 16 // Shift
 export const KEY_CODE_DEBUG = 112 // F1
 export const KEY_CODE_SLOW = 113 // F2
 // standard マッピングの右側 4 ボタン（0:下 1:右 2:左 3:上）を、スーファミの配置（A:右 B:下 X:上 Y:左）に合わせる
