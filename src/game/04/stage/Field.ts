@@ -38,6 +38,18 @@ interface TiledLayer {
   type: 'tilelayer'
   data: number[]
 }
+interface TiledProperty {
+  name: string
+  value: unknown
+}
+function readZOffset (properties?: TiledProperty[]): number | undefined {
+  const value = properties?.find(property => property.name === 'zOffset')?.value
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+interface ObjectTile {
+  texture: PIXI.Texture
+  zOffset: number
+}
 interface TiledObjectLayer {
   name: string
   type: 'objectgroup'
@@ -46,6 +58,7 @@ interface TiledObjectLayer {
   offsetx?: number
   offsety?: number
   objects: {
+    properties?: TiledProperty[]
     gid?: number
     name: string
     x: number
@@ -60,6 +73,7 @@ interface TiledObjectLayer {
 interface ObjectTileset {
   tiles: {
     id: number
+    properties?: TiledProperty[]
     image: string
     x?: number
     y?: number
@@ -173,15 +187,18 @@ export class Field extends PIXI.Container {
       const url = mapUrl.slice(0, mapUrl.lastIndexOf('/') + 1) + objects.source
       const collection = PIXI.Assets.get<ObjectTileset>(url)
       // タイルを削除すると ID が欠番になるので、配列の添字は使わない
-      const textures = new Map<number, PIXI.Texture>()
+      const tiles = new Map<number, ObjectTile>()
       for (const tile of collection.tiles) {
         if (tile.image !== 'mapchip.png') throw new Error('Unsupported object image: ' + tile.image)
         const frame = new PIXI.Rectangle(tile.x ?? 0, tile.y ?? 0, tile.width, tile.height)
-        textures.set(objects.firstgid + tile.id, new PIXI.Texture({ source: texture.source, frame }))
+        tiles.set(objects.firstgid + tile.id, {
+          texture: new PIXI.Texture({ source: texture.source, frame }),
+          zOffset: readZOffset(tile.properties) ?? 0
+        })
       }
       for (const layer of map.layers) {
         if (layer.type === 'objectgroup' && layer.name === 'object' && layer.visible !== false) {
-          this.addMapObjects(layer, textures)
+          this.addMapObjects(layer, tiles)
         }
       }
     }
@@ -192,17 +209,18 @@ export class Field extends PIXI.Container {
   public updateTileAnimation (): void {
     this.tileClock[1] = (this.tileClock[1] + 1) % TILE_LOOP_TICKS
   }
-  private addMapObjects (layer: TiledObjectLayer, textures: Map<number, PIXI.Texture>): void {
+  private addMapObjects (layer: TiledObjectLayer, tiles: Map<number, ObjectTile>): void {
     for (const obj of layer.objects) {
       if (!obj.gid || obj.visible === false) continue
       // GID の上位 4 ビットは反転・回転フラグ
-      const texture = textures.get(obj.gid & 0x0fffffff)
-      if (!texture) continue
-      const sprite = new PIXI.Sprite(texture)
+      const tile = tiles.get(obj.gid & 0x0fffffff)
+      if (!tile) continue
+      const sprite = new PIXI.Sprite(tile.texture)
       sprite.label = obj.name
       // Tiled の左下基準を維持し、足元の Y で Actor と一緒に並べる
       sprite.position.set(obj.x + (layer.offsetx ?? 0), obj.y + (layer.offsety ?? 0))
-      sprite.zIndex = sprite.y
+      // 配置ごとの指定（0 を含む）を優先し、表示位置は変えずに描画順だけ補正する
+      sprite.zIndex = sprite.y + (readZOffset(obj.properties) ?? tile.zOffset)
       sprite.alpha = (layer.opacity ?? 1) * (obj.opacity ?? 1)
       sprite.angle = obj.rotation
       sprite.setSize(obj.width, obj.height)

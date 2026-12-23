@@ -38,6 +38,12 @@
         {
          "height":160,
          "id":2,
+         "properties":[
+                {
+                 "name":"zOffset",
+                 "type":"int",
+                 "value":-16
+                }],
          "image":"mapchip.png",
          "imageheight":1024,
          "imagewidth":1024,
