@@ -51,6 +51,7 @@ export class StageMasterEliminate extends StageMasterBase {
       spritesheet(SPIKES_URL),
       this.mapUrl,
       MAP_CHIP_URL,
+      ...(this.mapUrl === MAP4_URL ? ['/arpg-sample/images/game/04/map/objects.json'] : []),
       SHADOW_TEXTURE_URL
     ]
   }
