@@ -13,25 +13,21 @@ const AIR_LAYER_PREFIX = 'air'
 const GROUND_LAYER_PREFIX = 'ground'
 const COLLISION_LAYER_NAME = 'collision'
 
-// 元タイルの X を維持し、Y=608 から縦にコマを並べる。右端は含まない。
-const TILE_ANIMATIONS = [
-  { left: 32, right: 128, top: 272, frames: 12, ticksPerFrame: 8 }, // 水際
-  { left: 160, right: 176, top: 208, frames: 3, ticksPerFrame: 20 }, // 白い花
-  { left: 208, right: 224, top: 256, frames: 3, ticksPerFrame: 20 }, // 黄色い花
-  { left: 192, right: 208, top: 272, frames: 3, ticksPerFrame: 20 } // 同じ花の右寄せ版
-]
-// 水際は 96 tick で 1 周、花は 48 tick で 1 周
-const TILE_LOOP_TICKS = 96
-
 // Tiled のマップ JSON のうち、使う項目だけ
-interface TiledTileset {
-  firstgid: number
-  // 外部タイルセットの場合はファイル名だけが入り、以下の項目はない
-  source?: string
+interface ChipTileset {
+  name: string
   columns: number
   tilecount: number
   tilewidth: number
   tileheight: number
+  tiles?: { id: number; animation?: { tileid: number; duration: number }[] }[]
+}
+type TiledTileset = { firstgid: number } & (ChipTileset | { source: string })
+interface TileAnimation {
+  frames: { texture: PIXI.Texture; duration: number }[]
+  sprites: PIXI.Sprite[]
+  index: number
+  elapsed: number
 }
 interface TiledLayer {
   name: string
@@ -93,15 +89,15 @@ interface TiledMap {
 // マップと Actor をまとめたもの。カメラに合わせて位置をずらす
 export class Field extends PIXI.Container {
   // 地面など、常に Actor より奥に描くもの
-  private backgroundLayer = new CompositeTilemap()
+  private backgroundLayer = new PIXI.Container()
   // キャラの影の描画順を決めるレイヤー。地面より手前、Actor や壁より奥に描く。
   // 影自体は Actor の子に置いたまま attach するので、位置は Actor に追従し、Actor と一緒に破棄される
   public shadowLayer = new PIXI.RenderLayer()
   // Actor と前後関係を zIndex で並べ替えるもの
   private sortedLayer = new PIXI.Container()
   // 上空。常に Actor より手前に描く
-  private airLayer = new CompositeTilemap()
-  private readonly tileClock: [number, number] = [0, 0]
+  private airLayer = new PIXI.Container()
+  private readonly animations = new Map<number, TileAnimation>()
   private mapWidth = 0
   private mapHeight = 0
   // 当たり判定の壁
@@ -110,8 +106,6 @@ export class Field extends PIXI.Container {
   public pits: RectLike[] = []
   constructor () {
     super()
-    this.backgroundLayer.tileAnim = this.tileClock
-    this.airLayer.tileAnim = this.tileClock
     this.sortedLayer.sortableChildren = true
     this.addChild(this.backgroundLayer, this.shadowLayer, this.sortedLayer, this.airLayer)
   }
@@ -119,15 +113,15 @@ export class Field extends PIXI.Container {
   public loadTiledMap (mapUrl: string, chipUrl: string): void {
     const map = PIXI.Assets.get<TiledMap>(mapUrl)
     const texture = PIXI.Assets.get<PIXI.Texture>(chipUrl)
-    this.backgroundLayer.tileset([texture.source])
-    this.airLayer.tileset([texture.source])
-
-    // マップチップ画像を gid 順に切り出す（gid は firstgid から始まる）
-    const mapChipset = map.tilesets.find(tileset => (tileset as any).name === 'mapchip')
-    if (!mapChipset) {
-      throw new Error('mapchip tileset not found')
-    }
-    const collisionChipset = map.tilesets.find(tileset => tileset.source === 'collision.json')
+    const directory = mapUrl.slice(0, mapUrl.lastIndexOf('/') + 1)
+    const chipRef = map.tilesets.find(set =>
+      'source' in set ? set.source === 'mapchip.json' : set.name === 'mapchip')
+    if (!chipRef) throw new Error('mapchip tileset not found')
+    // firstgid は外部タイルセットを使う場合もマップ側で決まる
+    const mapChipset = 'source' in chipRef
+      ? PIXI.Assets.get<ChipTileset>(directory + chipRef.source)
+      : chipRef
+    const collisionChipset = map.tilesets.find(set => 'source' in set && set.source === 'collision.json')
     if (!collisionChipset) {
       throw new Error('collision tileset not found')
     }
@@ -142,8 +136,25 @@ export class Field extends PIXI.Container {
       chipTextures.push(new PIXI.Texture({ source: texture.source, frame }))
     }
 
+    // animation の tileid はタイルセット内のローカル ID。配置先が違っても同じ時計を共有する
+    for (const tile of mapChipset.tiles ?? []) {
+      if (!tile.animation?.length) continue
+      const frames = tile.animation.map(({ tileid, duration }) => {
+        if (!chipTextures[tileid] || !Number.isInteger(duration) || duration <= 0) {
+          throw new Error(`Invalid animation frame on tile ${tile.id}: ${tileid}, ${duration} ms`)
+        }
+        return { texture: chipTextures[tileid], duration }
+      })
+      this.animations.set(tile.id, { frames, sprites: [], index: 0, elapsed: 0 })
+    }
+
     map.layers.forEach(layer => {
       if (layer.type !== 'tilelayer') return
+      // 静止タイルとアニメーションタイルをレイヤー単位でまとめ、上のレイヤーが必ず手前に来るようにする
+      let parent: PIXI.Container | undefined
+      if (layer.name.startsWith(GROUND_LAYER_PREFIX)) parent = this.backgroundLayer
+      if (layer.name.startsWith(AIR_LAYER_PREFIX)) parent = this.airLayer
+      const tilemap = parent?.addChild(new CompositeTilemap([texture.source]))
       layer.data.forEach((gid, index) => {
         if (gid === 0) {
           return
@@ -158,33 +169,23 @@ export class Field extends PIXI.Container {
           } else if (collisionType === 3) {
             this.pits.push({ x, y, width: map.tilewidth, height: map.tileheight })
           }
-        } else {
-          let tilemap: CompositeTilemap | null = null
-          if (layer.name.startsWith(GROUND_LAYER_PREFIX)) {
-            tilemap = this.backgroundLayer
-          } else if (layer.name.startsWith(AIR_LAYER_PREFIX)) {
-            tilemap = this.airLayer
-          }
-          if (!tilemap) return
-          const chip = chipTextures[gid - mapChipset.firstgid]
-          const frame = chip.frame
-          const animation = TILE_ANIMATIONS.find(a => frame.y === a.top && frame.x >= a.left && frame.x < a.right)
+        } else if (parent && tilemap) {
+          const id = gid - chipRef.firstgid
+          const animation = this.animations.get(id)
           if (animation) {
-            tilemap.tile(chip, x, y, {
-              v: 608,
-              animY: mapChipset.tileheight,
-              animCountY: animation.frames,
-              animDivisor: animation.ticksPerFrame
-            })
+            const sprite = new PIXI.Sprite(animation.frames[0].texture)
+            sprite.position.set(x, y)
+            parent.addChild(sprite)
+            animation.sprites.push(sprite)
           } else {
-            tilemap.tile(chip, x, y)
+            tilemap.tile(chipTextures[id], x, y)
           }
         }
       })
     })
-    const objects = map.tilesets.find(set => set.source === 'objects.json')
-    if (objects) {
-      const url = mapUrl.slice(0, mapUrl.lastIndexOf('/') + 1) + objects.source
+    const objects = map.tilesets.find(set => 'source' in set && set.source === 'objects.json')
+    if (objects && 'source' in objects) {
+      const url = directory + objects.source
       const collection = PIXI.Assets.get<ObjectTileset>(url)
       // タイルを削除すると ID が欠番になるので、配列の添字は使わない
       const tiles = new Map<number, ObjectTile>()
@@ -205,9 +206,21 @@ export class Field extends PIXI.Container {
     this.mapWidth = map.width * map.tilewidth
     this.mapHeight = map.height * map.tileheight
   }
-  // 60Hz のゲーム更新に同期。タイルの再配置はせず、シェーダーの参照位置だけを進める
+  // 1/60 ms 単位の整数で余りを次のコマへ持ち越す。1 回の更新は 1000/60 ms。
   public updateTileAnimation (): void {
-    this.tileClock[1] = (this.tileClock[1] + 1) % TILE_LOOP_TICKS
+    for (const animation of this.animations.values()) {
+      const { frames, sprites } = animation
+      if (!sprites.length) continue
+      animation.elapsed += 1000
+      const previous = animation.index
+      while (animation.elapsed >= frames[animation.index].duration * 60) {
+        animation.elapsed -= frames[animation.index].duration * 60
+        animation.index = (animation.index + 1) % frames.length
+      }
+      if (animation.index !== previous) {
+        for (const sprite of sprites) sprite.texture = frames[animation.index].texture
+      }
+    }
   }
   private addMapObjects (layer: TiledObjectLayer, tiles: Map<number, ObjectTile>): void {
     for (const obj of layer.objects) {

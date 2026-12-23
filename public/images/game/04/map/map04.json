@@ -381,17 +381,8 @@
  "tileheight":16,
  "tilesets":[
         {
-         "columns":64,
          "firstgid":1,
-         "image":"mapchip.png",
-         "imageheight":1024,
-         "imagewidth":1024,
-         "margin":0,
-         "name":"mapchip",
-         "spacing":0,
-         "tilecount":4096,
-         "tileheight":16,
-         "tilewidth":16
+         "source":"mapchip.json"
         }, 
         {
          "firstgid":4097,

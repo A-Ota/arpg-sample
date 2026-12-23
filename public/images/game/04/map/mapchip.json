@@ -1,14 +1,386 @@
-{ "columns":16,
- "image":"mapchip.png",
- "imageheight":608,
- "imagewidth":256,
- "margin":0,
- "name":"mapchip",
- "spacing":0,
- "tilecount":608,
- "tiledversion":"1.4.3",
- "tileheight":16,
- "tilewidth":16,
- "type":"tileset",
- "version":1.4
+{
+  "columns": 64,
+  "image": "mapchip.png",
+  "imageheight": 1024,
+  "imagewidth": 1024,
+  "margin": 0,
+  "name": "mapchip",
+  "spacing": 0,
+  "tilecount": 4096,
+  "tileheight": 16,
+  "tilewidth": 16,
+  "type": "tileset",
+  "version": "1.10",
+  "tiledversion": "1.12.2",
+  "tiles": [
+    {
+      "id": 842,
+      "animation": [
+        {
+          "tileid": 2442,
+          "duration": 333
+        },
+        {
+          "tileid": 2506,
+          "duration": 333
+        },
+        {
+          "tileid": 2570,
+          "duration": 334
+        }
+      ]
+    },
+    {
+      "id": 1037,
+      "animation": [
+        {
+          "tileid": 2445,
+          "duration": 333
+        },
+        {
+          "tileid": 2509,
+          "duration": 333
+        },
+        {
+          "tileid": 2573,
+          "duration": 334
+        }
+      ]
+    },
+    {
+      "id": 1090,
+      "animation": [
+        {
+          "tileid": 2434,
+          "duration": 133
+        },
+        {
+          "tileid": 2498,
+          "duration": 133
+        },
+        {
+          "tileid": 2562,
+          "duration": 134
+        },
+        {
+          "tileid": 2626,
+          "duration": 133
+        },
+        {
+          "tileid": 2690,
+          "duration": 133
+        },
+        {
+          "tileid": 2754,
+          "duration": 134
+        },
+        {
+          "tileid": 2818,
+          "duration": 133
+        },
+        {
+          "tileid": 2882,
+          "duration": 133
+        },
+        {
+          "tileid": 2946,
+          "duration": 134
+        },
+        {
+          "tileid": 3010,
+          "duration": 133
+        },
+        {
+          "tileid": 3074,
+          "duration": 133
+        },
+        {
+          "tileid": 3138,
+          "duration": 134
+        }
+      ]
+    },
+    {
+      "id": 1091,
+      "animation": [
+        {
+          "tileid": 2435,
+          "duration": 133
+        },
+        {
+          "tileid": 2499,
+          "duration": 133
+        },
+        {
+          "tileid": 2563,
+          "duration": 134
+        },
+        {
+          "tileid": 2627,
+          "duration": 133
+        },
+        {
+          "tileid": 2691,
+          "duration": 133
+        },
+        {
+          "tileid": 2755,
+          "duration": 134
+        },
+        {
+          "tileid": 2819,
+          "duration": 133
+        },
+        {
+          "tileid": 2883,
+          "duration": 133
+        },
+        {
+          "tileid": 2947,
+          "duration": 134
+        },
+        {
+          "tileid": 3011,
+          "duration": 133
+        },
+        {
+          "tileid": 3075,
+          "duration": 133
+        },
+        {
+          "tileid": 3139,
+          "duration": 134
+        }
+      ]
+    },
+    {
+      "id": 1092,
+      "animation": [
+        {
+          "tileid": 2436,
+          "duration": 133
+        },
+        {
+          "tileid": 2500,
+          "duration": 133
+        },
+        {
+          "tileid": 2564,
+          "duration": 134
+        },
+        {
+          "tileid": 2628,
+          "duration": 133
+        },
+        {
+          "tileid": 2692,
+          "duration": 133
+        },
+        {
+          "tileid": 2756,
+          "duration": 134
+        },
+        {
+          "tileid": 2820,
+          "duration": 133
+        },
+        {
+          "tileid": 2884,
+          "duration": 133
+        },
+        {
+          "tileid": 2948,
+          "duration": 134
+        },
+        {
+          "tileid": 3012,
+          "duration": 133
+        },
+        {
+          "tileid": 3076,
+          "duration": 133
+        },
+        {
+          "tileid": 3140,
+          "duration": 134
+        }
+      ]
+    },
+    {
+      "id": 1093,
+      "animation": [
+        {
+          "tileid": 2437,
+          "duration": 133
+        },
+        {
+          "tileid": 2501,
+          "duration": 133
+        },
+        {
+          "tileid": 2565,
+          "duration": 134
+        },
+        {
+          "tileid": 2629,
+          "duration": 133
+        },
+        {
+          "tileid": 2693,
+          "duration": 133
+        },
+        {
+          "tileid": 2757,
+          "duration": 134
+        },
+        {
+          "tileid": 2821,
+          "duration": 133
+        },
+        {
+          "tileid": 2885,
+          "duration": 133
+        },
+        {
+          "tileid": 2949,
+          "duration": 134
+        },
+        {
+          "tileid": 3013,
+          "duration": 133
+        },
+        {
+          "tileid": 3077,
+          "duration": 133
+        },
+        {
+          "tileid": 3141,
+          "duration": 134
+        }
+      ]
+    },
+    {
+      "id": 1094,
+      "animation": [
+        {
+          "tileid": 2438,
+          "duration": 133
+        },
+        {
+          "tileid": 2502,
+          "duration": 133
+        },
+        {
+          "tileid": 2566,
+          "duration": 134
+        },
+        {
+          "tileid": 2630,
+          "duration": 133
+        },
+        {
+          "tileid": 2694,
+          "duration": 133
+        },
+        {
+          "tileid": 2758,
+          "duration": 134
+        },
+        {
+          "tileid": 2822,
+          "duration": 133
+        },
+        {
+          "tileid": 2886,
+          "duration": 133
+        },
+        {
+          "tileid": 2950,
+          "duration": 134
+        },
+        {
+          "tileid": 3014,
+          "duration": 133
+        },
+        {
+          "tileid": 3078,
+          "duration": 133
+        },
+        {
+          "tileid": 3142,
+          "duration": 134
+        }
+      ]
+    },
+    {
+      "id": 1095,
+      "animation": [
+        {
+          "tileid": 2439,
+          "duration": 133
+        },
+        {
+          "tileid": 2503,
+          "duration": 133
+        },
+        {
+          "tileid": 2567,
+          "duration": 134
+        },
+        {
+          "tileid": 2631,
+          "duration": 133
+        },
+        {
+          "tileid": 2695,
+          "duration": 133
+        },
+        {
+          "tileid": 2759,
+          "duration": 134
+        },
+        {
+          "tileid": 2823,
+          "duration": 133
+        },
+        {
+          "tileid": 2887,
+          "duration": 133
+        },
+        {
+          "tileid": 2951,
+          "duration": 134
+        },
+        {
+          "tileid": 3015,
+          "duration": 133
+        },
+        {
+          "tileid": 3079,
+          "duration": 133
+        },
+        {
+          "tileid": 3143,
+          "duration": 134
+        }
+      ]
+    },
+    {
+      "id": 1100,
+      "animation": [
+        {
+          "tileid": 2444,
+          "duration": 333
+        },
+        {
+          "tileid": 2508,
+          "duration": 333
+        },
+        {
+          "tileid": 2572,
+          "duration": 334
+        }
+      ]
+    }
+  ]
 }
