@@ -14,11 +14,15 @@ import { PitFallRoutine } from "../interrupt/PitFallRoutine"
 
 // 通常の移動速度（1 フレームあたりのピクセル数）
 const WALK_SPEED = 1.5
-// ダッシュの速度（1 フレームあたりのピクセル数）とフレーム数。押したフレームを 1 フレーム目として、向いている方向へ 12 フレーム走る（54 ピクセル）
+// ダッシュの速度（1 フレームあたりのピクセル数）、速度を保つフレーム数、その後に毎フレーム掛ける減速率。
+// 押したフレームを 1 フレーム目として、1〜8 フレーム目は 4.5、9〜12 フレーム目は 3.6 → 2.9 → 2.3 → 1.8 と減速し、
+// 歩きの速度を下回る 13 フレーム目に終わる（約 47 ピクセル）。
+// ダッシュ中にジャンプすると、空中でもこの速度の変化を同じフレームから続ける
 const DASH_SPEED = WALK_SPEED * 3
-const DASH_FRAMES = 12
-// ダッシュの慣性。ダッシュ中に攻撃やジャンプを出すと、ダッシュの向きへ DASH_SPEED で滑り出す。
-// ジャンプ中は減速せず着地で止まる。攻撃中は毎フレームこの率を掛けて減速し、SLIDE_MIN_SPEED を下回ったら止まる（約 26 ピクセル滑る）
+const DASH_FULL_FRAMES = 12
+const DASH_DECAY = 0.8
+// ダッシュ中に出した攻撃の滑り。その時点のダッシュの速度で滑り出し、
+// 毎フレームこの率を掛けて減速し、SLIDE_MIN_SPEED を下回ったら止まる（速度 4.5 からなら約 26 ピクセル滑る）
 const SLIDE_DECAY = 0.85
 const SLIDE_MIN_SPEED = 0.5
 
@@ -40,6 +44,9 @@ const PIT_FALL_DAMAGE = 2
 
 // 攻撃に使う武器
 type Weapon = 'longSword' | 'knife'
+
+// ダッシュの frame フレーム目（1 始まり）の速度
+const dashSpeedAt = (frame: number): number => frame <= DASH_FULL_FRAMES ? DASH_SPEED : DASH_SPEED * DASH_DECAY ** (frame - DASH_FULL_FRAMES)
 
 export class PlayerRoutine extends RoutineBase {
   public readonly updateDuringHitstop = true
@@ -63,12 +70,13 @@ export class PlayerRoutine extends RoutineBase {
   private jump: Generator | null = null
   // ジャンプ中に被弾した。上昇と頂点の滞空を打ち切り、すぐに下降させる
   private jumpHit = false
-  // ダッシュの残りフレーム数。0 より大きければダッシュ状態（向きは固定、攻撃とジャンプだけ受け付ける）
-  private dashFrames = 0
-  // ダッシュの慣性で攻撃中・ジャンプ中に滑る速度（1 フレームあたりのピクセル数）と向き（テンキー配置）。
-  // ジャンプ中は方向キーで向きが変わるので、滑る向きはダッシュを打ち切った時点の向きで固定する
+  // ダッシュの次に進むフレーム（1 始まり）。0 ならダッシュしていない。
+  // 地上ではダッシュ状態（向きは固定、攻撃とジャンプだけ受け付ける）、空中では慣性として進む
+  private dashFrame = 0
+  // ダッシュの向き（テンキー配置）。空中では方向キーで dir8State の向きが変わるので、慣性の向きはこちらで持つ
+  private dashDirection = 2
+  // ダッシュ中に出した攻撃で滑る速度（1 フレームあたりのピクセル数）。向いている方向へ進む
   private slideSpeed = 0
-  private slideDirection = 2
   // 最後に穴の外にいた位置。穴に落ちたらここに戻る。毎フレームの最初に書き込むので、初期値は使われない
   private groundPosition: PIXI.PointData = { x: 0, y: 0 }
   constructor (private dir8State: Dir8State) {
@@ -126,25 +134,32 @@ export class PlayerRoutine extends RoutineBase {
     const input = getStage().input
     return input.isPressed(KEY_CODE_Y) || input.isPressedGamepad(GAME_PAD_Y)
   }
-  // 向いている方向へダッシュの 1 フレーム分進む
+  // ダッシュを 1 フレーム進め、そのフレームの速度を返す。次のフレームの速度が歩きより遅くなるなら、このフレームで終える
+  private advanceDash (): number {
+    const speed = dashSpeedAt(this.dashFrame)
+    this.dashFrame = dashSpeedAt(this.dashFrame + 1) < WALK_SPEED ? 0 : this.dashFrame + 1
+    return speed
+  }
+  // 地上のダッシュ。方向キーを無視してダッシュの向きへ進む
   private runDash (): void {
-    const [moveX, moveY] = calcMoveXY(this.dir8State.direction, DASH_SPEED)
+    const [moveX, moveY] = calcMoveXY(this.dashDirection, this.advanceDash())
     this.actor.move(moveX, moveY)
-    this.dashFrames--
   }
-  // ダッシュ中なら打ち切り、その向きと速度を慣性として残す
-  private carryDash (): void {
-    if (this.dashFrames <= 0) {
-      return
+  // 空中の移動。ダッシュの慣性と方向キーの移動を足し、速さは慣性と歩きの速い方までに抑える。
+  // ダッシュの後半に跳んでも歩きながらのジャンプより遅くならず、慣性と同じ向きに入れてもダッシュより速くならない
+  private moveInAir (): void {
+    const [inertiaX, inertiaY] = this.dashFrame > 0 ? calcMoveXY(this.dashDirection, this.advanceDash()) : [0, 0]
+    const direction = this.readDirection()
+    const [inputX, inputY] = direction != null ? calcMoveXY(direction, WALK_SPEED) : [0, 0]
+    if (direction != null) {
+      this.dir8State.direction = direction
     }
-    this.dashFrames = 0
-    this.slideSpeed = DASH_SPEED
-    this.slideDirection = this.dir8State.direction
-  }
-  // ダッシュの慣性で 1 フレーム分滑る
-  private slide (): void {
-    const [moveX, moveY] = calcMoveXY(this.slideDirection, this.slideSpeed)
-    this.actor.move(moveX, moveY)
+    const moveX = inertiaX + inputX
+    const moveY = inertiaY + inputY
+    const length = Math.hypot(moveX, moveY)
+    const limit = Math.max(Math.hypot(inertiaX, inertiaY), Math.hypot(inputX, inputY))
+    const rate = length > limit ? limit / length : 1
+    this.actor.move(moveX * rate, moveY * rate)
   }
   // 上昇 → 頂点で滞空 → 下降の順に高さを更新する。高さが 0 以下になったフレームで着地して終わる。
   // jumpHit が立ったら上昇・滞空を次のフレームで打ち切り、その時点の高さから速度 0 で落ち始める
@@ -182,7 +197,7 @@ export class PlayerRoutine extends RoutineBase {
     if (!this.actor.isInterruptedBy(DamagedRoutine)) {
       return
     }
-    this.dashFrames = 0
+    this.dashFrame = 0
     this.slideSpeed = 0
     if (this.jump == null) {
       return
@@ -200,7 +215,7 @@ export class PlayerRoutine extends RoutineBase {
     this.attack?.return(undefined)
     this.attack = null
     this.reservedAttack = null
-    this.dashFrames = 0
+    this.dashFrame = 0
     this.slideSpeed = 0
     this.actor.interrupt(new PitFallRoutine(this.dir8State, { position: this.groundPosition, damage: PIT_FALL_DAMAGE }))
   }
@@ -278,14 +293,11 @@ export class PlayerRoutine extends RoutineBase {
           yield
           continue
         }
-        // ジャンプ中は移動だけ（ダッシュの慣性があれば滑りながら）。着地したフレームまではジャンプ状態として扱い、着地で慣性も止める
+        // ジャンプ中は移動だけ（ダッシュの慣性があれば乗せる）。着地したフレームまではジャンプ状態として扱う。
+        // ダッシュは 12 フレームで終わり、ジャンプより必ず先に切れるので、着地後に慣性は残らない
         if (this.jump != null) {
           this.jump = step(this.jump)
-          this.slide()
-          if (this.jump == null) {
-            this.slideSpeed = 0
-          }
-          this.move()
+          this.moveInAir()
           yield
           continue
         }
@@ -305,26 +317,28 @@ export class PlayerRoutine extends RoutineBase {
           // 攻撃が終わったら滑りも止める
           this.slideSpeed = 0
           if (next != null) {
-            // ダッシュ中に出した攻撃は、ダッシュを打ち切ってその速度で滑り出す
-            this.carryDash()
+            // ダッシュ中に出した攻撃は、ダッシュを打ち切ってその時点の速度で滑り出す
+            if (this.dashFrame > 0) {
+              this.slideSpeed = dashSpeedAt(this.dashFrame)
+              this.dashFrame = 0
+            }
             this.reservedAttack = null
             this.attackWeapon = next
             this.chainCount = chained ? this.chainCount + 1 : 0
             this.attack = step(this.startAttack(next, this.chainCount))
           } else if (this.readJump()) {
-            // ジャンプは攻撃していないときだけ出せる。ダッシュ中なら打ち切って慣性を乗せる。押したフレームから浮き、滑り・移動もする
-            this.carryDash()
+            // ジャンプは攻撃していないときだけ出せる。押したフレームから浮いて移動する。ダッシュ中ならダッシュの続きを慣性として乗せる
             this.jumpHit = false
             this.jump = step(this.leap())
-            this.slide()
-            this.move()
-          } else if (this.dashFrames > 0) {
+            this.moveInAir()
+          } else if (this.dashFrame > 0) {
             // ダッシュ中は方向キーを無視して、押した時点の向きへ走り続ける
             this.runDash()
           } else if (this.readDash()) {
             // ダッシュは攻撃していないときだけ出せる。押した時点の方向キー（押していなければ今の向き）へ、押したフレームから走る
             this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
-            this.dashFrames = DASH_FRAMES
+            this.dashDirection = this.dir8State.direction
+            this.dashFrame = 1
             this.runDash()
           } else {
             this.move()
@@ -335,7 +349,8 @@ export class PlayerRoutine extends RoutineBase {
         }
         // ダッシュの慣性が残っていれば、攻撃中も滑りながら減速する（連撃に繋いでも続く）
         if (this.attack != null && this.slideSpeed > 0) {
-          this.slide()
+          const [moveX, moveY] = calcMoveXY(this.dir8State.direction, this.slideSpeed)
+          this.actor.move(moveX, moveY)
           this.slideSpeed = this.slideSpeed * SLIDE_DECAY < SLIDE_MIN_SPEED ? 0 : this.slideSpeed * SLIDE_DECAY
         }
         yield
