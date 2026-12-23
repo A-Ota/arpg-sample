@@ -9,7 +9,7 @@ export const SCREEN_HEIGHT = 240
 const CAMERA_MARGIN_X = 128
 const CAMERA_MARGIN_Y = 96
 // 上空（Actor より手前に描く）と当たり判定のレイヤー名。それ以外のタイルレイヤーは地面として Actor より奥に描く
-const AIR_LAYER_NAME = 'air'
+const AIR_LAYER_PREFIX = 'air'
 const COLLISION_LAYER_NAME = 'collision'
 
 // Tiled のマップ JSON のうち、使う項目だけ
@@ -101,7 +101,7 @@ export class Field extends PIXI.Container {
             this.pits.push({ x, y, width: map.tilewidth, height: map.tileheight })
           }
         } else {
-          const tilemap = layer.name === AIR_LAYER_NAME ? this.airLayer : this.backgroundLayer
+          const tilemap = layer.name.startsWith(AIR_LAYER_PREFIX) ? this.airLayer : this.backgroundLayer
           tilemap.tile(chipTextures[gid - mapChipset.firstgid], x, y)
         }
       })
