@@ -163,6 +163,7 @@ export class Stage {
       this.slow = !this.slow
       this.saveLocalStorage()
     }
+    this.field.updateTileAnimation()
     this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
     // 全員が動いた後の位置で穴に落とす。落下の割り込みは次のフレームの update から進む
     this.dropIntoPits()

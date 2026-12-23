@@ -13,6 +13,9 @@ const AIR_LAYER_PREFIX = 'air'
 const GROUND_LAYER_PREFIX = 'ground'
 const COLLISION_LAYER_NAME = 'collision'
 
+// mapchip.png の水際 6 枚は元の X 座標のまま、下の空き領域に縦に並べた
+const SHORE = { left: 32, right: 128, top: 272, animationTop: 608, step: 16, frames: 12, ticksPerFrame: 8 }
+
 // Tiled のマップ JSON のうち、使う項目だけ
 interface TiledTileset {
   firstgid: number
@@ -77,6 +80,7 @@ export class Field extends PIXI.Container {
   private sortedLayer = new PIXI.Container()
   // 上空。常に Actor より手前に描く
   private airLayer = new CompositeTilemap()
+  private readonly tileClock: [number, number] = [0, 0]
   private mapWidth = 0
   private mapHeight = 0
   // 当たり判定の壁
@@ -85,6 +89,8 @@ export class Field extends PIXI.Container {
   public pits: RectLike[] = []
   constructor () {
     super()
+    this.backgroundLayer.tileAnim = this.tileClock
+    this.airLayer.tileAnim = this.tileClock
     this.sortedLayer.sortableChildren = true
     this.addChild(this.backgroundLayer, this.shadowLayer, this.sortedLayer, this.airLayer)
   }
@@ -138,7 +144,19 @@ export class Field extends PIXI.Container {
           } else if (layer.name.startsWith(AIR_LAYER_PREFIX)) {
             tilemap = this.airLayer
           }
-          tilemap?.tile(chipTextures[gid - mapChipset.firstgid], x, y)
+          if (!tilemap) return
+          const chip = chipTextures[gid - mapChipset.firstgid]
+          const frame = chip.frame
+          if (frame.y === SHORE.top && frame.x >= SHORE.left && frame.x < SHORE.right) {
+            tilemap.tile(chip, x, y, {
+              v: SHORE.animationTop,
+              animY: SHORE.step,
+              animCountY: SHORE.frames,
+              animDivisor: SHORE.ticksPerFrame
+            })
+          } else {
+            tilemap.tile(chip, x, y)
+          }
         }
       })
     })
@@ -161,6 +179,10 @@ export class Field extends PIXI.Container {
     }
     this.mapWidth = map.width * map.tilewidth
     this.mapHeight = map.height * map.tileheight
+  }
+  // 60Hz のゲーム更新に同期。タイルの再配置はせず、シェーダーの参照位置だけを進める
+  public updateTileAnimation (): void {
+    this.tileClock[1] = (this.tileClock[1] + 1) % (SHORE.frames * SHORE.ticksPerFrame)
   }
   private addMapObjects (layer: TiledObjectLayer, textures: Map<number, PIXI.Texture>): void {
     for (const obj of layer.objects) {
