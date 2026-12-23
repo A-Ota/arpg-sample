@@ -13,8 +13,15 @@ const AIR_LAYER_PREFIX = 'air'
 const GROUND_LAYER_PREFIX = 'ground'
 const COLLISION_LAYER_NAME = 'collision'
 
-// mapchip.png の水際 6 枚は元の X 座標のまま、下の空き領域に縦に並べた
-const SHORE = { left: 32, right: 128, top: 272, animationTop: 608, step: 16, frames: 12, ticksPerFrame: 8 }
+// 元タイルの X を維持し、Y=608 から縦にコマを並べる。右端は含まない。
+const TILE_ANIMATIONS = [
+  { left: 32, right: 128, top: 272, frames: 12, ticksPerFrame: 8 }, // 水際
+  { left: 160, right: 176, top: 208, frames: 3, ticksPerFrame: 20 }, // 白い花
+  { left: 208, right: 224, top: 256, frames: 3, ticksPerFrame: 20 }, // 黄色い花
+  { left: 192, right: 208, top: 272, frames: 3, ticksPerFrame: 20 } // 同じ花の右寄せ版
+]
+// 水際は 96 tick で 1 周、花は 48 tick で 1 周
+const TILE_LOOP_TICKS = 96
 
 // Tiled のマップ JSON のうち、使う項目だけ
 interface TiledTileset {
@@ -147,12 +154,13 @@ export class Field extends PIXI.Container {
           if (!tilemap) return
           const chip = chipTextures[gid - mapChipset.firstgid]
           const frame = chip.frame
-          if (frame.y === SHORE.top && frame.x >= SHORE.left && frame.x < SHORE.right) {
+          const animation = TILE_ANIMATIONS.find(a => frame.y === a.top && frame.x >= a.left && frame.x < a.right)
+          if (animation) {
             tilemap.tile(chip, x, y, {
-              v: SHORE.animationTop,
-              animY: SHORE.step,
-              animCountY: SHORE.frames,
-              animDivisor: SHORE.ticksPerFrame
+              v: 608,
+              animY: mapChipset.tileheight,
+              animCountY: animation.frames,
+              animDivisor: animation.ticksPerFrame
             })
           } else {
             tilemap.tile(chip, x, y)
@@ -182,7 +190,7 @@ export class Field extends PIXI.Container {
   }
   // 60Hz のゲーム更新に同期。タイルの再配置はせず、シェーダーの参照位置だけを進める
   public updateTileAnimation (): void {
-    this.tileClock[1] = (this.tileClock[1] + 1) % (SHORE.frames * SHORE.ticksPerFrame)
+    this.tileClock[1] = (this.tileClock[1] + 1) % TILE_LOOP_TICKS
   }
   private addMapObjects (layer: TiledObjectLayer, textures: Map<number, PIXI.Texture>): void {
     for (const obj of layer.objects) {
