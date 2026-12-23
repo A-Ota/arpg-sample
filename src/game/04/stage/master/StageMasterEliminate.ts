@@ -1,5 +1,6 @@
 import * as PIXI from "pixi.js"
 import { CHARACTER_HIT_CIRCLES, StageMasterBase } from "./StageMasterBase"
+import { STAGES } from "../../scene/Scene"
 import type { Stage } from "../Stage"
 import { Actor, Z_FLOOR } from "../../actor/Actor"
 import { Dir8Appearance, AnimeStepCount, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
@@ -10,12 +11,8 @@ import { FrameSelectAppearance } from "../../appearance/FrameSelectAppearance"
 import { SpikesRoutine } from "../../routine/attack/SpikesRoutine"
 
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
-const MAP1_URL = '/arpg-sample/images/game/04/map/map01.json'
-const MAP2_URL = '/arpg-sample/images/game/04/map/map02.json'
-const MAP3_URL = '/arpg-sample/images/game/04/map/map03.json'
-const MAP4_URL = '/arpg-sample/images/game/04/map/map04.json'
-const MAP5_URL = '/arpg-sample/images/game/04/map/map05.json'
-const MAP_CHIP_URL = '/arpg-sample/images/game/04/map/mapchip.png'
+const MAP_DIR = '/arpg-sample/images/game/04/map/'
+const MAP_CHIP_URL = MAP_DIR + 'mapchip.png'
 const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
 // プレイヤーと敵の最大 HP
@@ -29,14 +26,9 @@ const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: u
 
 // 敵を全滅させるステージ
 export class StageMasterEliminate extends StageMasterBase {
-  private get mapUrl (): string {
-    const stageNum = Number.parseInt(this.stageId)
-    if (stageNum % 5 === 1) return MAP1_URL
-    if (stageNum % 5 === 2) return MAP2_URL
-    if (stageNum % 5 === 3) return MAP3_URL
-    if (stageNum % 5 === 4) return MAP4_URL
-    return MAP5_URL
-  }
+  // 旧ステージの URL から開いた場合は森から開始する
+  private readonly mapName = (STAGES.find(stage => stage.id === Number(this.stageId)) ?? STAGES[0]).map
+  private readonly mapUrl = MAP_DIR + this.mapName + '.json'
   resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
     return [
       spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
@@ -51,20 +43,20 @@ export class StageMasterEliminate extends StageMasterBase {
       spritesheet(SPIKES_URL),
       this.mapUrl,
       MAP_CHIP_URL,
-      ...(this.mapUrl === MAP4_URL ? [
-        '/arpg-sample/images/game/04/map/mapchip.json',
-        '/arpg-sample/images/game/04/map/objects.json'
-      ] : []),
+      MAP_DIR + 'mapchip.json',
+      MAP_DIR + 'objects.json',
       SHADOW_TEXTURE_URL
     ]
   }
   setupField (stage: Stage): void {
     stage.field.loadTiledMap(this.mapUrl, MAP_CHIP_URL)
     // 床のトゲ。マップのタイル（16px）2×2 に合わせて置き、右へいくほど 20 フレームずつ遅れて出る
+    const sewers = this.mapName === 'sewers'
+    const spikeY = sewers ? 112 : 144
     const spikes: [number, number, number][] = [
-      [304, 144, 90],
-      [336, 144, 110],
-      [368, 144, 130]
+      [304, spikeY, 90],
+      [336, spikeY, 110],
+      [368, spikeY, 130]
     ]
     spikes.forEach(([x, y, startFrames]) => {
       const frameState = { frame: 'spikes-down' }
@@ -77,7 +69,8 @@ export class StageMasterEliminate extends StageMasterBase {
       const dir8State = { direction: 2 }
       const status = { hp: PLAYER_HP, maxHp: PLAYER_HP }
       const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
-      player.position.set(290, 200)
+      if (sewers) player.position.set(144, 144)
+      else player.position.set(290, 200)
       stage.addActor(player, 'player')
     }
     const enemies: [string, number, number, AnimeStepCount?][] = [

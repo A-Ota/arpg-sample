@@ -14,6 +14,223 @@
   "tiledversion": "1.12.2",
   "tiles": [
     {
+      "id": 193,
+      "animation": [
+        {
+          "tileid": 2446,
+          "duration": 100
+        },
+        {
+          "tileid": 2574,
+          "duration": 100
+        },
+        {
+          "tileid": 2702,
+          "duration": 100
+        },
+        {
+          "tileid": 2830,
+          "duration": 100
+        },
+        {
+          "tileid": 2958,
+          "duration": 100
+        },
+        {
+          "tileid": 3086,
+          "duration": 100
+        },
+        {
+          "tileid": 3214,
+          "duration": 100
+        },
+        {
+          "tileid": 3342,
+          "duration": 100
+        }
+      ]
+    },
+    {
+      "id": 257,
+      "animation": [
+        {
+          "tileid": 2510,
+          "duration": 100
+        },
+        {
+          "tileid": 2638,
+          "duration": 100
+        },
+        {
+          "tileid": 2766,
+          "duration": 100
+        },
+        {
+          "tileid": 2894,
+          "duration": 100
+        },
+        {
+          "tileid": 3022,
+          "duration": 100
+        },
+        {
+          "tileid": 3150,
+          "duration": 100
+        },
+        {
+          "tileid": 3278,
+          "duration": 100
+        },
+        {
+          "tileid": 3406,
+          "duration": 100
+        }
+      ]
+    },
+    {
+      "id": 322,
+      "animation": [
+        {
+          "tileid": 2511,
+          "duration": 80
+        },
+        {
+          "tileid": 2639,
+          "duration": 80
+        },
+        {
+          "tileid": 2767,
+          "duration": 80
+        },
+        {
+          "tileid": 2895,
+          "duration": 80
+        },
+        {
+          "tileid": 3023,
+          "duration": 80
+        },
+        {
+          "tileid": 3151,
+          "duration": 80
+        },
+        {
+          "tileid": 3279,
+          "duration": 80
+        },
+        {
+          "tileid": 3407,
+          "duration": 80
+        },
+        {
+          "tileid": 3535,
+          "duration": 80
+        },
+        {
+          "tileid": 3663,
+          "duration": 80
+        },
+        {
+          "tileid": 3791,
+          "duration": 80
+        },
+        {
+          "tileid": 3919,
+          "duration": 80
+        }
+      ]
+    },
+    {
+      "id": 323,
+      "animation": [
+        {
+          "tileid": 2512,
+          "duration": 80
+        },
+        {
+          "tileid": 2640,
+          "duration": 80
+        },
+        {
+          "tileid": 2768,
+          "duration": 80
+        },
+        {
+          "tileid": 2896,
+          "duration": 80
+        },
+        {
+          "tileid": 3024,
+          "duration": 80
+        },
+        {
+          "tileid": 3152,
+          "duration": 80
+        },
+        {
+          "tileid": 3280,
+          "duration": 80
+        },
+        {
+          "tileid": 3408,
+          "duration": 80
+        },
+        {
+          "tileid": 3536,
+          "duration": 80
+        },
+        {
+          "tileid": 3664,
+          "duration": 80
+        },
+        {
+          "tileid": 3792,
+          "duration": 80
+        },
+        {
+          "tileid": 3920,
+          "duration": 80
+        }
+      ]
+    },
+    {
+      "id": 643,
+      "animation": [
+        {
+          "tileid": 3470,
+          "duration": 100
+        },
+        {
+          "tileid": 3534,
+          "duration": 100
+        },
+        {
+          "tileid": 3598,
+          "duration": 100
+        },
+        {
+          "tileid": 3662,
+          "duration": 100
+        },
+        {
+          "tileid": 3726,
+          "duration": 100
+        },
+        {
+          "tileid": 3790,
+          "duration": 100
+        },
+        {
+          "tileid": 3854,
+          "duration": 100
+        },
+        {
+          "tileid": 3918,
+          "duration": 100
+        }
+      ]
+    },
+    {
       "id": 842,
       "animation": [
         {
