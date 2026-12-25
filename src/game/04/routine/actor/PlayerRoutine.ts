@@ -33,6 +33,8 @@ const MAX_CHAIN_COUNT = 1
 // 2 撃目の踏み込みの速度（1 フレームあたりのピクセル数）とフレーム数
 const STEP_IN_SPEED = 5
 const STEP_IN_FRAMES = 4
+// 必殺技の発動フレームを含めて停止するフレーム数
+const SPECIAL_CHARGE_FRAMES = 18
 // 必殺技の踏み込みの速度（1 フレームあたりのピクセル数）。フレーム数は 2 撃目と同じで、約 32 ピクセル進む（2 撃目は約 20 ピクセル）
 const SPECIAL_STEP_IN_SPEED = 8
 // ジャンプの初速（1 フレームあたりのピクセル数）、重力（1 フレームごとに速度から引くピクセル数）、頂点で高さを保つフレーム数。
@@ -254,6 +256,17 @@ export class PlayerRoutine extends RoutineBase {
   // 武器の Actor を出す。キャンセルされても finally で消す。
   // 2 撃目（mirrored）は踏み込みつつ逆向きに振る。必殺技（special）は 2 撃目より深く踏み込み、他の攻撃ではキャンセルできない
   private *swingLongSword (mirrored: boolean, special: boolean): Generator<void, void, unknown> {
+    if (special) {
+      // 停止中は generateUpdate が攻撃を進めないので、次にここへ戻るのは停止が明けたフレーム。
+      // 武器の生成と踏み込みを同時に始めるため、その直前で止める
+      this.dir8State.specialChargeFrames = SPECIAL_CHARGE_FRAMES
+      getStage().hitStop(SPECIAL_CHARGE_FRAMES)
+      try {
+        yield
+      } finally {
+        this.dir8State.specialChargeFrames = 0
+      }
+    }
     const jsonPath = special ? '/arpg-sample/images/game/04/attack/long-sword-sp.json' : '/arpg-sample/images/game/04/attack/long-sword.json'
     const weapon = new Actor(new WeaponAppearance(jsonPath, this.dir8State, mirrored), new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
       this.hasAttackHit = true
@@ -367,7 +380,7 @@ export class PlayerRoutine extends RoutineBase {
           this.reservedAttack = null
         }
         // ダッシュの慣性が残っていれば、攻撃中も滑りながら減速する（連撃に繋いでも続く）
-        if (this.attack != null && this.slideSpeed > 0) {
+        if (this.attack != null && this.slideSpeed > 0 && getStage().hitStopFrame === 0) {
           const [moveX, moveY] = calcMoveXY(this.dir8State.direction, this.slideSpeed)
           this.actor.move(moveX, moveY)
           this.slideSpeed = this.slideSpeed * SLIDE_DECAY < SLIDE_MIN_SPEED ? 0 : this.slideSpeed * SLIDE_DECAY

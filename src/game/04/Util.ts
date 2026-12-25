@@ -1,6 +1,8 @@
 export type Dir8State = {
   direction: number,
   attacking?: boolean
+  // 必殺技の発動演出中だけ、ヒットストップの総フレーム数を持つ
+  specialChargeFrames?: number
   // ジャンプで地面から浮いている高さ（ピクセル）。見た目だけに使い、体の絵をこの分だけ上にずらす（影と当たり判定は地面に残る）
   jumpHeight?: number
 }

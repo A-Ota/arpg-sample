@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js"
 import { AppearanceBase } from "./ApppearanceBase"
 import { Dir8State } from "../Util"
 import { getStage } from "../stage/Stage"
+import { SpecialCharge } from "./SpecialCharge"
 
 // 何フレームごとに歩行アニメのコマを進めるか
 const ANIMATION_INTERVAL = 16
@@ -17,6 +18,7 @@ export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 // 8 方向のキャラクターの見た目。スプライトシートの character-{方向}-{コマ} を使う
 export class Dir8Appearance extends AppearanceBase {
   private body!: PIXI.Sprite
+  private charge?: SpecialCharge
   private sheet!: PIXI.Spritesheet
   private animationFrame = 0
   private animationIndex = 0
@@ -48,6 +50,18 @@ export class Dir8Appearance extends AppearanceBase {
     this.body.anchor.set(0.5, 1)
     this.body.y = 8
     this.actor.addChild(shadow, this.body)
+  }
+  // 歩行アニメは通常のヒットストップと同じく止め、発動演出だけ残りフレーム数に合わせて進める
+  update (): void {
+    super.update()
+    const duration = this.state.specialChargeFrames
+    if (duration) {
+      // 体のすぐ手前に重ね、デバッグ用の当たり判定は隠さない
+      this.charge ??= this.actor.addChildAt(new SpecialCharge(this.body), this.actor.getChildIndex(this.body) + 1)
+      this.charge.showFrame(duration - getStage().hitStopFrame, duration)
+    } else if (this.charge) {
+      this.charge.visible = false
+    }
   }
   protected *generateUpdate (): Generator {
     while (true) {
