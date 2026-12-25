@@ -55,20 +55,23 @@ export class Actor extends PIXI.Container {
       }
     }
     this.appearance.update()
-    // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
+    this.updateZIndex()
+  }
+  // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）
+  updateZIndex (): void {
     this.zIndex = this.y + this.zOffset
   }
   // (dx, dy) だけ動かす。X → Y の順に 1 軸ずつ動かし、壁や他キャラにぶつかる場合は接する位置で止まる（もう片方の軸は動けるので沿って滑る）。
-  // 要求どおりに動けなかったら true を返す
-  move (dx: number, dy: number): boolean {
-    const movedX = this.limitMove('x', dx)
+  // 要求どおりに動けなかったら true を返す。blockedByWall を渡すと、壁で進めなかった分だけを符号付きで書き込む
+  move (dx: number, dy: number, blockedByWall?: PIXI.PointData): boolean {
+    const movedX = this.limitMove('x', dx, blockedByWall)
     this.x += movedX
-    const movedY = this.limitMove('y', dy)
+    const movedY = this.limitMove('y', dy, blockedByWall)
     this.y += movedY
     return movedX !== dx || movedY !== dy
   }
   // 現在位置から指定の軸方向に distance だけ動かすとき、他キャラと壁にぶつからずに進める距離を返す
-  private limitMove (axis: 'x' | 'y', distance: number): number {
+  private limitMove (axis: 'x' | 'y', distance: number, blockedByWall?: PIXI.PointData): number {
     // 他キャラ（円）。このフレームで先に動いた Actor は移動後の位置で判定される。
     // 動きを妨げるのはキャラ（プレイヤーと敵）だけで、武器や体当たりなどの攻撃判定は通り抜ける（止まると攻撃判定に重ならなくなる）
     let rate = 1
@@ -86,7 +89,13 @@ export class Actor extends PIXI.Container {
     }))
     // 壁（矩形）
     const half = this.hitSize / 2
-    return sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, distance * rate, getStage().field.walls)
+    const beforeWall = distance * rate
+    const moved = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, beforeWall, stage.field.walls)
+    if (blockedByWall) {
+      // 他キャラより手前に壁があった場合だけ、壁に着いた後の残りを返す
+      blockedByWall[axis] = moved === beforeWall ? 0 : distance - moved
+    }
+    return moved
   }
   // hitCircles をゲーム内の座標に変換して返す（オフセットを rotation で回転させ、Actor の位置を足す）
   worldHitCircles (): CircleLike[] {

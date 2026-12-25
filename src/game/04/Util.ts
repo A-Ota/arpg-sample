@@ -44,7 +44,7 @@ export interface CircleLike {
 }
 
 // 浮動小数点の誤差で「ぴったり接している」状態を重なりと判定しないための許容量
-const EPSILON = 1e-6
+export const EPSILON = 1e-6
 
 // 円の一覧 a と b から、重なっている組（接しているだけは除く）を 1 つ探して返す。なければ null
 export function findOverlap (a: readonly CircleLike[], b: readonly CircleLike[]): [CircleLike, CircleLike] | null {

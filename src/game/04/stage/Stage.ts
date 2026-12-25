@@ -3,7 +3,7 @@ import { Actor } from "../actor/Actor"
 import { TextAppearance } from "../appearance/TextAppearance"
 import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { Field } from "./Field"
-import { circlesOverlap } from "../Util"
+import { circlesOverlap, EPSILON } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
@@ -49,16 +49,19 @@ export class Stage {
   // ヒットストップの残りフレーム数。0 より大きい間、ルーチン・割り込み・見た目のうち updateDuringHitstop でないものは進まない。
   // 書き込みは hitStop() から行う
   public hitStopFrame = 0
+  // このフレームに壁に押し付けられた敵からプレイヤーに返す移動量の合計と敵の数
+  private readonly wallRecoil = { x: 0, y: 0, count: 0 }
   // ステージをクリアしたか
   private cleared = false
   // マップ・キャラ配置・ルールを決めるマスタ
   public master: StageMasterBase
   // マップと Actor をまとめたもの。リソースが必要なので start() で作る
   public field!: Field
+  // 更新順。敵のノックバックとプレイヤーの押し戻しを済ませてから武器を追従させる
   public actorsMap: Map<ActorGroup, Actor[]> = new Map([
     ['player', []],
-    ['playerShot', []],
     ['enemy', []],
+    ['playerShot', []],
     ['enemyShot', []],
     ['effect', []],
     ['ui', []]
@@ -112,6 +115,31 @@ export class Stage {
   public hitStop (frames: number): void {
     this.hitStopFrame = Math.max(this.hitStopFrame, frames)
   }
+  private get player (): Actor | undefined {
+    return this.actorsMap.get('player')?.[0]
+  }
+  // 壁に遮られた成分だけを逆向きに返す。体当たりやトゲによるプレイヤーの被弾は対象外
+  public addWallRecoil (attacker: Actor, blocked: PIXI.PointData): void {
+    if (attacker !== this.player || Math.hypot(blocked.x, blocked.y) < EPSILON) {
+      return
+    }
+    this.wallRecoil.x -= blocked.x
+    this.wallRecoil.y -= blocked.y
+    this.wallRecoil.count++
+  }
+  // 複数の敵を同時に押しても人数分の勢いがつかないよう平均し、攻撃や連撃を中断せずに動かす
+  private applyWallRecoil (): void {
+    const recoil = this.wallRecoil
+    if (recoil.count === 0) {
+      return
+    }
+    const player = this.player
+    if (player?.exists && player.hitCircles.length > 0) {
+      player.move(recoil.x / recoil.count, recoil.y / recoil.count)
+      player.updateZIndex()
+    }
+    recoil.x = recoil.y = recoil.count = 0
+  }
   public addActor (actor: Actor, actorGroup: ActorGroup): void {
     const actors = this.actorsMap.get(actorGroup)
     if (actors != null) {
@@ -156,7 +184,12 @@ export class Stage {
       this.saveLocalStorage()
     }
     this.field.updateTileAnimation()
-    this.actorsMap.forEach(actors => actors.forEach(actor => actor.update()))
+    this.actorsMap.forEach((actors, group) => {
+      actors.forEach(actor => actor.update())
+      if (group === 'enemy') {
+        this.applyWallRecoil()
+      }
+    })
     // 全員が動いた後の位置で穴に落とす。落下の割り込みは次のフレームの update から進む
     this.dropIntoPits()
     // このフレームの停止を消化してから衝突判定する。判定で hitStop(N) されると、次のフレームから N フレーム止まる
@@ -165,7 +198,7 @@ export class Stage {
     this.collide('enemyShot', 'player')
     this.sweep()
     // プレイヤーが死亡して消えた後はカメラを止める
-    const player = this.actorsMap.get('player')![0]
+    const player = this.player
     if (player != null) {
       this.field.follow(player)
     }

@@ -1,5 +1,6 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../../actor/Actor"
+import { getStage } from "../../stage/Stage"
 import { RoutineBase } from "../RoutineBase"
 
 type KnockBackType = 'weak' | 'normal'
@@ -24,9 +25,9 @@ const KNOCKBACK_DECAY = 0.85
 
 // ノックバック：攻撃者から自分へ向かう方向に吹き飛ぶ。Actor.interrupt で割り込ませて使う
 export class KnockBackRoutine extends RoutineBase {
-  // 攻撃者の位置。攻撃者はこのフレームで消えて破棄されることがあるので、生成時に写しておく
-  private attackerPosition: PIXI.PointData
-  constructor (attacker: Actor, private knockBackType: KnockBackType = 'normal') {
+  // 攻撃者が移動・消滅しても方向が変わらないように、命中時の位置を写しておく
+  private readonly attackerPosition: PIXI.PointData
+  constructor (private readonly attacker: Actor, private knockBackType: KnockBackType = 'normal') {
     super()
     this.attackerPosition = { x: attacker.x, y: attacker.y }
   }
@@ -41,9 +42,12 @@ export class KnockBackRoutine extends RoutineBase {
     const angle = Math.atan2(this.actor.y - this.attackerPosition.y, this.actor.x - this.attackerPosition.x)
     const dx = Math.cos(angle)
     const dy = Math.sin(angle)
+    const blockedByWall = { x: 0, y: 0 }
     let speed = KNOCKBACK_PARAMS[this.knockBackType].speed
     for (let i = 0; i < KNOCKBACK_PARAMS[this.knockBackType].frames; i++) {
-      this.actor.move(dx * speed, dy * speed)
+      // 壁に着いたフレームの端数も、以後の減衰した移動量も、そのフレームのうちに返す
+      this.actor.move(dx * speed, dy * speed, blockedByWall)
+      getStage().addWallRecoil(this.attacker, blockedByWall)
       speed *= KNOCKBACK_DECAY
       yield
     }
