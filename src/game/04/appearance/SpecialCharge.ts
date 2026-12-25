@@ -1,8 +1,7 @@
 import * as PIXI from "pixi.js"
 
-// 白と通常色を切り替える間隔、2 本目の輪を出すまでの遅れ（フレーム）
-const BLINK_INTERVAL = 3
-const RING_DELAY = 4
+// 白と通常色を切り替える間隔
+const BLINK_INTERVAL = 5
 // 輪の初期半径と、足元から体の中心までの高さ（ピクセル）
 const RADIUS = 54
 const CENTER_HEIGHT = 8
@@ -35,11 +34,10 @@ export class SpecialCharge extends PIXI.Graphics {
       this.texture(this.flash, 0xFFFFFF, -this.flash.width / 2, this.body.y - this.y - this.flash.height)
     }
     // 先の輪が収束したところから中心を光らせ、最後のフレームで後の輪も収束させる
-    const travel = duration - 1 - RING_DELAY
+    const travel = duration - 1
     this.drawRing(frame / travel)
-    this.drawRing((frame - RING_DELAY) / travel)
     if (frame >= travel) {
-      const size = 4 + 10 * (frame - travel) / RING_DELAY
+      const size = 4 + 10 * (frame - travel)
       this.star(0, 0, 4, size + 3, 4).fill({ color: GOLD, alpha: 0.8 })
       this.star(0, 0, 4, size, 3).fill(0xFFFFFF)
     }
