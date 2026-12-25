@@ -55,7 +55,7 @@ export class LongSwordRoutine extends RoutineBase {
       console.log('Combo hit (LongSword)')
     }
     other.interrupt(new DamagedRoutine(2))
-    other.interrupt(new KnockBackRoutine(this.actor))
+    other.interrupt(new KnockBackRoutine(this.parent))
     // ヒットストップ
     getStage().hitStop(6)
 
