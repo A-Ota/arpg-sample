@@ -1,5 +1,5 @@
 import * as PIXI from "pixi.js"
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SHIFT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_X, GAME_PAD_Y, GAME_PAD_UP, getStage } from "../../stage/Stage"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SHIFT, KEY_CODE_UP, getStage } from "../../stage/Stage"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
@@ -89,10 +89,10 @@ export class PlayerRoutine extends RoutineBase {
   // 押されている方向キー（またはゲームパッドの十字キー）から向き（テンキー配置）を求める。押されていなければ null
   private readDirection (): number | null {
     const input = getStage().input
-    const left = input.isPressing(KEY_CODE_LEFT) || input.isPressingGamepad(GAME_PAD_LEFT)
-    const right = input.isPressing(KEY_CODE_RIGHT) || input.isPressingGamepad(GAME_PAD_RIGHT)
-    const up = input.isPressing(KEY_CODE_UP) || input.isPressingGamepad(GAME_PAD_UP)
-    const down = input.isPressing(KEY_CODE_DOWN) || input.isPressingGamepad(GAME_PAD_DOWN)
+    const left = input.isPressing(KEY_CODE_LEFT)
+    const right = input.isPressing(KEY_CODE_RIGHT)
+    const up = input.isPressing(KEY_CODE_UP)
+    const down = input.isPressing(KEY_CODE_DOWN)
     if (left) {
       return down ? 1 : up ? 7 : 4
     }
@@ -121,23 +121,21 @@ export class PlayerRoutine extends RoutineBase {
   // 必殺技かどうかはボタンを押した瞬間の SHIFT で決まり、先行入力の間に離しても変わらない
   private readAttack (): Weapon | null {
     const input = getStage().input
-    if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
+    if (input.isPressed(KEY_CODE_A)) {
       return input.isPressing(KEY_CODE_SHIFT) ? 'longSwordSpecial' : 'longSword'
     }
-    if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {
+    if (input.isPressed(KEY_CODE_B)) {
       return 'knife'
     }
     return null
   }
   // ジャンプボタンが押されたか
   private readJump (): boolean {
-    const input = getStage().input
-    return input.isPressed(KEY_CODE_X) || input.isPressedGamepad(GAME_PAD_X)
+    return getStage().input.isPressed(KEY_CODE_X)
   }
   // ダッシュボタンが押されたか
   private readDash (): boolean {
-    const input = getStage().input
-    return input.isPressed(KEY_CODE_Y) || input.isPressedGamepad(GAME_PAD_Y)
+    return getStage().input.isPressed(KEY_CODE_Y)
   }
   // ダッシュを 1 フレーム進め、そのフレームの速度を返す。次のフレームの速度が歩きより遅くなるなら、このフレームで終える
   private advanceDash (): number {

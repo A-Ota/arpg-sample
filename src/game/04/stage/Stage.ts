@@ -23,15 +23,6 @@ export const KEY_CODE_Y = 83 // S
 export const KEY_CODE_SHIFT = 16 // 押しながら行動すると必殺技になる
 export const KEY_CODE_DEBUG = 112 // F1
 export const KEY_CODE_SLOW = 113 // F2
-// standard マッピングの右側 4 ボタン（0:下 1:右 2:左 3:上）を、スーファミの配置（A:右 B:下 X:上 Y:左）に合わせる
-export const GAME_PAD_A = 1
-export const GAME_PAD_B = 0
-export const GAME_PAD_X = 3
-export const GAME_PAD_Y = 2
-export const GAME_PAD_UP = 12
-export const GAME_PAD_RIGHT = 15
-export const GAME_PAD_DOWN = 13
-export const GAME_PAD_LEFT = 14
 
 // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
 // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。

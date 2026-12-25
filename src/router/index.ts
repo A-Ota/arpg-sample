@@ -134,6 +134,10 @@ const routes = [
         component: () => import('../game/04/scene/TitleScene.vue')
       },
       {
+        path: 'controller',
+        component: () => import('../game/04/scene/ControllerScene.vue')
+      },
+      {
         path: 'camp',
         component: () => import('../game/04/scene/CampScene.vue')
       },
