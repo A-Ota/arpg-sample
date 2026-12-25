@@ -1,5 +1,5 @@
 import * as PIXI from "pixi.js"
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_X, GAME_PAD_Y, GAME_PAD_UP, getStage } from "../../stage/Stage"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SHIFT, KEY_CODE_UP, GAME_PAD_DOWN, GAME_PAD_LEFT, GAME_PAD_RIGHT, GAME_PAD_A, GAME_PAD_B, GAME_PAD_X, GAME_PAD_Y, GAME_PAD_UP, getStage } from "../../stage/Stage"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
@@ -28,11 +28,13 @@ const SLIDE_MIN_SPEED = 0.5
 
 // ヒットの何フレーム前までに押された攻撃を連撃として受け付けるか
 const RESERVE_FRAMES_BEFORE_HIT = 4
-// キャンセルで繋げられる回数（1 なら 2 連撃まで）
+// 通常攻撃どうしをキャンセルで繋げられる回数（1 なら 2 連撃まで）。必殺技へのキャンセルは数に入れない
 const MAX_CHAIN_COUNT = 1
 // 2 撃目の踏み込みの速度（1 フレームあたりのピクセル数）とフレーム数
 const STEP_IN_SPEED = 5
 const STEP_IN_FRAMES = 4
+// 必殺技の踏み込みの速度（1 フレームあたりのピクセル数）。フレーム数は 2 撃目と同じで、約 32 ピクセル進む（2 撃目は約 20 ピクセル）
+const SPECIAL_STEP_IN_SPEED = 8
 // ジャンプの初速（1 フレームあたりのピクセル数）、重力（1 フレームごとに速度から引くピクセル数）、頂点で高さを保つフレーム数。
 // 押したフレームを 1 フレーム目として、1〜12 フレーム目に上昇（最高 約 25 ピクセル）、13〜16 フレーム目に頂点で滞空、
 // 17〜26 フレーム目に下降し、27 フレーム目に着地する
@@ -42,8 +44,8 @@ const JUMP_APEX_HANG_FRAMES = 5
 // 穴に落ちて復帰したときに受けるダメージ
 const PIT_FALL_DAMAGE = 2
 
-// 攻撃に使う武器
-type Weapon = 'longSword' | 'knife'
+// 攻撃に使う武器。必殺技は通常攻撃と別の武器として扱う
+type Weapon = 'longSword' | 'longSwordSpecial' | 'knife'
 
 // ダッシュの frame フレーム目（1 始まり）の速度
 const dashSpeedAt = (frame: number): number => frame <= DASH_FULL_FRAMES ? DASH_SPEED : DASH_SPEED * DASH_DECAY ** (frame - DASH_FULL_FRAMES)
@@ -113,11 +115,12 @@ export class PlayerRoutine extends RoutineBase {
     this.actor.move(moveX, moveY)
     this.dir8State.direction = direction
   }
-  // 押された攻撃ボタンに対応する武器。押されていなければ null
+  // 押された攻撃ボタンに対応する武器。押されていなければ null。
+  // 必殺技かどうかはボタンを押した瞬間の SHIFT で決まり、先行入力の間に離しても変わらない
   private readAttack (): Weapon | null {
     const input = getStage().input
     if (input.isPressed(KEY_CODE_A) || input.isPressedGamepad(GAME_PAD_A)) {
-      return 'longSword'
+      return input.isPressing(KEY_CODE_SHIFT) ? 'longSwordSpecial' : 'longSword'
     }
     if (input.isPressed(KEY_CODE_B) || input.isPressedGamepad(GAME_PAD_B)) {
       return 'knife'
@@ -223,35 +226,51 @@ export class PlayerRoutine extends RoutineBase {
   private startAttack (weapon: Weapon, chainCount: number): Generator<void, void, unknown> {
     switch (weapon) {
       case 'longSword':
-        return this.swingLongSword(chainCount)
+        return this.swingLongSword(chainCount === 1, false)
+      case 'longSwordSpecial':
+        return this.swingLongSword(false, true)
       case 'knife':
         return this.stabKnife()
     }
   }
+  // 進行中の攻撃をキャンセルして next に繋げられるか。必殺技には通常の長剣の何撃目からでも繋がる
+  private canChainTo (next: Weapon | null): boolean {
+    if (!this.attackCancelable || !this.hasAttackHit) {
+      return false
+    }
+    if (next === 'longSwordSpecial') {
+      return this.attackWeapon === 'longSword'
+    }
+    return next === this.attackWeapon && this.chainCount < MAX_CHAIN_COUNT
+  }
   // 向いている方向へ踏み込む
-  private *stepIn (): Generator<void, void, unknown> {
+  private *stepIn (speed: number): Generator<void, void, unknown> {
     for (let i = 0; i < STEP_IN_FRAMES; i++) {
-      const [moveX, moveY] = calcMoveXY(this.dir8State.direction, STEP_IN_SPEED)
+      const [moveX, moveY] = calcMoveXY(this.dir8State.direction, speed)
       this.actor.move(moveX, moveY)
       yield
     }
   }
   // 武器の Actor を出す。キャンセルされても finally で消す。
-  // 2 撃目は踏み込みつつ逆向きに振る
-  private *swingLongSword (chainCount: number): Generator<void, void, unknown> {
-    const mirrored = chainCount === 1
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State, mirrored), new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
+  // 2 撃目（mirrored）は踏み込みつつ逆向きに振る。必殺技（special）は 2 撃目より深く踏み込み、他の攻撃ではキャンセルできない
+  private *swingLongSword (mirrored: boolean, special: boolean): Generator<void, void, unknown> {
+    const jsonPath = special ? '/arpg-sample/images/game/04/attack/long-sword-sp.json' : '/arpg-sample/images/game/04/attack/long-sword.json'
+    const weapon = new Actor(new WeaponAppearance(jsonPath, this.dir8State, mirrored), new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
       this.hasAttackHit = true
     }))
     weapon.position.set(this.actor.x, this.actor.y)
     getStage().addActor(weapon, 'playerShot')
     try {
-      yield* mirrored ? this.stepIn() : wait(STEP_IN_FRAMES)
+      if (special) {
+        yield* this.stepIn(SPECIAL_STEP_IN_SPEED)
+      } else {
+        yield* mirrored ? this.stepIn(STEP_IN_SPEED) : wait(STEP_IN_FRAMES)
+      }
       this.dir8State.attacking = true
       yield* wait(10)
       this.dir8State.attacking = false
-      this.attackCancelable = true
-      yield* wait(chainCount === 1 ? 16 : 11)
+      this.attackCancelable = !special
+      yield* wait(mirrored || special ? 16 : 11)
     } finally {
       weapon.kill()
       this.dir8State.attacking = false
@@ -302,9 +321,9 @@ export class PlayerRoutine extends RoutineBase {
           continue
         }
         const next = this.reservedAttack
-        // ヒットした攻撃がキャンセルできるようになったら、同じ武器の攻撃に限り今の攻撃を終わらせて繋ぐ（finally で武器が消える）
+        // ヒットした攻撃がキャンセルできるようになったら、同じ武器の攻撃か必殺技に限り今の攻撃を終わらせて繋ぐ（finally で武器が消える）
         let chained = false
-        if (this.attack != null && this.attackCancelable && this.hasAttackHit && next === this.attackWeapon && this.chainCount < MAX_CHAIN_COUNT) {
+        if (this.attack != null && this.canChainTo(next)) {
           this.attack.return(undefined)
           this.attack = null
           chained = true

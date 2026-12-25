@@ -38,6 +38,7 @@ export class StageMasterEliminate extends StageMasterBase {
       spritesheet('/arpg-sample/images/game/04/actor/student.json'),
       spritesheet('/arpg-sample/images/game/04/actor/slime.json'),
       spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
+      spritesheet('/arpg-sample/images/game/04/attack/long-sword-sp.json'),
       spritesheet('/arpg-sample/images/game/04/attack/knife.json'),
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
       spritesheet(SPIKES_URL),
