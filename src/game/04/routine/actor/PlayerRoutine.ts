@@ -193,15 +193,22 @@ export class PlayerRoutine extends RoutineBase {
       this.dir8State.jumpHeight = 0
     }
   }
+  // 被弾・落下の割り込みが終わった後に攻撃の途中から再開しないようにする。
+  // 攻撃の finally で武器と攻撃ポーズを片付け、先行入力と移動の慣性も捨てる
+  private cancelGroundActions (): void {
+    this.attack?.return(undefined)
+    this.attack = null
+    this.reservedAttack = null
+    this.dashFrame = 0
+    this.slideSpeed = 0
+  }
   // 被弾（DamagedRoutine の割り込み）は攻撃側の onHit で入り、その後にこの onHit が呼ばれる。
-  // ダッシュと滑りは被弾で打ち切る。
   // 割り込み中はこのルーチンが止まり、ジャンプも空中で止まってしまうので、下降に切り替えたジャンプを FallRoutine として割り込みに並べて進める
   onHit (): void {
     if (!this.actor.isInterruptedBy(DamagedRoutine)) {
       return
     }
-    this.dashFrame = 0
-    this.slideSpeed = 0
+    this.cancelGroundActions()
     if (this.jump == null) {
       return
     }
@@ -213,13 +220,8 @@ export class PlayerRoutine extends RoutineBase {
   holdsPitFall (): boolean {
     return this.jump != null
   }
-  // 攻撃中なら取りやめ（武器は finally で消える）、先行入力・ダッシュ・滑りも捨ててから落ちる。復帰後は何もしていない状態から再開する
   onFallIntoPit (): void {
-    this.attack?.return(undefined)
-    this.attack = null
-    this.reservedAttack = null
-    this.dashFrame = 0
-    this.slideSpeed = 0
+    this.cancelGroundActions()
     this.actor.interrupt(new PitFallRoutine(this.dir8State, { position: this.groundPosition, damage: PIT_FALL_DAMAGE }))
   }
   // 攻撃 1 回分のジェネレーターを返す
