@@ -50,10 +50,7 @@ export class LongSwordRoutine extends RoutineBase {
     this.hitActorSet.add(other)
     this.onHitCallback(other)
     spawnHitMark(this.actor, other)
-    // 相手にダメージを与える。被弾の点滅中に当たったらコンボ
-    if (other.isInterruptedBy(DamagedRoutine)) {
-      console.log('Combo hit (LongSword)')
-    }
+    getStage().comboSystem.recordHit(other)
     other.interrupt(new DamagedRoutine(2))
     other.interrupt(new KnockBackRoutine(this.parent))
     // ヒットストップ

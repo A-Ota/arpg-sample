@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js"
 import { Actor } from "../actor/Actor"
 import { TextAppearance } from "../appearance/TextAppearance"
 import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
+import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
 import { Field } from "./Field"
 import { circlesOverlap } from "../Util"
@@ -54,6 +55,7 @@ export class Stage {
   // ヒットストップの残りフレーム数。0 より大きい間、ルーチン・割り込み・見た目のうち updateDuringHitstop でないものは進まない。
   // 書き込みは hitStop() から行う
   public hitStopFrame = 0
+  public readonly comboSystem = new ComboSystem()
   public readonly knockBackSystem = new KnockBackSystem(() => this.player)
   // ステージをクリアしたか
   private cleared = false

@@ -16,6 +16,7 @@ jest.doMock('pixi.js', () => ({
     destroy = jest.fn()
   },
   Assets: { get: () => ({ textures: { idx_000: {} } }) },
+  Text: jest.fn().mockImplementation(() => ({ anchor: { set: jest.fn() } })),
   Sprite: class {
     anchor = { set: jest.fn() }
     scale = { set: jest.fn() }
@@ -24,6 +25,8 @@ jest.doMock('pixi.js', () => ({
 }))
 jest.doMock('@/game/04/stage/Field', () => ({
   Field: class {
+    x = 0
+    y = 0
     walls = []
     addActor = jest.fn()
     updateTileAnimation = jest.fn()

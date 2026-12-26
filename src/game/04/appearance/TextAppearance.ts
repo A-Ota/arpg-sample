@@ -10,6 +10,9 @@ const DEFAULT_STYLE: Partial<PIXI.TextStyleOptions> = {
 
 // 文字を中央揃えで表示するだけの見た目
 export class TextAppearance extends AppearanceBase {
+  // 文字には当たり判定がないので、デバッグ中も文字の上に枠や中心点を描かない
+  protected readonly showHitDebug = false
+
   constructor (private text: string, private style: Partial<PIXI.TextStyleOptions> = DEFAULT_STYLE) {
     super()
   }

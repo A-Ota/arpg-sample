@@ -90,7 +90,7 @@
 
 ### 被弾・のけぞり・ノックバック・コンボ
 
-- 現状：被弾は `DamagedRoutine`（点滅 = のけぞり兼、体当たりに対する無敵時間）、吹き飛びは `KnockBackRoutine`。被弾中に再ヒットすると `console.log('Combo hit')` を出すだけで、コンボ数は持っていない。
+- 現状：被弾は `DamagedRoutine`、吹き飛びは `KnockBackRoutine`。武器の命中時は `DamagedRoutine` を入れ替える前に `ComboSystem.recordHit()` を呼ぶ。のけぞり中の追撃を敵ごとに数え、2 ヒット目から `ComboTextRoutine` が頭上にヒット数を表示する。
 - 方針：
   - **のけぞり中にヒットしたらコンボ継続**、のけぞりが切れたらコンボ終了。コンボ数・合計ダメージはステージ単位の System で管理し、`ui` グループの Actor で表示する。
   - 同じ攻撃が同じ相手に 1 回だけ当たる管理（現状 `LongSwordRoutine.hitActors`）は全攻撃で共通にする。

@@ -9,6 +9,7 @@ export abstract class AppearanceBase {
   protected actor!: Actor
   private updater: Generator | null = null
   private hitDebug!: PIXI.Graphics
+  protected readonly showHitDebug: boolean = true
   // ヒットストップ中も generateUpdate を進めるか。既定では止める（当たり判定の表示は止めない）。
   // ルーチンや割り込みの updateDuringHitstop とは別に判定するので、入力を受け付け続けるプレイヤーでも見た目は止められる
   public readonly updateDuringHitstop: boolean = false
@@ -47,7 +48,7 @@ export abstract class AppearanceBase {
   // デバッグ表示の ON/OFF に合わせて当たり判定の表示を切り替え、ON なら描き直す。
   // 更新中に追加された Actor は update されずに描画されることがあるので、init でも呼ぶ
   private refreshHitDebug (): void {
-    this.hitDebug.visible = getStage().debug
+    this.hitDebug.visible = this.showHitDebug && getStage().debug
     if (this.hitDebug.visible) {
       this.drawHitDebug()
     }

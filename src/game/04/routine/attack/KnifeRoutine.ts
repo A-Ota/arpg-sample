@@ -39,10 +39,7 @@ export class KnifeRoutine extends RoutineBase {
     }
     this.hitActorSet.add(other)
     spawnHitMark(this.actor, other)
-    // 相手にダメージを与える。被弾の点滅中に当たったらコンボ
-    if (other.isInterruptedBy(DamagedRoutine)) {
-      console.log('Combo hit (Knife)')
-    }
+    getStage().comboSystem.recordHit(other)
     other.interrupt(new DamagedRoutine(1, 'weak'))
     other.interrupt(new KnockBackRoutine(this.parent, 'weak'))
     // ヒットストップ
