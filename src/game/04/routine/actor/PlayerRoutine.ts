@@ -1,5 +1,5 @@
 import * as PIXI from "pixi.js"
-import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SHIFT, KEY_CODE_UP, getStage } from "../../stage/Stage"
+import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_UP, getStage } from "../../stage/Stage"
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
@@ -118,11 +118,11 @@ export class PlayerRoutine extends RoutineBase {
     this.dir8State.direction = direction
   }
   // 押された攻撃ボタンに対応する武器。押されていなければ null。
-  // 必殺技かどうかはボタンを押した瞬間の SHIFT で決まり、先行入力の間に離しても変わらない
+  // 攻撃ボタンを押した瞬間に必殺技かどうかを決める。先行入力の間に必殺技ボタンを離しても変わらない
   private readAttack (): Weapon | null {
     const input = getStage().input
     if (input.isPressed(KEY_CODE_A)) {
-      return input.isPressing(KEY_CODE_SHIFT) ? 'longSwordSpecial' : 'longSword'
+      return input.isPressing(KEY_CODE_SPECIAL) ? 'longSwordSpecial' : 'longSword'
     }
     if (input.isPressed(KEY_CODE_B)) {
       return 'knife'

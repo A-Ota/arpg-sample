@@ -15,16 +15,16 @@ const OTHER_GROUPS = ['playerShot', 'enemyShot', 'effect', 'ui'] as const
 const ACTOR_GROUPS = [...CHARACTER_GROUPS, ...OTHER_GROUPS] as const
 type ActorGroup = typeof ACTOR_GROUPS[number]
 
-export const KEY_CODE_LEFT = 37
-export const KEY_CODE_UP = 38
-export const KEY_CODE_RIGHT = 39
-export const KEY_CODE_DOWN = 40
+export const KEY_CODE_UP = 73 // I
+export const KEY_CODE_DOWN = 75 // K
+export const KEY_CODE_LEFT = 74 // J
+export const KEY_CODE_RIGHT = 76 // L
 // スーファミ型コントローラーの ABXY ボタン。キーボードは Z / X / A / S に割り当てる
 export const KEY_CODE_A = 90 // Z
 export const KEY_CODE_B = 88 // X
 export const KEY_CODE_X = 65 // A
 export const KEY_CODE_Y = 83 // S
-export const KEY_CODE_SHIFT = 16 // 押しながら行動すると必殺技になる
+export const KEY_CODE_SPECIAL = 32 // Space（押しながら行動すると必殺技になる）
 export const KEY_CODE_DEBUG = 112 // F1
 export const KEY_CODE_SLOW = 113 // F2
 

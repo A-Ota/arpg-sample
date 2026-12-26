@@ -2,7 +2,7 @@ export const ACTIONS = ['A', 'B', 'X', 'Y', 'SHIFT'] as const
 export type Action = typeof ACTIONS[number]
 export type Buttons = Record<Action, number>
 
-// スーファミの配置（A:右 B:下 X:上 Y:左）。必殺技の SHIFT は左肩。
+// スーファミの配置（A:右 B:下 X:上 Y:左）。必殺技は左肩。保存済みの設定と互換性を保つため ID は SHIFT のまま。
 export const DEFAULT_BUTTONS: Buttons = { A: 1, B: 0, X: 3, Y: 2, SHIFT: 4 }
 export const DPAD = { up: 12, down: 13, left: 14, right: 15 }
 

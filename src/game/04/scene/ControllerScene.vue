@@ -63,7 +63,7 @@
   }
   .columns, .binding {
     display: grid;
-    grid-template-columns: 64px 1fr 112px 158px;
+    grid-template-columns: 64px 1fr 136px 158px;
     align-items: center;
     text-align: center;
     width: 100%;
@@ -80,7 +80,7 @@
     }
   }
   .binding {
-    height: 44px;
+    height: 37px;
     padding: 0;
     border: 0;
     border-top: 1px solid #305149;
@@ -104,7 +104,11 @@
       background: #d1dfdb;
       font-size: 11px;
     }
-    .description { text-align: left; }
+    .description {
+      grid-column: 2;
+      text-align: left;
+    }
+    .directions { word-spacing: 5px; }
     .pad {
       margin: 0 5px;
       padding: 4px 0;
@@ -159,10 +163,15 @@
     <div class="columns">
       <span>ゲーム内の操作</span><span>キーボード</span><span>コントローラー</span>
     </div>
+    <div class="binding">
+      <span class="description">移動</span>
+      <span class="directions">↑I ↓K ←J →L</span>
+      <span>十字キー</span>
+    </div>
     <button v-for="action in actions" :key="action" class="binding" :disabled="!active"
             :class="{ waiting: waiting === action, pressed: pressed.includes(buttons[action]) }"
             :aria-pressed="waiting === action" @click="begin(action)">
-      <strong class="key" :class="action">{{ action }}</strong>
+      <strong class="key" :class="action">{{ buttonLabel(action) }}</strong>
       <span class="description">{{ labels[action].name }}</span>
       <span>{{ labels[action].keyboard }}</span>
       <span class="pad">{{ waiting === action ? '入力待ち…' : 'ボタン ' + buttons[action] }}</span>
@@ -187,8 +196,10 @@ const labels = {
   B: { name: 'ナイフ', keyboard: 'X' },
   X: { name: 'ジャンプ', keyboard: 'A' },
   Y: { name: 'ダッシュ', keyboard: 'S' },
-  SHIFT: { name: '必殺技（A と同時押し）', keyboard: 'Shift' }
+  SHIFT: { name: '必殺技（長剣と同時押し）', keyboard: 'Space + Z' }
 }
+
+const buttonLabel = (action: Action) => action === 'SHIFT' ? 'SP' : action
 
 export default defineComponent({
   setup () {
@@ -209,7 +220,7 @@ export default defineComponent({
     const hint = computed(() => {
       if (saveFailed.value) return '保存できませんでした。ブラウザーの保存設定を確認してください。'
       if (unavailable.value) return 'この環境ではゲームパッドを利用できません。'
-      if (waiting.value) return message.value || waiting.value + ' に使うボタンを押してください。もう一度行を選ぶとキャンセルします。'
+      if (waiting.value) return message.value || buttonLabel(waiting.value) + ' に使うボタンを押してください。もう一度行を選ぶとキャンセルします。'
       if (message.value) return message.value
       if (!active.value && pads.value.length) return '使用するコントローラーを選び直すか、選択中の機器を接続してください。'
       if (!active.value) return 'コントローラーを接続し、いずれかのボタンを押してください。'
@@ -301,7 +312,7 @@ export default defineComponent({
     onUnmounted(() => cancelAnimationFrame(frame))
 
     return {
-      actions: ACTIONS, labels, pads, selected, active, offline, selection, buttons, status, hint, saveFailed,
+      actions: ACTIONS, labels, buttonLabel, pads, selected, active, offline, selection, buttons, status, hint, saveFailed,
       pressed, waiting, begin, cancel, reset,
       nameOf: (pad: { id: string; index?: number }) => pad.index == null ? pad.id : '#' + (pad.index + 1) + '　' + pad.id,
       back: () => {
