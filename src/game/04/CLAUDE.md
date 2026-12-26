@@ -2,6 +2,8 @@
 
 リポジトリ全体の約束事（ビルド・lint・PixiJS 8 の書き方・動作確認の報告形式）はルートの `AGENTS.md` に従う。ここには game/04 固有のことだけを書く。
 
+戦闘処理の置き場所に迷ったら、[設計メモ](DESIGN.md) の判断基準と壁反動の実装例を参照する。
+
 ## ゲームコンセプト
 
 - 見下ろし型 2D アクション。8 方向移動、近接攻撃中心。
@@ -23,6 +25,7 @@
 | `stage/Stage.ts` | メインループ、Actor グループ、衝突判定、ヒットストップ、デバッグ切り替え。`getStage()` で取得 |
 | `stage/Field.ts` | Tiled マップと壁・穴、カメラ追従 |
 | `stage/master/` | ステージごとの素材・配置・クリア条件。ルールごとに `StageMasterBase` の派生を作る |
+| `system/` | 複数の Actor の処理結果を集計して反映する。`KnockBackSystem` は壁際の反動を担当 |
 | `actor/Actor.ts` | 全オブジェクト共通の器。見た目（Appearance）と振る舞い（Routine）を受け取る |
 | `appearance/` | 見た目。`Dir8Appearance`（8 方向キャラ）、`WeaponAppearance`（武器の 1 回再生）など |
 | `routine/actor/` | キャラの振る舞い（`PlayerRoutine`、敵 AI） |
@@ -40,7 +43,7 @@
 
 - `Stage.tick` が経過時間を貯め、1/60 秒ごとに `input.enterUpdate()` → `stage.update()` → `input.leaveUpdate()` を回す。
 - **ゲームロジックはすべて「1 フレーム = 1 update」の整数フレームで書く**。`ticker.deltaTime` や ms を戦闘ロジックに持ち込まない（スロー再生 F2 やリフレッシュレートの違いでフレームデータが崩れる）。
-- 1 フレーム内の順序：クリア判定 → デバッグキー → 全 Actor の `update` → 穴の判定（`dropIntoPits`）→ `hitStopFrame` を 1 減らす → 衝突判定（`playerShot`×`enemy`、`enemyShot`×`player`）→ `sweep`（消えた Actor の後始末）→ カメラ。
+- 1 フレーム内では、クリア判定 → デバッグキー → タイルアニメ → プレイヤーと敵の更新 → `knockBackSystem.resolve()` → 武器・敵の攻撃・演出・UI の更新 → 穴の判定（`dropIntoPits`）→ `hitStopFrame` を 1 減らす → 衝突判定（`playerShot`×`enemy`、`enemyShot`×`player`）→ `sweep`（消えた Actor の後始末）→ カメラの順に進める。
 - 衝突は全 Actor が動いた後に判定するので、`onHit` での処理は次フレームの `update` から効く。
 
 ### Actor = Appearance + Routine
@@ -89,9 +92,9 @@
 
 - 現状：被弾は `DamagedRoutine`（点滅 = のけぞり兼、体当たりに対する無敵時間）、吹き飛びは `KnockBackRoutine`。被弾中に再ヒットすると `console.log('Combo hit')` を出すだけで、コンボ数は持っていない。
 - 方針：
-  - **のけぞり中にヒットしたらコンボ継続**、のけぞりが切れたらコンボ終了。コンボ数・合計ダメージは `Stage` で管理し、`ui` グループの Actor で表示する。
+  - **のけぞり中にヒットしたらコンボ継続**、のけぞりが切れたらコンボ終了。コンボ数・合計ダメージはステージ単位の System で管理し、`ui` グループの Actor で表示する。
   - 同じ攻撃が同じ相手に 1 回だけ当たる管理（現状 `LongSwordRoutine.hitActors`）は全攻撃で共通にする。
-  - コンボ補正（ヒット数に応じたダメージ・ノックバックの減衰）を入れる場合も `AttackSpec` と `Stage` のコンボ状態から計算し、各攻撃に個別に書かない。
+  - コンボ補正（ヒット数に応じたダメージ・ノックバックの減衰）を入れる場合も `AttackSpec` と System が持つコンボ状態から計算し、各攻撃に個別に書かない。
 - ヒット処理は「ヒットマーク → ダメージ → のけぞり/ノックバックの割り込み → ヒットストップ」の順を全攻撃で揃える。
 
 ### 再現性

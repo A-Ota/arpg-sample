@@ -45,9 +45,8 @@ export class KnockBackRoutine extends RoutineBase {
     const blockedByWall = { x: 0, y: 0 }
     let speed = KNOCKBACK_PARAMS[this.knockBackType].speed
     for (let i = 0; i < KNOCKBACK_PARAMS[this.knockBackType].frames; i++) {
-      // 壁に着いたフレームの端数も、以後の減衰した移動量も、そのフレームのうちに返す
       this.actor.move(dx * speed, dy * speed, blockedByWall)
-      getStage().addWallRecoil(this.attacker, blockedByWall)
+      getStage().knockBackSystem.recordWallBlock(this.attacker, blockedByWall)
       speed *= KNOCKBACK_DECAY
       yield
     }
