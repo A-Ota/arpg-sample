@@ -34,7 +34,7 @@ const MAX_CHAIN_COUNT = 1
 const STEP_IN_SPEED = 5
 const STEP_IN_FRAMES = 4
 // 必殺技の発動フレームを含めて停止するフレーム数
-const SPECIAL_CHARGE_FRAMES = 18
+const SPECIAL_CHARGE_FRAMES = 20
 // 必殺技の踏み込みの速度（1 フレームあたりのピクセル数）。フレーム数は 2 撃目と同じで、約 32 ピクセル進む（2 撃目は約 20 ピクセル）
 const SPECIAL_STEP_IN_SPEED = 8
 // ジャンプの初速（1 フレームあたりのピクセル数）、重力（1 フレームごとに速度から引くピクセル数）、頂点で高さを保つフレーム数。
