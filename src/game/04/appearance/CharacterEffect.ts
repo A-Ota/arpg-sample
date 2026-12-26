@@ -1,14 +1,14 @@
 import * as PIXI from "pixi.js"
 
-// 白と通常色を切り替える間隔
-const BLINK_INTERVAL = 5
+// 必殺技の発動中に白と通常色を切り替える間隔（フレーム）
+const CHARGE_BLINK_INTERVAL = 5
 // 輪の初期半径と、足元から体の中心までの高さ（ピクセル）
 const RADIUS = 54
 const CENTER_HEIGHT = 8
 const GOLD = 0xFFB624
 
-// 必殺技の発動演出。影と当たり判定の表示に影響しないように、体の絵だけを白くする
-export class SpecialCharge extends PIXI.Graphics {
+// 被弾と必殺技の発動演出。影と当たり判定の表示に影響しないように、体の絵だけを光らせる
+export class CharacterEffect extends PIXI.Graphics {
   private readonly flash: PIXI.Texture
 
   constructor (private body: PIXI.Sprite) {
@@ -25,13 +25,15 @@ export class SpecialCharge extends PIXI.Graphics {
     this.flash = new PIXI.Texture({ source: white, frame })
   }
 
-  showFrame (frame: number, duration: number): void {
-    this.visible = true
-    this.clear()
-    if (Math.floor(frame / BLINK_INTERVAL) % 2 === 0) {
-      this.flash.frame.copyFrom(this.body.texture.frame)
-      this.flash.updateUvs()
-      this.texture(this.flash, 0xFFFFFF, -this.flash.width / 2, this.body.y - this.y - this.flash.height)
+  drawFlash (color: number): void {
+    this.flash.frame.copyFrom(this.body.texture.frame)
+    this.flash.updateUvs()
+    this.texture(this.flash, color, -this.flash.width / 2, this.body.y - this.y - this.flash.height)
+  }
+
+  drawCharge (frame: number, duration: number): void {
+    if (Math.floor(frame / CHARGE_BLINK_INTERVAL) % 2 === 0) {
+      this.drawFlash(0xFFFFFF)
     }
     // 先の輪が収束したところから中心を光らせ、最後のフレームで後の輪も収束させる
     const travel = duration - 1

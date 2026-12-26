@@ -2,7 +2,7 @@ import * as PIXI from "pixi.js"
 import { AppearanceBase } from "./ApppearanceBase"
 import { Dir8State } from "../Util"
 import { getStage } from "../stage/Stage"
-import { SpecialCharge } from "./SpecialCharge"
+import { CharacterEffect } from "./CharacterEffect"
 
 // 何フレームごとに歩行アニメのコマを進めるか
 const ANIMATION_INTERVAL = 16
@@ -18,7 +18,7 @@ export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 // 8 方向のキャラクターの見た目。スプライトシートの character-{方向}-{コマ} を使う
 export class Dir8Appearance extends AppearanceBase {
   private body!: PIXI.Sprite
-  private charge?: SpecialCharge
+  private effect?: CharacterEffect
   private sheet!: PIXI.Spritesheet
   private animationFrame = 0
   private animationIndex = 0
@@ -56,12 +56,19 @@ export class Dir8Appearance extends AppearanceBase {
     super.update()
     const duration = this.state.specialChargeFrames
     if (duration) {
-      // 体のすぐ手前に重ね、デバッグ用の当たり判定は隠さない
-      this.charge ??= this.actor.addChildAt(new SpecialCharge(this.body), this.actor.getChildIndex(this.body) + 1)
-      this.charge.showFrame(duration - getStage().hitStopFrame, duration)
-    } else if (this.charge) {
-      this.charge.visible = false
+      this.prepareEffect().drawCharge(duration - getStage().hitStopFrame, duration)
+    } else if (this.actor.flashColor != null) {
+      this.prepareEffect().drawFlash(this.actor.flashColor)
+    } else if (this.effect) {
+      this.effect.visible = false
     }
+  }
+  // 体のすぐ手前に重ね、デバッグ用の当たり判定は隠さない
+  private prepareEffect (): CharacterEffect {
+    this.effect ??= this.actor.addChildAt(new CharacterEffect(this.body), this.actor.getChildIndex(this.body) + 1)
+    this.effect.visible = true
+    this.effect.clear()
+    return this.effect
   }
   protected *generateUpdate (): Generator {
     while (true) {

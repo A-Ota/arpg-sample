@@ -26,6 +26,8 @@ export class Actor extends PIXI.Container {
   private interrupters: RoutineBase[] = []
   // アニメーションストップするか？
   public pauseAnimation = false
+  // 体に重ねるシルエットの色。null なら通常色
+  public flashColor: number | null = null
   // hitCircles: 他キャラとの当たり判定に使う円の一覧。x, y は Actor の位置からのオフセットで、Actor の rotation に合わせて回転する。
   // 空なら他キャラとぶつからない（弾など）。生成後に書き換えてもよい（判定の表示は Appearance が毎フレーム描き直す）
   // status: HP などを持つ Actor（プレイヤーや敵）だけに渡す。武器やエフェクトには渡さない

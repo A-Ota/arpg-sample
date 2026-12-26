@@ -121,7 +121,7 @@ export class Field extends PIXI.Container {
     const mapChipset = 'source' in chipRef
       ? PIXI.Assets.get<ChipTileset>(directory + chipRef.source)
       : chipRef
-    const collisionChipset = map.tilesets.find(set => 'source' in set && set.source === 'collision.json')
+    const collisionChipset = map.tilesets.find(set => 'source' in set && set.source.endsWith('collision.json'))
     if (!collisionChipset) {
       throw new Error('collision tileset not found')
     }

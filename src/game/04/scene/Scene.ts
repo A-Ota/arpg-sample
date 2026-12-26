@@ -6,7 +6,7 @@ export type SceneName = 'title' | 'controller' | 'camp' | 'shop' | 'stage' | 're
 
 export type StageInfo = {
   id: number
-  map: 'forest' | 'sewers'
+  map: 'forest' | 'sewers' | 'training'
   name: string
   // クリアしたときにもらえるお金
   reward: number
@@ -14,7 +14,8 @@ export type StageInfo = {
 
 export const STAGES: StageInfo[] = [
   { id: 4, map: 'forest', name: '森', reward: 200 },
-  { id: 5, map: 'sewers', name: '下水道', reward: 200 }
+  { id: 5, map: 'sewers', name: '下水道', reward: 200 },
+  { id: 6, map: 'training', name: 'トレーニング', reward: 200 }
 ]
 
 export type ShopItem = {

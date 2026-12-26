@@ -4,7 +4,7 @@ import { DeadRoutine } from "./DeadRoutine"
 
 type DamageType = 'weak' | 'normal'
 
-// 点滅するフレーム数と、表示・非表示を切り替える間隔（フレーム）
+// 被弾の点滅が続くフレーム数
 const DAMAGED_PARAMS: Record<DamageType, { frames: number }> = {
   weak: {
     frames: 18
@@ -13,7 +13,9 @@ const DAMAGED_PARAMS: Record<DamageType, { frames: number }> = {
     frames: 24
   }
 }
+// ヒットストップ中も姿が残るように、黄色と通常色を切り替える（フレーム）
 const BLINK_INTERVAL = 3
+const FLASH_COLOR = 0xFFFF00
 
 // 被弾：点滅する。HP が 0 になっていたら点滅後に死亡する。Actor.interrupt で割り込ませて使う
 export class DamagedRoutine extends RoutineBase {
@@ -32,11 +34,11 @@ export class DamagedRoutine extends RoutineBase {
     try {
       this.actor.pauseAnimation = true
       for (let i = 0; i < DAMAGED_PARAMS[this.damageType].frames; i++) {
-        this.actor.visible = Math.floor(i / BLINK_INTERVAL) % 2 === 1
+        this.actor.flashColor = Math.floor(i / BLINK_INTERVAL) % 2 === 0 ? FLASH_COLOR : null
         yield
       }
     } finally {
-      this.actor.visible = true
+      this.actor.flashColor = null
       this.actor.pauseAnimation = false
     }
     // 点滅し終えた時点で HP が 0 なら死亡する

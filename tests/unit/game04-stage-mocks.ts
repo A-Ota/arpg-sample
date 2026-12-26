@@ -1,0 +1,38 @@
+// 描画・マップ読み込みを省き、衝突判定と割り込みはゲームと同じ順で進める
+jest.doMock('pixi.js', () => ({
+  Container: class {
+    x = 0
+    y = 0
+    position = {
+      set: (x: number, y: number) => {
+        this.x = x
+        this.y = y
+      }
+    }
+    rotation = 0
+    scale = { set: jest.fn() }
+    addChild = jest.fn()
+    removeFromParent = jest.fn()
+    destroy = jest.fn()
+  },
+  Assets: { get: () => ({ textures: { idx_000: {} } }) },
+  Sprite: class {
+    anchor = { set: jest.fn() }
+    scale = { set: jest.fn() }
+  },
+  Graphics: class {}
+}))
+jest.doMock('@/game/04/stage/Field', () => ({
+  Field: class {
+    walls = []
+    addActor = jest.fn()
+    updateTileAnimation = jest.fn()
+    isPit = () => false
+    follow = jest.fn()
+  }
+}))
+jest.doMock('@/game/04/stage/master/StageMasterEliminate', () => ({
+  StageMasterEliminate: class {
+    isClear = () => false
+  }
+}))
