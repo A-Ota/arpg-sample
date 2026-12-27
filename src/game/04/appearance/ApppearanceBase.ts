@@ -29,7 +29,6 @@ export abstract class AppearanceBase {
     this.hitDebug = new PIXI.Graphics()
     this.hitDebug.alpha = 0.7
     actor.addChild(this.hitDebug)
-    this.refreshHitDebug()
     this.updater = this.generateUpdate()
   }
   // Actor.update から毎フレーム呼ぶ。generateUpdate が終わった後も当たり判定の表示は更新し続ける
@@ -46,21 +45,21 @@ export abstract class AppearanceBase {
     updater?.return(undefined)
   }
   // デバッグ表示の ON/OFF に合わせて当たり判定の表示を切り替え、ON なら描き直す。
-  // 更新中に追加された Actor は update されずに描画されることがあるので、init でも呼ぶ
-  private refreshHitDebug (): void {
+  public refreshHitDebug (): void {
     this.hitDebug.visible = this.showHitDebug && getStage().debug
     if (this.hitDebug.visible) {
       this.drawHitDebug()
     }
   }
-  // 当たり判定の表示を描き直す（赤：他キャラとの判定に使う円、青：壁との判定に使う正方形、緑：中心点）。
+  // 円はやられ判定が緑、攻撃判定が赤。壁判定は青い正方形、中心は緑の点。
   // hitCircles や hitSize は生成後に変わることがあるので毎フレーム呼ぶ
   private drawHitDebug (): void {
     const actor = this.actor
     const half = actor.hitSize / 2
+    const circleColor = actor.isCharacter ? 0x55FF55 : 0xFF5555
     this.hitDebug.clear()
     actor.hitCircles.forEach(({ x, y, radius }) => {
-      this.hitDebug.circle(x, y, radius - 1).stroke({ width: 2, color: 0xFF5555, alpha: 1 })
+      this.hitDebug.circle(x, y, radius - 1).stroke({ width: 2, color: circleColor, alpha: 1 })
     })
     this.hitDebug.rect(-half, -half, actor.hitSize, actor.hitSize).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
     this.hitDebug.circle(0, 0, 2).fill({ color: 0x55FF55, alpha: 1 })

@@ -275,6 +275,7 @@ export class PlayerRoutine extends RoutineBase {
     getStage().addActor(weapon, 'playerShot')
     try {
       if (special) {
+        this.actor.invincible = true
         yield* this.stepIn(SPECIAL_STEP_IN_SPEED)
       } else {
         yield* mirrored ? this.stepIn(STEP_IN_SPEED) : wait(STEP_IN_FRAMES)
@@ -289,6 +290,7 @@ export class PlayerRoutine extends RoutineBase {
       this.dir8State.attacking = false
       this.attackCancelable = false
       this.hasAttackHit = false
+      this.actor.invincible = false
     }
   }
   private *stabKnife (): Generator<void, void, unknown> {

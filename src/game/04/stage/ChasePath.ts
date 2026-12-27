@@ -55,7 +55,7 @@ export class ChasePath {
   // 他の敵は動くので探索のたびに反映する。円がマスの端にかかるだけでも、そこを斜めに横切ればぶつかる
   private avoidEnemies (actor: Actor, enemies: readonly Actor[]): void {
     for (const other of enemies) {
-      if (other === actor || !other.exists) continue
+      if (!other.blocksMovementOf(actor)) continue
       for (const { x, y, radius } of other.worldHitCircles()) {
         const r = radius + actor.hitSize / 2
         const left = Math.floor((x - r) / CELL) * CELL

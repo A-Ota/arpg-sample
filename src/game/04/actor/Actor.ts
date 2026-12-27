@@ -18,6 +18,12 @@ export class Actor extends PIXI.Container {
   // ゲームに存在している。kill() で false になり、以後は更新されない。
   // 実際の後始末（finalize）は Stage.update の最後でまとめて行う
   public exists = true
+  // player / enemy の hitCircles はやられ判定
+  public isCharacter = false
+  // 敵対する shot の命中を無視する。自分の攻撃や穴への落下には影響しない
+  public invincible = false
+  // 他キャラと互いにすり抜ける。壁やプレイ範囲の境界では止まる
+  public passThroughActors = false
   // 壁との当たり判定に使う正方形の一辺。Actor の位置を中心に置く
   public hitSize = 24
   // zIndex に足す値。エフェクトを常に手前に出すときなどに使う
@@ -35,6 +41,11 @@ export class Actor extends PIXI.Container {
     super()
     appearance.init(this)
     this.routine.init(this)
+  }
+  // 追加したフレームに update が回らない場合も、所属グループに応じた色で描く
+  onAddedToStage (isCharacter: boolean): void {
+    this.isCharacter = isCharacter
+    this.appearance.refreshHitDebug()
   }
   update (): void {
     if (!this.exists) {
@@ -72,6 +83,10 @@ export class Actor extends PIXI.Container {
     this.y += movedY
     return movedX !== dx || movedY !== dy
   }
+  // 移動と経路探索で同じキャラを障害物として扱う
+  blocksMovementOf (mover: Actor): boolean {
+    return this !== mover && this.exists && !this.passThroughActors && !mover.passThroughActors
+  }
   // 現在位置から指定の軸方向に distance だけ動かすとき、他キャラと壁にぶつからずに進める距離を返す
   private limitMove (axis: 'x' | 'y', distance: number, blockedByWall?: PIXI.PointData): number {
     // 他キャラ（円）。このフレームで先に動いた Actor は移動後の位置で判定される。
@@ -81,7 +96,7 @@ export class Actor extends PIXI.Container {
     const [dx, dy] = axis === 'x' ? [distance, 0] : [0, distance]
     const stage = getStage();
     (['player', 'enemy'] as const).forEach(group => stage.actorsMap.get(group)!.forEach(other => {
-      if (other === this || !other.exists) {
+      if (!other.blocksMovementOf(this)) {
         return
       }
       const otherCircles = other.worldHitCircles()
@@ -92,7 +107,14 @@ export class Actor extends PIXI.Container {
     // 壁（矩形）
     const half = this.hitSize / 2
     const beforeWall = distance * rate
-    const moved = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, beforeWall, stage.field.walls)
+    let moved = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, beforeWall, stage.field.walls)
+    // 画面外から敵が入れるよう、プレイヤーの壁判定だけをスクロール範囲内に収める
+    const bounds = stage.field.playBounds
+    if (bounds && this === stage.player) {
+      const min = (axis === 'x' ? bounds.left : bounds.top) + half
+      const max = (axis === 'x' ? bounds.right : bounds.bottom) - half
+      moved = Math.max(min - this[axis], Math.min(max - this[axis], moved))
+    }
     if (blockedByWall) {
       // 他キャラより手前に壁があった場合だけ、壁に着いた後の残りを返す
       blockedByWall[axis] = moved === beforeWall ? 0 : distance - moved

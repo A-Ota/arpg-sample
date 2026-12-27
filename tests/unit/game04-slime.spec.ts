@@ -86,6 +86,16 @@ describe('スライムの追跡', () => {
     chaseUntilHit(350)
   })
 
+  it('すり抜け中の敵を迂回せず、まっすぐ追跡する', () => {
+    const enemy = new Actor(new EmptyAppearance(), new EmptyRoutine(), CHARACTER_HIT_CIRCLES)
+    enemy.position.set(100, 120)
+    enemy.passThroughActors = true
+    stage.addActor(enemy, 'enemy')
+    for (let i = 0; i < 120; i++) stage.update()
+    expect(slime.x).toBeCloseTo(136)
+    expect(slime.y).toBe(120)
+  })
+
   it('壁の角に密着したプレイヤーにも届く', () => {
     stage.field.walls.push(
       { x: 224, y: 0, width: 16, height: 240 },

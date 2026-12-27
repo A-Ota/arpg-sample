@@ -120,6 +120,7 @@ export class Stage {
     const actors = this.actorsMap.get(actorGroup)
     if (actors != null) {
       actors.push(actor)
+      actor.onAddedToStage(CHARACTER_GROUPS.some(group => group === actorGroup))
       if (actorGroup === 'ui') {
         this.uiLayer.addChild(actor)
       } else {
@@ -191,7 +192,8 @@ export class Stage {
   private collide (attackerGroup: ActorGroup, targetGroup: ActorGroup) {
     this.actorsMap.get(attackerGroup)!.forEach(attacker => {
       this.actorsMap.get(targetGroup)!.forEach(target => {
-        if (!attacker.exists || !target.exists) {
+        // 無敵中は攻撃側にも命中を通知せず、同じ攻撃が無敵解除後に当たるようにする
+        if (!attacker.exists || !target.exists || target.invincible) {
           return
         }
         // フィールド上の座標（hitCircles）どうしで判定する。getBounds() は画面上の座標なので使わない

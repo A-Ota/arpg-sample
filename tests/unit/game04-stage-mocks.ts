@@ -15,6 +15,7 @@ jest.doMock('pixi.js', () => ({
     removeFromParent = jest.fn()
     destroy = jest.fn()
   },
+  RenderLayer: class {},
   Assets: { get: () => ({ textures: { idx_000: {} } }) },
   Text: jest.fn().mockImplementation(() => ({ anchor: { set: jest.fn() } })),
   Sprite: class {

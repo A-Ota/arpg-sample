@@ -100,6 +100,8 @@ export class Field extends PIXI.Container {
   private readonly animations = new Map<number, TileAnimation>()
   public mapWidth = 0
   public mapHeight = 0
+  // 紫の四隅の内側。敵の移動・経路探索には引き続きマップ全体を使う
+  public playBounds?: { left: number; top: number; right: number; bottom: number }
   // 当たり判定の壁
   public walls: RectLike[] = []
   // 穴。壁と違って移動は妨げず、中心点が入ったキャラを落とす（Stage.dropIntoPits）
@@ -148,6 +150,7 @@ export class Field extends PIXI.Container {
       this.animations.set(tile.id, { frames, sprites: [], index: 0, elapsed: 0 })
     }
 
+    const corners: PIXI.PointData[] = []
     map.layers.forEach(layer => {
       if (layer.type !== 'tilelayer') return
       // 静止タイルとアニメーションタイルをレイヤー単位でまとめ、上のレイヤーが必ず手前に来るようにする
@@ -162,9 +165,10 @@ export class Field extends PIXI.Container {
         const x = (index % map.width) * map.tilewidth
         const y = Math.floor(index / map.width) * map.tileheight
         if (layer.name === COLLISION_LAYER_NAME) {
-          const collisionType = gid -collisionChipset.firstgid
-          // 当たり判定の種類は今は区別せず、タイル全体を壁にする
-          if (collisionType === 2) {
+          const collisionType = (gid & 0x0fffffff) - collisionChipset.firstgid
+          if (collisionType === 1) {
+            corners.push({ x, y })
+          } else if (collisionType === 2) {
             this.walls.push({ x, y, width: map.tilewidth, height: map.tileheight })
           } else if (collisionType === 3) {
             this.pits.push({ x, y, width: map.tilewidth, height: map.tileheight })
@@ -205,6 +209,16 @@ export class Field extends PIXI.Container {
     }
     this.mapWidth = map.width * map.tilewidth
     this.mapHeight = map.height * map.tileheight
+    // Tiled のデータは行ごとに左から並ぶ。紫のタイルがある行・列も画面外に残す
+    if (corners.length === 4) {
+      const [tl, tr, bl, br] = corners
+      if (tl.x === bl.x && tr.x === br.x && tl.y === tr.y && bl.y === br.y) {
+        const left = tl.x + map.tilewidth
+        const top = tl.y + map.tileheight
+        this.playBounds = { left, top, right: br.x, bottom: br.y }
+        this.position.set(-left, -top)
+      }
+    }
   }
   // 1/60 ms 単位の整数で余りを次のコマへ持ち越す。1 回の更新は 1000/60 ms。
   public updateTileAnimation (): void {
@@ -253,7 +267,7 @@ export class Field extends PIXI.Container {
   public addActor (actor: Actor) {
     this.sortedLayer.addChild(actor)
   }
-  // カメラ：対象が画面の端から CAMERA_MARGIN 以内に入ったらスクロールし、マップの外は映さない
+  // カメラ：対象が画面の端から CAMERA_MARGIN 以内に入ったらスクロールする
   public follow (target: PIXI.PointData) {
     let offsetX = this.x
     const screenX = target.x + offsetX
@@ -269,9 +283,14 @@ export class Field extends PIXI.Container {
     } else if (screenY < CAMERA_MARGIN_Y) {
       offsetY = -(target.y - CAMERA_MARGIN_Y)
     }
+    // 紫の四隅がないマップでは従来どおりマップ端まで映す
+    const minX = SCREEN_WIDTH - (this.playBounds?.right ?? this.mapWidth)
+    const minY = SCREEN_HEIGHT - (this.playBounds?.bottom ?? this.mapHeight)
+    const maxX = this.playBounds ? -this.playBounds.left : 0
+    const maxY = this.playBounds ? -this.playBounds.top : 0
     this.position.set(
-      Math.floor(Math.min(0, Math.max(-(this.mapWidth - SCREEN_WIDTH), offsetX))),
-      Math.floor(Math.min(0, Math.max(-(this.mapHeight - SCREEN_HEIGHT), offsetY)))
+      Math.floor(Math.min(maxX, Math.max(minX, offsetX))),
+      Math.floor(Math.min(maxY, Math.max(minY, offsetY)))
     )
   }
 }
