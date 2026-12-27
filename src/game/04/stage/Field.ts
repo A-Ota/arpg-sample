@@ -98,8 +98,8 @@ export class Field extends PIXI.Container {
   // 上空。常に Actor より手前に描く
   private airLayer = new PIXI.Container()
   private readonly animations = new Map<number, TileAnimation>()
-  private mapWidth = 0
-  private mapHeight = 0
+  public mapWidth = 0
+  public mapHeight = 0
   // 当たり判定の壁
   public walls: RectLike[] = []
   // 穴。壁と違って移動は妨げず、中心点が入ったキャラを落とす（Stage.dropIntoPits）

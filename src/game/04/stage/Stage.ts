@@ -113,7 +113,7 @@ export class Stage {
   public hitStop (frames: number): void {
     this.hitStopFrame = Math.max(this.hitStopFrame, frames)
   }
-  private get player (): Actor | undefined {
+  public get player (): Actor | undefined {
     return this.actorsMap.get('player')?.[0]
   }
   public addActor (actor: Actor, actorGroup: ActorGroup): void {

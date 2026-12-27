@@ -1,36 +1,21 @@
+import type { PointData } from "pixi.js"
 import { RoutineBase } from "../RoutineBase"
-import { calcMoveXY, Dir8State } from "../../Util"
-import { wait } from "../Util"
+import { Dir8State } from "../../Util"
 import { PitFallRoutine } from "../interrupt/PitFallRoutine"
 import { Actor } from "../../actor/Actor"
 import { EmptyAppearance } from "../../appearance/EmptyAppearance"
 import { getStage } from "../../stage/Stage"
+import { ChasePath } from "../../stage/ChasePath"
 import { BodyAttackRoutine } from "../attack/BodyAttackRoutine"
 
-const DIRECTIONS = [1, 2, 3, 4, 6, 7, 8, 9]
+const WALK_SPEED = 0.6 // ピクセル/フレーム
+const REPATH_FRAMES = 10 // 迂回中に経路を見直す間隔（フレーム）
+// 右から時計回りに 45 度ずつ、テンキーの向きに対応させる
+const DIRECTIONS = [6, 3, 2, 1, 4, 7, 8, 9]
 
-// うろうろ：待機と、ランダムな方向への歩行を繰り返す。ぶつかったら歩行をやめて待機に戻る
-// random はテストで差し替えるための引数
 export class SlimeRoutine extends RoutineBase {
-  public readonly updateDuringHitstop = false
-  constructor (private dir8State: Dir8State, private random: () => number = Math.random) {
+  constructor (private dir8State: Dir8State) {
     super()
-  }
-
-  private randomInt (n: number) {
-    return Math.floor(this.random() * n)
-  }
-
-  // direction の方向へ speed で frames フレーム歩く。壁にぶつかったらその場でやめる
-  private *walk (direction: number, speed: number, frames: number) {
-    const [moveX, moveY] = calcMoveXY(direction, speed)
-    this.dir8State.direction = direction
-    for (let i = 0; i < frames; ++i) {
-      if (this.actor.move(moveX, moveY)) {
-        return
-      }
-      yield
-    }
   }
 
   // 穴に落ちたら縮んで消える
@@ -38,17 +23,47 @@ export class SlimeRoutine extends RoutineBase {
     this.actor.interrupt(new PitFallRoutine(this.dir8State))
   }
 
+  // 経路の角で行き過ぎないように、残り距離が 1 歩に満たなければそこまで進む
+  private moveToward (target: PointData): boolean {
+    const dx = target.x - this.actor.x
+    const dy = target.y - this.actor.y
+    const distance = Math.hypot(dx, dy)
+    if (distance === 0) return false
+    const sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4))
+    this.dir8State.direction = DIRECTIONS[(sector + 8) % 8]
+    const rate = Math.min(1, WALK_SPEED / distance)
+    const blocked = this.actor.move(dx * rate, dy * rate)
+    return !blocked && distance > WALK_SPEED
+  }
+
   protected *generateUpdate (): Generator<void, void, unknown> {
     // 当たるだけでダメージを受けるように、生まれた瞬間に体当たりの攻撃判定を纏う。スライムが消えたら（finally）一緒に消す
     const bodyAttack = new Actor(new EmptyAppearance(), new BodyAttackRoutine(this.actor))
     bodyAttack.position.set(this.actor.x, this.actor.y)
-    getStage().addActor(bodyAttack, 'enemyShot')
+    const stage = getStage()
+    stage.addActor(bodyAttack, 'enemyShot')
     try {
-      let waitFrames = 60
+      const path = new ChasePath(stage.field, this.actor.hitSize)
+      let target: PointData | null = null
+      let remaining = 0
       while (true) {
-        yield* wait(waitFrames)
-        yield* this.walk(DIRECTIONS[this.randomInt(DIRECTIONS.length)], 0.6, 60)
-        waitFrames = 60 + 30 * this.randomInt(3)
+        const player = stage.player
+        if (!player?.exists) {
+          remaining = 0
+          yield
+          continue
+        }
+        // 見通せるときは毎フレーム追尾し、迂回中も曲がり角に着いたらすぐに次の進路を選ぶ
+        if (remaining === 0) {
+          target = path.waypoint(this.actor, player, stage.actorsMap.get('enemy') ?? [])
+          remaining = target === player ? 1 : REPATH_FRAMES
+        }
+        remaining--
+        if (target && !this.moveToward(target)) remaining = 0
+        const { x, y } = this.actor
+        yield
+        // ノックバックで経路を外れたときは、復帰した位置から引き直す
+        if (this.actor.x !== x || this.actor.y !== y) remaining = 0
       }
     } finally {
       bodyAttack.kill()

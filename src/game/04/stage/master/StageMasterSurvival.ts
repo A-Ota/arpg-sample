@@ -52,7 +52,7 @@ export class StageMasterSurvival extends StageMasterBase {
       const dir8State = { direction: 2 }
       const status = { hp: PLAYER_HP, maxHp: PLAYER_HP }
       const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
-      player.position.set(180, 100)
+      player.position.set(248, 228)
       stage.addActor(player, 'player')
     }
     const enemies: [string, number, number, AnimeStepCount?][] = [
@@ -73,7 +73,7 @@ export class StageMasterSurvival extends StageMasterBase {
       const dir8State = { direction: 2 }
       const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
       const enemy = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/slime.json', dir8State, 2), new SlimeRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)    
-      enemy.position.set(180, 320)
+      enemy.position.set(216, 380)
       stage.addActor(enemy, 'enemy')
     }
   }

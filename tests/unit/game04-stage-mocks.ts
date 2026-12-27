@@ -27,7 +27,10 @@ jest.doMock('@/game/04/stage/Field', () => ({
   Field: class {
     x = 0
     y = 0
+    mapWidth = 320
+    mapHeight = 240
     walls = []
+    pits = []
     addActor = jest.fn()
     updateTileAnimation = jest.fn()
     isPit = () => false
