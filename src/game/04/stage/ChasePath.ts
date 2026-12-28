@@ -7,7 +7,7 @@ import type { RectLike } from '../Util'
 const CELL = 4
 const BLOCKED = -1
 
-// スライムの中心が通れる場所を幅優先探索する。外周に通れない 1 マスを足し、行をまたぐ移動を防ぐ
+// 敵の中心が通れる場所を幅優先探索する。外周に通れない 1 マスを足し、行をまたぐ移動を防ぐ
 export class ChasePath {
   private readonly stride: number
   private readonly rows: number
@@ -52,9 +52,9 @@ export class ChasePath {
     }
   }
 
-  // 他の敵は動くので探索のたびに反映する。円がマスの端にかかるだけでも、そこを斜めに横切ればぶつかる
-  private avoidEnemies (actor: Actor, enemies: readonly Actor[]): void {
-    for (const other of enemies) {
+  // 他のキャラは動くので探索のたびに反映する。円がマスの端にかかるだけでも、そこを斜めに横切ればぶつかる
+  private avoidActors (actor: Actor, obstacles: readonly Actor[]): void {
+    for (const other of obstacles) {
       if (!other.blocksMovementOf(actor)) continue
       for (const { x, y, radius } of other.worldHitCircles()) {
         const r = radius + actor.hitSize / 2
@@ -94,13 +94,13 @@ export class ChasePath {
       Math.abs(Math.floor(current / this.stride) - Math.floor(goal / this.stride)) <= 1
   }
 
-  waypoint (actor: Actor, player: Actor, enemies: readonly Actor[]): PointData | null {
+  waypoint (actor: Actor, target: PointData, obstacles: readonly Actor[]): PointData | null {
     this.parent.set(this.terrain)
-    this.avoidEnemies(actor, enemies)
+    this.avoidActors(actor, obstacles)
     const start = this.index(actor.x, actor.y)
-    const goal = this.index(player.x, player.y)
+    const goal = this.index(target.x, target.y)
     this.parent[start] = start
-    if (this.canWalk(actor, player)) return player
+    if (this.canWalk(actor, target)) return target
 
     const offsets = [-1, 1, -this.stride, this.stride]
     this.queue[0] = start

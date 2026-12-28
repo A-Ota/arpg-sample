@@ -1,3 +1,4 @@
+import type { PointData } from 'pixi.js'
 import { Actor } from '../actor/Actor'
 import { RodAppearance } from '../appearance/WeaponAppearance'
 import { FIREBALL, FIREWALL, shootFire } from '../routine/attack/FireballRoutine'
@@ -7,7 +8,7 @@ import { getStage } from '../stage/Stage'
 import { calcMoveXY, Dir8State } from '../Util'
 import { ActionContext, ActionDefinition } from './PlayerAction'
 
-// プレイヤーの中心から杖の回転軸までの距離（ピクセル）
+// 術者の中心から杖の回転軸までの距離（ピクセル）
 const ROD_OFFSET = 4
 // 杖が正面を向く 8 コマ目に発射。振り終わってからの硬直は命中時に必殺技でキャンセルできる
 const WINDUP_FRAMES = 7
@@ -41,22 +42,29 @@ class RodRoutine extends RoutineBase {
   }
 }
 
-function* cast (ctx: ActionContext, wall: boolean): Generator<void, void, unknown> {
-  const { actor, state } = ctx
+// 杖の振りと硬直は敵味方で共通。狙う方向は発射フレームに決める
+export function* swingRod (actor: Actor, state: Dir8State, release: (origin: PointData) => void,
+  onRecovery?: () => void): Generator<void, void, unknown> {
   const origin = { x: actor.x, y: actor.y }
   const rod = new Actor(new RodAppearance(state), new RodRoutine(actor, state))
   getStage().addActor(rod, 'effect')
   try {
     state.attacking = true
     yield* wait(WINDUP_FRAMES)
-    shootFire(actor, state.direction, origin, wall, () => {
-      ctx.hit = true
-    })
+    release(origin)
     yield* wait(SWING_FRAMES - WINDUP_FRAMES)
   } finally {
     rod.kill()
     state.attacking = false
   }
-  ctx.cancelable = true
+  onRecovery?.()
   yield* wait(RECOVERY_FRAMES)
+}
+
+function cast (ctx: ActionContext, wall: boolean): Generator<void, void, unknown> {
+  return swingRod(ctx.actor, ctx.state, origin => {
+    shootFire(ctx.actor, calcMoveXY(ctx.state.direction, 1), {
+      group: 'playerShot', origin, wall, onHit: () => { ctx.hit = true }
+    })
+  }, () => { ctx.cancelable = true })
 }

@@ -24,6 +24,8 @@ export class Actor extends PIXI.Container {
   public invincible = false
   // 他キャラと互いにすり抜ける。壁やプレイ範囲の境界では止まる
   public passThroughActors = false
+  // 画面外から入場した後、後退やノックバックで出現通路へ戻らないキャラに設定する
+  public stayInPlayBounds = false
   // 壁との当たり判定に使う正方形の一辺。Actor の位置を中心に置く
   public hitSize = 24
   // 設定した shot だけ、キャラとの衝突より先に hitCircles と壁の接触を判定する
@@ -110,9 +112,9 @@ export class Actor extends PIXI.Container {
     const half = this.hitSize / 2
     const beforeWall = distance * rate
     let moved = sweepRect({ x: this.x - half, y: this.y - half, width: this.hitSize, height: this.hitSize }, axis, beforeWall, stage.field.walls)
-    // 画面外から敵が入れるよう、プレイヤーの壁判定だけをスクロール範囲内に収める
+    // 画面外から入場中の敵にはまだ適用しない
     const bounds = stage.field.playBounds
-    if (bounds && this === stage.player) {
+    if (bounds && (this === stage.player || this.stayInPlayBounds)) {
       const min = (axis === 'x' ? bounds.left : bounds.top) + half
       const max = (axis === 'x' ? bounds.right : bounds.bottom) - half
       moved = Math.max(min - this[axis], Math.min(max - this[axis], moved))

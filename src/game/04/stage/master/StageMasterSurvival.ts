@@ -1,44 +1,36 @@
 import * as PIXI from "pixi.js"
-import { CHARACTER_HIT_CIRCLES, StageMasterBase } from "./StageMasterBase"
+import { CHARACTER_HIT_CIRCLES, spritesheet, StageMasterBase } from "./StageMasterBase"
 import type { Stage } from "../Stage"
 import { Actor } from "../../actor/Actor"
-import { Dir8Appearance, AnimeStepCount, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
+import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
 import { circlesOverlap } from "../../Util"
 import { wait } from "../../routine/Util"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
-import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
-import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
 
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
 const MAP_DIR = '/arpg-sample/images/game/04/map/training/'
 const MAP_CHIP_URL = MAP_DIR + 'mapchip.png'
-const SLIME_URL = '/arpg-sample/images/game/04/actor/slime.json'
 const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
-// プレイヤーと敵の最大 HP
+// プレイヤーの最大 HP
 const PLAYER_HP = 10
-const ENEMY_HP = 5
 // 初回と以降の増援間隔（フレーム）
 export const SPAWN_INTERVAL = 60 * 5
 // 追跡する敵が増え続けないよう初期配置も含めて上限を設ける
 const MAX_ENEMIES = 12
 
-// スプライトシートは各コマのテクスチャもコマ名をキーにして Cache に登録される。
-// witch と alre はコマ名（character-{方向}-{コマ}）が同じでキーが衝突するため、JSON の URL を接頭辞にする。
-// コード側は sheet.textures（接頭辞なしのコマ名）から引くので影響しない
-const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: url, data: { cachePrefix: `${url}#` } })
+// 入口は四方を巡り、増援の 3 体に 1 体はウィッチにする
+const REINFORCEMENTS = ['slime', 'slime', 'witch'] as const
 
-// トレーニング。四方の通路からスライムが順に入ってくる
+// トレーニング。四方の通路から敵が順に入ってくる
 export class StageMasterSurvival extends StageMasterBase {
   private readonly mapUrl = MAP_DIR + 'training.json'
   resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
     return [
-      spritesheet('/arpg-sample/images/game/04/actor/witch.json'),
+      ...this.enemyResources(),
       spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
       spritesheet('/arpg-sample/images/game/04/actor/zundamon.json'),
       spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
-      spritesheet('/arpg-sample/images/game/04/actor/student.json'),
-      spritesheet(SLIME_URL),
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
       spritesheet(SPIKES_URL),
       this.mapUrl,
@@ -56,28 +48,9 @@ export class StageMasterSurvival extends StageMasterBase {
       player.position.set(248, 228)
       stage.addActor(player, 'player')
     }
-    const enemies: [string, number, number, AnimeStepCount?][] = [
-      ['/arpg-sample/images/game/04/actor/witch.json', 60, 240],
-      ['/arpg-sample/images/game/04/actor/student.json', 280, 220],
-      // ['/arpg-sample/images/game/04/actor/slime.json', 280, 140, 2],
-      // ['/arpg-sample/images/game/04/actor/zundamon.json', 140, 140],
-      // ['/arpg-sample/images/game/04/actor/metan.json', 120, 170]
-    ]
-    enemies.forEach(([url, x, y, animeStepCount]) => {
-      const dir8State = { direction: 2 }
-      const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
-      const enemy = new Actor(new Dir8Appearance(url, dir8State, animeStepCount),new UroUroRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
-      enemy.position.set(x, y)
-      stage.addActor(enemy, 'enemy')
-    })
-    this.spawnSlime(stage, 216, 380)
-  }
-  private spawnSlime (stage: Stage, x: number, y: number): void {
-    const dir8State = { direction: 2 }
-    const status = { hp: ENEMY_HP, maxHp: ENEMY_HP }
-    const slime = new Actor(new Dir8Appearance(SLIME_URL, dir8State, 2), new SlimeRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
-    slime.position.set(x, y)
-    stage.addActor(slime, 'enemy')
+    this.spawnEnemy(stage, 'witch', 60, 240)
+    this.spawnEnemy(stage, 'student', 280, 220)
+    this.spawnEnemy(stage, 'slime', 216, 380)
   }
   protected *generateUpdate (stage: Stage): Generator<void, void, unknown> {
     const { playBounds, mapWidth, mapHeight } = stage.field
@@ -90,6 +63,7 @@ export class StageMasterSurvival extends StageMasterBase {
       { x: playBounds.right + 20, y: mapHeight / 2 }
     ]
     let next = 0
+    let wave = 0
     // 最初の update が 1 フレーム目なので、初回だけ生成するフレームを待ち時間から引く
     yield* wait(SPAWN_INTERVAL - 1)
     while (stage.player?.exists && stage.player.status?.hp !== 0) {
@@ -101,7 +75,8 @@ export class StageMasterSurvival extends StageMasterBase {
           next = (next + 1) % entrances.length
           const circles = CHARACTER_HIT_CIRCLES.map(c => ({ x: x + c.x, y: y + c.y, radius: c.radius }))
           if (enemies.some(enemy => circlesOverlap(circles, enemy.worldHitCircles()))) continue
-          this.spawnSlime(stage, x, y)
+          this.spawnEnemy(stage, REINFORCEMENTS[wave], x, y)
+          wave = (wave + 1) % REINFORCEMENTS.length
           break
         }
       }

@@ -1,6 +1,24 @@
 import * as PIXI from "pixi.js"
+import { Actor } from "../../actor/Actor"
+import { Dir8Appearance } from "../../appearance/Dir8Appearance"
+import { RodAppearance } from "../../appearance/WeaponAppearance"
+import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
+import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
+import { WitchRoutine } from "../../routine/actor/WitchRoutine"
+import { FIREBALL } from "../../routine/attack/FireballRoutine"
 import { step } from "../../Util"
 import type { Stage } from "../Stage"
+
+const ACTOR_DIR = '/arpg-sample/images/game/04/actor/'
+const ENEMY_HP = 5
+const enemies = {
+  witch: { steps: 3, routine: WitchRoutine },
+  student: { steps: 3, routine: UroUroRoutine },
+  slime: { steps: 2, routine: SlimeRoutine }
+} as const
+
+// witch と alre などで同名のコマが Cache に登録されるため、シートごとに接頭辞を付ける
+export const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: url, data: { cachePrefix: `${url}#` } })
 
 // キャラ同士の当たり判定に使う円（Actor の中心に半径 12）
 export const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
@@ -13,6 +31,18 @@ export abstract class StageMasterBase {
   }
   // ステージ開始前に PIXI.Assets.load() で読み込むもの
   abstract resourceUrls (): (string | PIXI.UnresolvedAsset)[]
+  // プレイヤーの装備にかかわらず、ウィッチの杖と火球も読み込む
+  protected enemyResources (): PIXI.UnresolvedAsset[] {
+    return [...Object.keys(enemies).map(name => ACTOR_DIR + name + '.json'), RodAppearance.URL, FIREBALL.url].map(spritesheet)
+  }
+  protected spawnEnemy (stage: Stage, name: keyof typeof enemies, x: number, y: number): void {
+    const { steps, routine: Routine } = enemies[name]
+    const state = { direction: 2 }
+    const appearance = new Dir8Appearance(ACTOR_DIR + name + '.json', state, steps)
+    const enemy = new Actor(appearance, new Routine(state), CHARACTER_HIT_CIRCLES, { hp: ENEMY_HP, maxHp: ENEMY_HP })
+    enemy.position.set(x, y)
+    stage.addActor(enemy, 'enemy')
+  }
   // 読み込み後に呼ばれ、マップを敷いて開始時のキャラを配置する
   protected abstract setupField (stage: Stage): void
   // 増援など、時間経過で動く仕掛けがあるステージだけ実装する

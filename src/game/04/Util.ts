@@ -7,6 +7,13 @@ export type Dir8State = {
   jumpHeight?: number
 }
 
+// 移動や射撃の角度はそのままに、見た目だけをテンキーの 8 方向に丸める
+const DIRECTIONS = [6, 3, 2, 1, 4, 7, 8, 9]
+export function direction8 (dx: number, dy: number): number {
+  const sector = Math.round(Math.atan2(dy, dx) / (Math.PI / 4))
+  return DIRECTIONS[(sector + 8) % 8]
+}
+
 export function calcMoveXY (direction: number, speed: number): [number, number] {
   const slantSpeed = speed * 0.7
   switch (direction) {

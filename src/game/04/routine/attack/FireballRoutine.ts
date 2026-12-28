@@ -2,7 +2,6 @@ import type { PointData } from 'pixi.js'
 import { Actor, Z_FRONT } from '../../actor/Actor'
 import { SpriteSheetAppearance } from '../../appearance/SpriteSheetAppearance'
 import { getStage } from '../../stage/Stage'
-import { calcMoveXY } from '../../Util'
 import { DamagedRoutine } from '../interrupt/DamagedRoutine'
 import { KnockBackRoutine } from '../interrupt/KnockBackRoutine'
 import { RoutineBase } from '../RoutineBase'
@@ -19,34 +18,34 @@ export const FIREBALL = {
   anchorY: 11 / 32, radius: 8, speed: 4, flight: 40, hold: 0, damage: 2,
   decelerate: false, maxHits: 1
 }
+// ウィッチの火球は弾速を 2/3 にする。
+const WITCH_FIREBALL = { ...FIREBALL, speed: FIREBALL.speed * 2 / 3, flight: 48 }
 export const FIREWALL = {
   url: '/arpg-sample/images/game/04/attack/firewall.json',
   anchorY: 48 / 64, radius: 12, speed: 4, flight: 12, hold: 120, damage: 1,
   decelerate: true, maxHits: 2
 }
 
-type FireCast = {
-  origin: PointData
-  onHit: () => void
-  nextHit?: WeakMap<Actor, number>
-}
+type FireCast =
+  | { group: 'playerShot', origin: PointData, wall: boolean, onHit: () => void }
+  | { group: 'enemyShot', origin: PointData }
 
-export function shootFire (caster: Actor, direction: number, origin: PointData, wall: boolean, onHit: () => void): void {
-  const [dx, dy] = calcMoveXY(direction, 1)
-  const spec = wall ? FIREWALL : FIREBALL
+export function shootFire (caster: Actor, [dx, dy]: [number, number], cast: FireCast): void {
+  const wall = cast.group === 'playerShot' && cast.wall
+  const spec = cast.group === 'enemyShot' ? WITCH_FIREBALL : wall ? FIREWALL : FIREBALL
   // 隣り合う火柱に同時に触れても、同じ敵への命中間隔は 3 本で共有する
-  const cast: FireCast = { origin, onHit, nextHit: wall ? new WeakMap() : undefined }
+  const nextHit = wall ? new WeakMap<Actor, number>() : undefined
   for (const offset of wall ? [-WALL_SPACING, 0, WALL_SPACING] : [0]) {
     // 火球は炎の芯を中心に回転。火柱はどの方向へ飛ばしても地面から上に立てる
     const appearance = new SpriteSheetAppearance(spec.url, 2, { anchorY: spec.anchorY })
-    const routine = new FireballRoutine(cast, spec, dx * spec.speed, dy * spec.speed)
+    const routine = new FireballRoutine(cast, spec, dx * spec.speed, dy * spec.speed, nextHit)
     const shot = new Actor(appearance, routine, [{ x: 0, y: 0, radius: spec.radius }])
     shot.position.set(caster.x, caster.y)
     if (!wall) shot.rotation = Math.atan2(dx, -dy)
     shot.zOffset = Z_FRONT
     shot.hitSize = spec.radius * 2
     shot.passThroughActors = true
-    getStage().addActor(shot, 'playerShot')
+    getStage().addActor(shot, cast.group)
     // 杖先や左右の火柱を壁の向こうに出さないよう、初期位置までの移動にも壁判定を通す
     if (!moveShot(shot, dx * RELEASE_OFFSET, dy * RELEASE_OFFSET) ||
         (offset !== 0 && !moveShot(shot, -dy * offset, dx * offset))) {
@@ -59,7 +58,8 @@ class FireballRoutine extends RoutineBase {
   private frame = 0
   private hits = 0
 
-  constructor (private cast: FireCast, private spec: typeof FIREBALL, private dx: number, private dy: number) {
+  constructor (private cast: FireCast, private spec: typeof FIREBALL, private dx: number, private dy: number,
+    private nextHit?: WeakMap<Actor, number>) {
     super()
   }
 
@@ -81,16 +81,17 @@ class FireballRoutine extends RoutineBase {
   }
 
   onHit (other: Actor): void {
-    const { nextHit, onHit, origin } = this.cast
-    if (nextHit) {
-      if (this.frame < (nextHit.get(other) ?? 0)) return
-      nextHit.set(other, this.frame + WALL_HIT_INTERVAL)
+    if (this.nextHit) {
+      if (this.frame < (this.nextHit.get(other) ?? 0)) return
+      this.nextHit.set(other, this.frame + WALL_HIT_INTERVAL)
     }
-    onHit()
     spawnHitMark(this.actor, other)
-    getStage().comboSystem.recordHit(other)
+    if (this.cast.group === 'playerShot') {
+      this.cast.onHit()
+      getStage().comboSystem.recordHit(other)
+    }
     other.interrupt(new DamagedRoutine(this.spec.damage))
-    other.interrupt(new KnockBackRoutine(this.actor, 'normal', origin))
+    other.interrupt(new KnockBackRoutine(this.actor, 'normal', this.cast.origin))
     getStage().hitStop(6)
     // 再命中待ちで除外された接触は数えず、上限に達した柱だけ消す
     if (++this.hits >= this.spec.maxHits) this.actor.kill()
