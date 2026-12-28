@@ -48,6 +48,7 @@ export class WeaponAppearance extends AppearanceBase {
 // 長剣の必殺技。各コマから剣を除いて切り出した斬撃波を、次のコマに進むたびに残す。
 // 最後は剣先が右を向く idx_011 と、それまでの波を武器が消えるまで表示する
 export class LongSwordSpecialAppearance extends AppearanceBase {
+  static readonly URL = '/arpg-sample/images/game/04/attack/long-sword-sp.json'
   private blade!: PIXI.Sprite
   private trail!: PIXI.Sprite[]
   private textures!: PIXI.Spritesheet['textures']
@@ -56,7 +57,7 @@ export class LongSwordSpecialAppearance extends AppearanceBase {
     super()
   }
   protected setup (): void {
-    this.textures = PIXI.Assets.get<PIXI.Spritesheet>('/arpg-sample/images/game/04/attack/long-sword-sp.json').textures
+    this.textures = PIXI.Assets.get<PIXI.Spritesheet>(LongSwordSpecialAppearance.URL).textures
     this.actor.rotation = DIRECTION_DEGREES[this.dir8State.direction] * Math.PI / 180
     const addSprite = (name: string): PIXI.Sprite => {
       const sprite = new PIXI.Sprite(this.textures[name])

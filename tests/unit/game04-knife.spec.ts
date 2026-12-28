@@ -1,4 +1,5 @@
 import './game04-stage-mocks'
+import { equipActions, initialLoadout } from '@/game/04/action/Loadout'
 import { Application, Text } from 'pixi.js'
 import { calcMoveXY, Dir8State } from '@/game/04/Util'
 import { Actor } from '@/game/04/actor/Actor'
@@ -27,7 +28,9 @@ describe('長剣とナイフの連撃・必殺技', () => {
     }, '4', jest.fn())
     stage.field = new Field()
     state = { direction: 8 }
-    player = new Actor(new EmptyAppearance(), new PlayerRoutine(state), CHARACTER_HIT_CIRCLES)
+    const loadout = initialLoadout()
+    loadout.levels.longSword = loadout.levels.knife = 3
+    player = new Actor(new EmptyAppearance(), new PlayerRoutine(state, equipActions(loadout)), CHARACTER_HIT_CIRCLES)
     player.position.set(160, 160)
     stage.addActor(player, 'player')
   })
@@ -239,7 +242,7 @@ describe('長剣とナイフの連撃・必殺技', () => {
     frame(KEY_CODE_A)
     advance(16)
     expect(shots()[0]).toBe(sword)
-    expect(player.passThroughActors).toBe(true)
+    expect(sword.hitCircles).toHaveLength(5)
     advance(12)
     expect(player.invincible).toBe(true)
     expect(shots()).toHaveLength(0)
@@ -343,7 +346,7 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(enemy.status?.hp).toBe(5)
   })
 
-  it('長剣の必殺技は小さく踏み込んで止まり、振り切った姿勢と波全体の判定を保って突進する', () => {
+  it('長剣の必殺技は10フレーム踏み込み、停止後に波全体の判定が再発生する', () => {
     player.invincible = true
     frame(KEY_CODE_A, true)
     advance(19)
@@ -353,32 +356,33 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(player.y).toBe(152)
     const sword = shots()[0]
     advance(5)
-    expect(sword.hitCircles).toHaveLength(2)
-    advance(2)
-    expect(player.y).toBe(140)
-    advance(5)
+    expect(sword.hitCircles).toHaveLength(1)
+    advance(4)
+    expect(player.y).toBe(80)
+    expect(state.attacking).toBe(true)
+    advance(3)
     const wave = sword.hitCircles
-    expect(wave).toHaveLength(7)
-    expect(player.y).toBe(140)
+    expect(wave).toHaveLength(5)
+    expect(player.y).toBe(80)
     advance(2)
     expect(sword.hitCircles).toHaveLength(0)
-    expect(player.y).toBe(140)
+    expect(player.y).toBe(80)
     for (let i = 1; i <= 10; i++) {
       frame()
-      expect(state.attacking).toBe(true)
+      expect(state.attacking).toBe(false)
       expect(sword.hitCircles).toEqual(wave)
-      expect(player.y).toBe(140 - 8 * i)
+      expect(player.y).toBe(80)
       expect(sword.y).toBe(player.y - 6)
     }
     frame()
     expect(state.attacking).toBe(false)
     expect(player.passThroughActors).toBe(false)
     expect(shots()).toHaveLength(0)
-    advance(16)
+    advance(17)
     expect(player.invincible).toBe(true)
   })
 
-  it('手前の敵には振りと突進で各 1 回、奥の敵には突進で 1 回だけ命中する', () => {
+  it('手前の敵には各段で 1 回ずつ命中し、踏み込みを阻まれたときは奥の敵には届かない', () => {
     const near = target(32)
     const far = target(116)
     frame(KEY_CODE_A, true)
@@ -392,12 +396,11 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(stage.hitStopFrame).toBe(6)
     expect(near.status?.hp).toBe(1)
     expect(Text).toHaveBeenLastCalledWith(expect.objectContaining({ text: '2HIT' }))
-    // 残りの突進と、手前・奥それぞれのヒットストップを消化する
-    advance(6 + 9 + 6 + 1)
+    advance(6 + 9 + 1)
     expect(shots()).toHaveLength(0)
     expect(near.status?.hp).toBe(1)
-    expect(far.status?.hp).toBe(3)
-    expect(player.y).toBeLessThan(near.y)
+    expect(far.status?.hp).toBe(5)
+    expect(player.y).toBeGreaterThan(near.y)
     expect(player.passThroughActors).toBe(false)
   })
 })

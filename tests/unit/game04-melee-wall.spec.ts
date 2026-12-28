@@ -1,4 +1,5 @@
 import './game04-stage-mocks'
+import { equipActions, initialLoadout } from '@/game/04/action/Loadout'
 import type { Application } from 'pixi.js'
 import { circleTouchesRect, Dir8State, findWallContact } from '@/game/04/Util'
 import { Actor } from '@/game/04/actor/Actor'
@@ -25,7 +26,9 @@ describe('近接武器と壁の接触', () => {
     }, '4', jest.fn())
     stage.field = new Field()
     state = { direction: 8 }
-    player = new Actor(new EmptyAppearance(), new PlayerRoutine(state), CHARACTER_HIT_CIRCLES)
+    const loadout = initialLoadout()
+    loadout.levels.longSword = loadout.levels.knife = 3
+    player = new Actor(new EmptyAppearance(), new PlayerRoutine(state, equipActions(loadout)), CHARACTER_HIT_CIRCLES)
     player.position.set(160, 160)
     stage.addActor(player, 'player')
   })
@@ -130,21 +133,21 @@ describe('近接武器と壁の接触', () => {
     expect(state.attacking).toBe(false)
   })
 
-  it('突進中に振り始め側の波が壁に当たったら、すり抜けと無敵が解け、その場で止まる', () => {
-    stage.field.walls.push({ x: 120, y: 84, width: 16, height: 16 })
+  it('突進中に振り始め側の波が壁に当たったら、無敵が解け、その場で止まる', () => {
+    stage.field.walls.push({ x: 120, y: 48, width: 16, height: 16 })
     held = KEY_CODE_SPECIAL
     frame(KEY_CODE_A)
-    advance(35)
-    expect(player.passThroughActors).toBe(true)
-    expect(player.y).toBe(132)
+    advance(27)
+    expect(player.invincible).toBe(true)
+    expect(player.y).toBe(96)
     frame()
-    expect(player.y).toBe(124)
+    expect(player.y).toBe(88)
     expect(player.passThroughActors).toBe(false)
     expect(player.invincible).toBe(false)
     expect(state.attacking).toBe(false)
     expect(stage.actorsMap.get('playerShot')).toHaveLength(0)
     advance(16)
-    expect(player.y).toBe(124)
+    expect(player.y).toBe(88)
   })
 
   it('投げナイフは 1 本目が壁に消えても 2 本目を投げ、通常の硬直時間を保つ', () => {
