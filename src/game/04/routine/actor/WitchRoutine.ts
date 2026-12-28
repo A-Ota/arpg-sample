@@ -8,7 +8,7 @@ import { PitFallRoutine } from '../interrupt/PitFallRoutine'
 import { RoutineBase } from '../RoutineBase'
 import { chaseTarget } from './Chase'
 
-const WALK_SPEED = 0.8 // ピクセル/フレーム
+const WALK_SPEED = 0.5 // ピクセル/フレーム
 const ATTACK_RANGE = 140 // 中心間の距離（ピクセル）
 const COOLDOWN_FRAMES = 60 // 杖の硬直後、移動しながら次の攻撃を待つフレーム数
 

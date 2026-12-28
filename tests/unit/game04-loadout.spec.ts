@@ -1,5 +1,6 @@
 import './game04-stage-mocks'
 import type { Application } from 'pixi.js'
+import { loadDebugLoadout, saveDebugLoadout } from '@/game/04/action/DebugLoadout'
 import { ACTION_CATALOG, ACTION_IDS, actionResources, assignAction, buyAction, equipActions, initialLoadout, maxOutActions } from '@/game/04/action/Loadout'
 import type { EquippedActions } from '@/game/04/action/PlayerAction'
 import { Actor } from '@/game/04/actor/Actor'
@@ -57,6 +58,37 @@ describe('武装の所持と割り当て', () => {
     expect(run.gold).toBe(100)
     assignAction(run.loadout, 'B', null)
     expect(urls()).toEqual(['/arpg-sample/images/game/04/attack/long-sword.json'])
+  })
+})
+
+describe('デバッグ時の装備の保存', () => {
+  afterEach(() => localStorage.removeItem('game/04/debugLoadout'))
+
+  it('武装の入れ替え・空き枠・所持レベルを復元し、再スタート時の初期装備で上書きできる', () => {
+    const loadout = initialLoadout()
+    maxOutActions(loadout)
+    assignAction(loadout, 'X', 'longSword')
+    assignAction(loadout, 'A', 'fireball')
+    assignAction(loadout, 'B', null)
+    saveDebugLoadout(loadout)
+    const restored = loadDebugLoadout() ?? initialLoadout()
+    expect(restored).toEqual(loadout)
+    expect(equipActions(restored).A?.special).toBeDefined()
+
+    saveDebugLoadout(initialLoadout())
+    expect(loadDebugLoadout()).toEqual(initialLoadout())
+  })
+
+  it('壊れたデータや廃止した武装・範囲外のレベルを使わない', () => {
+    localStorage.setItem('game/04/debugLoadout', '{')
+    expect(loadDebugLoadout()).toBeNull()
+    localStorage.setItem('game/04/debugLoadout', JSON.stringify({
+      slots: { A: 'oldSword', B: 'fireball', X: null, Y: 'dash' },
+      levels: { oldSword: 1, fireball: 99, dash: 2 }
+    }))
+    const restored = loadDebugLoadout()
+    expect(restored?.slots).toEqual({ A: 'longSword', B: 'knife', X: null, Y: 'dash' })
+    expect(restored?.levels).toEqual({ ...initialLoadout().levels, dash: 2 })
   })
 })
 
