@@ -11,6 +11,7 @@ import { step } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { FallRoutine } from "../interrupt/FallRoutine"
 import { PitFallRoutine } from "../interrupt/PitFallRoutine"
+import { WeaponRecoilRoutine } from "../interrupt/WeaponRecoilRoutine"
 
 // 通常の移動速度（1 フレームあたりのピクセル数）
 const WALK_SPEED = 1.5
@@ -32,7 +33,7 @@ const RESERVE_FRAMES_BEFORE_HIT = 4
 const MAX_CHAIN_COUNT = 1
 // 2 撃目の踏み込みの速度（1 フレームあたりのピクセル数）とフレーム数
 const STEP_IN_SPEED = 5
-const KNIFE_STEP_IN_SPEED = 3
+const KNIFE_STEP_IN_SPEED = 2
 const STEP_IN_FRAMES = 4
 // ナイフを突く姿勢を取るフレーム数。7〜9 フレーム目に判定があり、10 フレーム目から次の攻撃に繋げる
 const KNIFE_STAB_FRAMES = 8
@@ -202,7 +203,7 @@ export class PlayerRoutine extends RoutineBase {
       this.dir8State.jumpHeight = 0
     }
   }
-  // 被弾・落下の割り込みが終わった後に攻撃の途中から再開しないようにする。
+  // 被弾・落下・武器が壁に弾かれたときの割り込みが終わった後に攻撃の途中から再開しないようにする。
   // 攻撃の finally で武器と攻撃ポーズを片付け、先行入力と移動の慣性も捨てる
   private cancelGroundActions (): void {
     this.attack?.return(undefined)
@@ -284,7 +285,15 @@ export class PlayerRoutine extends RoutineBase {
       yield
     }
   }
-  // 武器の Actor を出す。キャンセルされても finally で消す。
+  // 手に持って振る武器だけが対象。壁に弾かれたら技の finally で武器を消し、必殺技の無敵も解除する
+  private addMeleeWeapon (weapon: Actor): void {
+    weapon.position.set(this.actor.x, this.actor.y)
+    weapon.onShotHitWall = () => {
+      this.cancelGroundActions()
+      this.actor.interrupt(new WeaponRecoilRoutine())
+    }
+    getStage().addActor(weapon, 'playerShot')
+  }
   // 2 撃目（mirrored）は踏み込みつつ逆向きに振る。必殺技は 2 撃目より深く踏み込む
   private *swingLongSword (state: AttackState, mirrored: boolean): Generator<void, void, unknown> {
     const { special } = state
@@ -292,8 +301,7 @@ export class PlayerRoutine extends RoutineBase {
     const weapon = new Actor(new WeaponAppearance(jsonPath, this.dir8State, mirrored), new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
       state.hit = true
     }))
-    weapon.position.set(this.actor.x, this.actor.y)
-    getStage().addActor(weapon, 'playerShot')
+    this.addMeleeWeapon(weapon)
     try {
       if (special) {
         yield* this.stepIn(SPECIAL_STEP_IN_SPEED)
@@ -316,8 +324,7 @@ export class PlayerRoutine extends RoutineBase {
         state.hit = true
       })
     )
-    weapon.position.set(this.actor.x, this.actor.y)
-    getStage().addActor(weapon, 'playerShot')
+    this.addMeleeWeapon(weapon)
     try {
       this.dir8State.attacking = true
       if (second) {

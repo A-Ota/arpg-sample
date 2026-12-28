@@ -26,6 +26,8 @@ export class Actor extends PIXI.Container {
   public passThroughActors = false
   // 壁との当たり判定に使う正方形の一辺。Actor の位置を中心に置く
   public hitSize = 24
+  // 設定した shot だけ、キャラとの衝突より先に hitCircles と壁の接触を判定する
+  public onShotHitWall?: () => void
   // zIndex に足す値。エフェクトを常に手前に出すときなどに使う
   public zOffset = 0
   // 割り込み中のルーチン。1 つでも残っている間は routine を止め、空になったら routine を続きから再開する

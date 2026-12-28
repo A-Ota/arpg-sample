@@ -5,7 +5,7 @@ import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
 import { Field } from "./Field"
-import { circlesOverlap } from "../Util"
+import { circlesOverlap, circleTouchesRect } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
@@ -210,13 +210,20 @@ export class Stage {
   // 攻撃側グループと受ける側グループの衝突判定。重なっていれば両方の hit を呼ぶ。このフレームで消えた Actor は判定しない
   private collide (attackerGroup: ActorGroup, targetGroup: ActorGroup) {
     this.actorsMap.get(attackerGroup)!.forEach(attacker => {
+      if (!attacker.exists || attacker.hitCircles.length === 0) return
+      // 追従・回転後の全ての円を先に壁と照合する。1 つでも弾かれたら他の円もこのフレームは命中しない
+      const circles = attacker.worldHitCircles()
+      if (attacker.onShotHitWall && circles.some(circle => this.field.walls.some(wall => circleTouchesRect(circle, wall)))) {
+        attacker.onShotHitWall()
+        return
+      }
       this.actorsMap.get(targetGroup)!.forEach(target => {
         // 無敵中は攻撃側にも命中を通知せず、同じ攻撃が無敵解除後に当たるようにする
         if (!attacker.exists || !target.exists || target.invincible) {
           return
         }
         // フィールド上の座標（hitCircles）どうしで判定する。getBounds() は画面上の座標なので使わない
-        if (circlesOverlap(attacker.worldHitCircles(), target.worldHitCircles())) {
+        if (circlesOverlap(circles, target.worldHitCircles())) {
           attacker.hit(target)
           target.hit(attacker)
         }

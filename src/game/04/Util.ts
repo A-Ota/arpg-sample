@@ -64,6 +64,13 @@ export function circlesOverlap (a: readonly CircleLike[], b: readonly CircleLike
   return findOverlap(a, b) != null
 }
 
+// 円の中心から矩形までの最短距離で判定する。壁の角や辺にぴったり触れた場合も接触とする
+export function circleTouchesRect (circle: CircleLike, rect: RectLike): boolean {
+  const dx = Math.max(rect.x - circle.x, 0, circle.x - (rect.x + rect.width))
+  const dy = Math.max(rect.y - circle.y, 0, circle.y - (rect.y + rect.height))
+  return dx * dx + dy * dy <= circle.radius * circle.radius + EPSILON
+}
+
 // 重なっている円 a と b の接点（中心どうしを結ぶ線分を半径の比で分けた点）
 export function contactPoint (a: CircleLike, b: CircleLike): { x: number, y: number } {
   const t = a.radius / (a.radius + b.radius)
