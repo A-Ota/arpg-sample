@@ -6,7 +6,7 @@ import { calcMoveXY, Dir8State } from "../../Util"
 import { LongSwordRoutine } from "../attack/LongSwordRoutine"
 import { KnifeRoutine, throwKnife } from "../attack/KnifeRoutine"
 import { WeaponAppearance } from "../../appearance/WeaponAppearance"
-import { wait } from "../Util"
+import { spawnHitMarkAt, wait } from "../Util"
 import { step } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { FallRoutine } from "../interrupt/FallRoutine"
@@ -288,7 +288,8 @@ export class PlayerRoutine extends RoutineBase {
   // 手に持って振る武器だけが対象。壁に弾かれたら技の finally で武器を消し、必殺技の無敵も解除する
   private addMeleeWeapon (weapon: Actor): void {
     weapon.position.set(this.actor.x, this.actor.y)
-    weapon.onShotHitWall = () => {
+    weapon.onShotHitWall = point => {
+      spawnHitMarkAt(point)
       this.cancelGroundActions()
       this.actor.interrupt(new WeaponRecoilRoutine())
     }

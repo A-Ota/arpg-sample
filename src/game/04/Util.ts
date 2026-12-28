@@ -71,6 +71,41 @@ export function circleTouchesRect (circle: CircleLike, rect: RectLike): boolean 
   return dx * dx + dy * dy <= circle.radius * circle.radius + EPSILON
 }
 
+type Point = { x: number, y: number }
+
+// 最初に接触した円について、タイルの継ぎ目では円の中心に一番近い接触点を選ぶ
+export function findWallContact (origin: Point, circles: readonly CircleLike[], walls: readonly RectLike[]): Point | null {
+  for (const circle of circles) {
+    let closest: Point | null = null
+    let bestDistance = Infinity
+    for (const wall of walls) {
+      if (!circleTouchesRect(circle, wall)) continue
+      const x = Math.max(wall.x, Math.min(wall.x + wall.width, circle.x))
+      const y = Math.max(wall.y, Math.min(wall.y + wall.height, circle.y))
+      const distance = (circle.x - x) ** 2 + (circle.y - y) ** 2
+      if (distance === 0) return wallEntryPoint(origin, circle, wall)
+      if (distance < bestDistance) {
+        bestDistance = distance
+        closest = { x, y }
+      }
+    }
+    if (closest) return closest
+  }
+  return null
+}
+
+// 判定の中心まで壁にめり込んだら、武器の根元から中心へ結んだ線が壁に入る位置に出す
+function wallEntryPoint (origin: Point, center: Point, wall: RectLike): Point {
+  const dx = center.x - origin.x
+  const dy = center.y - origin.y
+  const right = wall.x + wall.width
+  const bottom = wall.y + wall.height
+  const tx = origin.x < wall.x ? (wall.x - origin.x) / dx : origin.x > right ? (right - origin.x) / dx : 0
+  const ty = origin.y < wall.y ? (wall.y - origin.y) / dy : origin.y > bottom ? (bottom - origin.y) / dy : 0
+  const t = Math.max(tx, ty)
+  return { x: origin.x + dx * t, y: origin.y + dy * t }
+}
+
 // 重なっている円 a と b の接点（中心どうしを結ぶ線分を半径の比で分けた点）
 export function contactPoint (a: CircleLike, b: CircleLike): { x: number, y: number } {
   const t = a.radius / (a.radius + b.radius)

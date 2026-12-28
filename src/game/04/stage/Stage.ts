@@ -5,7 +5,7 @@ import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
 import { Field } from "./Field"
-import { circlesOverlap, circleTouchesRect } from "../Util"
+import { circlesOverlap, findWallContact } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
@@ -213,9 +213,12 @@ export class Stage {
       if (!attacker.exists || attacker.hitCircles.length === 0) return
       // 追従・回転後の全ての円を先に壁と照合する。1 つでも弾かれたら他の円もこのフレームは命中しない
       const circles = attacker.worldHitCircles()
-      if (attacker.onShotHitWall && circles.some(circle => this.field.walls.some(wall => circleTouchesRect(circle, wall)))) {
-        attacker.onShotHitWall()
-        return
+      if (attacker.onShotHitWall) {
+        const point = findWallContact(attacker, circles, this.field.walls)
+        if (point) {
+          attacker.onShotHitWall(point)
+          return
+        }
       }
       this.actorsMap.get(targetGroup)!.forEach(target => {
         // 無敵中は攻撃側にも命中を通知せず、同じ攻撃が無敵解除後に当たるようにする

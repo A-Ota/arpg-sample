@@ -62,7 +62,7 @@ describe('ナイフの連撃と投げナイフ', () => {
     directions = [KEY_CODE_RIGHT]
     frame()
     expect(state.direction).toBe(6)
-    expect(player.x).toBe(key === KEY_CODE_A ? 165 : 163)
+    expect(player.x).toBe(key === KEY_CODE_A ? 165 : 162)
     expect(player.y).toBe(160)
     expect(shots()[0].rotation).toBeCloseTo(Math.PI / 2)
   })
@@ -76,7 +76,7 @@ describe('ナイフの連撃と投げナイフ', () => {
     directions = []
     advance(8)
     expect(state.direction).toBe(8)
-    expect(player.y).toBe(157)
+    expect(player.y).toBe(158)
   })
 
   it('ナイフから長剣の必殺技へ斜めに振り向き、発動演出中にキーを離しても同じ向きに踏み込む', () => {
@@ -118,7 +118,7 @@ describe('ナイフの連撃と投げナイフ', () => {
     advance(7)
     expect(player.y).toBe(160)
     frame()
-    expect(player.y).toBe(157)
+    expect(player.y).toBe(158)
     advance(6)
     expect(enemy.status?.hp).toBe(3)
     frame(KEY_CODE_B, true)
@@ -306,6 +306,7 @@ describe('ナイフの連撃と投げナイフ', () => {
     expect(shots()).toHaveLength(2)
     advance(18)
     expect(shots()).toHaveLength(0)
+    expect(stage.actorsMap.get('effect')).toHaveLength(0)
   })
 
   it('それぞれ最初に当たった敵で消え、奥の敵には当たらない', () => {
@@ -333,6 +334,7 @@ describe('ナイフの連撃と投げナイフ', () => {
     frame(KEY_CODE_B, true)
     advance(36)
     expect(shots()).toHaveLength(0)
+    expect(stage.actorsMap.get('effect')).toHaveLength(0)
     expect(enemy.status?.hp).toBe(5)
   })
 

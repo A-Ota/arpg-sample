@@ -55,7 +55,7 @@
 - 消すときは `kill()`（または `stage.removeActor()`）。実際の破棄は `sweep` でまとめて行う。ルーチン実行中に自分のジェネレーターへ `return()` しない。
 - グループ：`player` / `playerShot` / `enemy` / `enemyShot` / `effect` / `ui`。動きを妨げ合うのは `player` と `enemy` だけ。`ui` は画面座標でスクロールしない。
 - 当たり判定は `hitCircles`（Actor の rotation に合わせて回転する円の配列）。移動時の壁判定は `hitSize` の正方形。
-- 近接武器は `PlayerRoutine.addMeleeWeapon()` で `onShotHitWall` を登録する。敵との判定前に `hitCircles` が 1 つでも壁に触れたら技と先行入力を破棄し、次の 10 フレームはプレイヤーだけ硬直する。投げナイフは移動時に壁で消えるだけ。
+- 近接武器は `PlayerRoutine.addMeleeWeapon()` で `onShotHitWall` を登録する。敵との判定前に `hitCircles` が 1 つでも壁に触れたら技と先行入力を破棄し、次の 16 フレームはプレイヤーだけ硬直する。投げナイフは壁に当たった弾だけが消える。どちらも壁との接触点にヒットマークを出し、ヒットストップはかけない。
 - `actor.invincible` で敵対する shot の命中を無視し、`actor.passThroughActors` で他キャラと互いにすり抜ける。どちらも初期値は `false` で、独立して切り替えられる。壁・プレイ範囲・穴の判定は変わらない。
 
 ### ヒットストップ
