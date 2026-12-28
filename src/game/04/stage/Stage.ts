@@ -29,6 +29,7 @@ export const KEY_CODE_Y = 83 // S
 export const KEY_CODE_SPECIAL = 32 // Space（押しながら行動すると必殺技になる）
 export const KEY_CODE_DEBUG = 112 // F1
 export const KEY_CODE_SLOW = 113 // F2
+export const KEY_CODE_PAUSE = 114 // F3
 
 // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
 // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
@@ -52,6 +53,8 @@ export class Stage {
   public debug = false
   // スロー再生（0.2 倍速）。F2 で切り替える
   public slow = false
+  // F3 の一時停止はこのステージだけ。再開後も F2 の速度を維持する
+  public paused = false
   // ヒットストップの残りフレーム数。0 より大きい間、ルーチン・割り込み・見た目のうち updateDuringHitstop でないものは進まない。
   // 書き込みは hitStop() から行う
   public hitStopFrame = 0
@@ -89,23 +92,30 @@ export class Stage {
     }
     this.field = new Field()
     this.screen.addChild(this.field, this.uiLayer)
-    this.master.setupField(this)
+    this.master.start(this)
     this.app.ticker.add(this.tick, this)
   }
   // View を離れるときに呼ぶ。以後 getStage() は例外になる
   dispose (): void {
     this.disposed = true
     this.app.ticker.remove(this.tick, this)
+    this.master.finalize()
     current = null
   }
   // メインループ。経過時間を貯め、STEP_MS ごとに入力の更新を挟んで update を呼ぶ
   private tick (ticker: PIXI.Ticker) {
-    this.accumulator += ticker.elapsedMS * (this.slow ? SLOW_RATE : 1)
+    // 一時停止中は経過時間を貯めず、描画ごとに入力だけを1回確認する
+    if (this.paused) {
+      this.accumulator = STEP_MS
+    } else {
+      this.accumulator += ticker.elapsedMS * (this.slow ? SLOW_RATE : 1)
+    }
     while (this.accumulator >= STEP_MS) {
       this.accumulator -= STEP_MS
       this.input.enterUpdate()
       this.update()
       this.input.leaveUpdate()
+      if (this.paused) break
     }
   }
   // frames フレームのヒットストップをかける。衝突判定（onHit）から呼ぶと、次のフレームからちょうど frames フレーム止まる。
@@ -147,6 +157,11 @@ export class Stage {
     }
   }
   update (): void {
+    if (this.input.isPressed(KEY_CODE_PAUSE)) {
+      this.paused = !this.paused
+      return
+    }
+    if (this.paused) return
     // ステージクリア判定。クリアした最初のフレームだけ「ステージクリア」を表示する
     if (!this.cleared && this.master.isClear(this)) {
       this.cleared = true
@@ -159,6 +174,10 @@ export class Stage {
     if (this.input.isPressed(KEY_CODE_SLOW)) {
       this.slow = !this.slow
       this.saveLocalStorage()
+    }
+    // ヒットストップ中は増援の待ち時間も止める。生成したキャラはこのフレームから動く
+    if (!this.cleared && this.hitStopFrame === 0) {
+      this.master.update()
     }
     this.field.updateTileAnimation()
     this.updateActors(CHARACTER_GROUPS)

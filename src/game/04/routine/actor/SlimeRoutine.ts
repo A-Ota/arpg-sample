@@ -55,8 +55,11 @@ export class SlimeRoutine extends RoutineBase {
         }
         // 見通せるときは毎フレーム追尾し、迂回中も曲がり角に着いたらすぐに次の進路を選ぶ
         if (remaining === 0) {
-          target = path.waypoint(this.actor, player, stage.actorsMap.get('enemy') ?? [])
+          const enemies = stage.actorsMap.get('enemy') ?? []
+          target = path.waypoint(this.actor, player, enemies)
           remaining = target === player ? 1 : REPATH_FRAMES
+          // 先着した敵がプレイヤーを囲んでも、後続は地形に沿って近づく。敵との接触は move で止まる
+          if (!target && enemies.length > 1) target = path.waypoint(this.actor, player, [])
         }
         remaining--
         if (target && !this.moveToward(target)) remaining = 0

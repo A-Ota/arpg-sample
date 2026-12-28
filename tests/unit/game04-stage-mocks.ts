@@ -24,6 +24,9 @@ jest.doMock('pixi.js', () => ({
   },
   Graphics: class {}
 }))
+jest.doMock('@/game/04/appearance/Dir8Appearance', () => ({
+  Dir8Appearance: jest.requireActual('@/game/04/appearance/EmptyAppearance').EmptyAppearance
+}))
 jest.doMock('@/game/04/stage/Field', () => ({
   Field: class {
     x = 0
@@ -39,7 +42,7 @@ jest.doMock('@/game/04/stage/Field', () => ({
   }
 }))
 jest.doMock('@/game/04/stage/master/StageMasterEliminate', () => ({
-  StageMasterEliminate: class {
+  StageMasterEliminate: class extends jest.requireActual('@/game/04/stage/master/StageMasterBase').StageMasterBase {
     isClear = () => false
   }
 }))

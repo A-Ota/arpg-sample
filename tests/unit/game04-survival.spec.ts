@@ -1,0 +1,117 @@
+import './game04-stage-mocks'
+import type { Application } from 'pixi.js'
+import { Actor } from '@/game/04/actor/Actor'
+import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
+import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
+import { Field } from '@/game/04/stage/Field'
+import { KEY_CODE_PAUSE, Stage } from '@/game/04/stage/Stage'
+import { SPAWN_INTERVAL } from '@/game/04/stage/master/StageMasterSurvival'
+
+describe('トレーニングの増援', () => {
+  let stage: Stage
+  const bounds = { left: 32, top: 16, right: 464, bottom: 432 }
+  const enemies = () => stage.actorsMap.get('enemy') ?? []
+
+  beforeEach(() => {
+    const app = { stage: { addChild: jest.fn() }, ticker: { remove: jest.fn() } } as unknown as Application
+    stage = new Stage(app, {
+      isPressed: () => false, isPressing: () => false, isReleased: () => false,
+      enterUpdate: jest.fn(), leaveUpdate: jest.fn(), reset: jest.fn()
+    }, '6', jest.fn())
+    stage.field = new Field()
+    stage.field.loadTiledMap = jest.fn()
+    stage.field.mapWidth = 496
+    stage.field.mapHeight = 464
+    stage.field.playBounds = bounds
+    stage.master.start(stage)
+    // 体当たりによる追加のヒットストップを防ぐ
+    const player = stage.player
+    if (player) player.invincible = true
+  })
+  afterEach(() => stage.dispose())
+
+  function advance (frames: number): void {
+    for (let i = 0; i < frames; i++) stage.update()
+  }
+
+  it('F3 の一時停止中は増援とヒットストップを進めず、再開時にスローを維持する', () => {
+    const pressPause = () => {
+      stage.input.isPressed = key => key === KEY_CODE_PAUSE
+      stage.update()
+      stage.input.isPressed = () => false
+    }
+    stage.slow = true
+    advance(SPAWN_INTERVAL - 1)
+    stage.hitStop(2)
+    const updateSlime = jest.spyOn(enemies()[2], 'update')
+    pressPause()
+    advance(SPAWN_INTERVAL * 2)
+    expect(stage.paused).toBe(true)
+    expect(updateSlime).not.toHaveBeenCalled()
+    expect(stage.hitStopFrame).toBe(2)
+    expect(enemies()).toHaveLength(3)
+    pressPause()
+    expect(stage.paused).toBe(false)
+    expect(stage.slow).toBe(true)
+    advance(2)
+    expect(enemies()).toHaveLength(3)
+    advance(1)
+    expect(enemies()).toHaveLength(4)
+  })
+
+  it('全滅しても続き、ヒットストップを除く一定間隔で上・下・左・右から入る', () => {
+    expect(enemies()).toHaveLength(3)
+    enemies().forEach(enemy => enemy.kill())
+    advance(SPAWN_INTERVAL - 1)
+    stage.hitStop(6)
+    advance(6)
+    expect(enemies()).toHaveLength(0)
+    expect(stage.actorsMap.get('ui')).toHaveLength(0)
+    advance(1)
+    const [top] = enemies()
+    expect(top.y).toBeLessThan(bounds.top)
+    expect(stage.actorsMap.get('enemyShot')).toHaveLength(1)
+    advance(SPAWN_INTERVAL - 1)
+    expect(enemies()).toHaveLength(1)
+    expect(top.y).toBeGreaterThan(bounds.top)
+    advance(1)
+    const bottom = enemies()[1]
+    expect(bottom.y).toBeGreaterThan(bounds.bottom)
+    advance(SPAWN_INTERVAL)
+    expect(bottom.y).toBeLessThan(bounds.bottom)
+    const left = enemies()[2]
+    expect(left.x).toBeLessThan(bounds.left)
+    advance(SPAWN_INTERVAL)
+    expect(left.x).toBeGreaterThan(bounds.left)
+    const right = enemies()[3]
+    expect(right.x).toBeGreaterThan(bounds.right)
+    advance(60)
+    expect(right.x).toBeLessThan(bounds.right)
+  })
+
+  it('上の出現位置がふさがっていたら下から1体だけ出す', () => {
+    enemies()[0].position.set(248, 4)
+    for (let i = 0; i < SPAWN_INTERVAL; i++) stage.master.update()
+    expect(enemies()).toHaveLength(4)
+    expect(enemies()[3].y).toBeGreaterThan(bounds.bottom)
+  })
+
+  it('同時出現数の上限に達したら、空きができた次の周期に補充する', () => {
+    for (let i = 0; i < 9; i++) {
+      stage.addActor(new Actor(new EmptyAppearance(), new EmptyRoutine()), 'enemy')
+    }
+    advance(SPAWN_INTERVAL)
+    expect(enemies()).toHaveLength(12)
+    enemies()[0].kill()
+    advance(SPAWN_INTERVAL - 1)
+    expect(enemies()).toHaveLength(11)
+    advance(1)
+    expect(enemies()).toHaveLength(12)
+  })
+
+  it('プレイヤーがいなくなったら追加しない', () => {
+    stage.player?.kill()
+    advance(SPAWN_INTERVAL * 2)
+    expect(enemies()).toHaveLength(3)
+  })
+})

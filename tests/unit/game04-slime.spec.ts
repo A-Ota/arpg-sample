@@ -96,6 +96,16 @@ describe('スライムの追跡', () => {
     expect(slime.y).toBe(120)
   })
 
+  it('先着した敵でプレイヤーの足元が塞がっても後続は近づく', () => {
+    for (const y of [96, 144]) {
+      const enemy = new Actor(new EmptyAppearance(), new EmptyRoutine(), CHARACTER_HIT_CIRCLES)
+      enemy.position.set(player.x, y)
+      stage.addActor(enemy, 'enemy')
+    }
+    for (let i = 0; i < 120; i++) stage.update()
+    expect(slime.x).toBeCloseTo(136)
+  })
+
   it('壁の角に密着したプレイヤーにも届く', () => {
     stage.field.walls.push(
       { x: 224, y: 0, width: 16, height: 240 },

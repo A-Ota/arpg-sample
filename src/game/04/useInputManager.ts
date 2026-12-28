@@ -1,6 +1,6 @@
 import { onMounted, onUnmounted } from '@vue/composition-api'
 import { ACTIONS, DPAD, buttonsFor, findController, loadGamepadSettings, readGamepads } from './GamepadSettings'
-import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_DEBUG, KEY_CODE_UP, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT } from './stage/Stage'
+import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_DEBUG, KEY_CODE_PAUSE, KEY_CODE_UP, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT } from './stage/Stage'
 
 export type InputManager = {
   enterUpdate: () => void;
@@ -34,7 +34,14 @@ export default (): InputManager => {
   const keyboard = new Set<number>()
   let previous = new Set<number>()
   let current = new Set<number>()
+  // F2 のスロー中に短く押しても、次の更新まで F3 の押下を保持する
+  let pausePressed = false
   const onKeyDown = (e: KeyboardEvent) => {
+    if (e.keyCode === KEY_CODE_PAUSE) {
+      e.preventDefault() // ブラウザのページ内検索を止める
+      if (!e.repeat) pausePressed = true
+      return
+    }
     // プレイ中は F1 のヘルプと Space のスクロールを止める
     if (e.keyCode === KEY_CODE_DEBUG || e.keyCode === KEY_CODE_SPECIAL) {
       e.preventDefault()
@@ -46,6 +53,7 @@ export default (): InputManager => {
   }
   // フォーカスが外れると keyup を受け取れず押しっぱなしになるので、入力をすべて離した状態に戻す
   const reset = () => {
+    pausePressed = false
     keyboard.clear()
     previous.clear()
     current.clear()
@@ -98,10 +106,11 @@ export default (): InputManager => {
       }
     },
     leaveUpdate: () => {
+      pausePressed = false
       previous = current
     },
     isPressing: key => current.has(key),
-    isPressed: key => current.has(key) && !previous.has(key),
+    isPressed: key => key === KEY_CODE_PAUSE ? pausePressed : current.has(key) && !previous.has(key),
     isReleased: key => !current.has(key) && previous.has(key),
     reset
   }
