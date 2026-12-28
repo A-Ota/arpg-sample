@@ -130,6 +130,23 @@ describe('近接武器と壁の接触', () => {
     expect(state.attacking).toBe(false)
   })
 
+  it('突進中に振り始め側の波が壁に当たったら、すり抜けと無敵が解け、その場で止まる', () => {
+    stage.field.walls.push({ x: 120, y: 84, width: 16, height: 16 })
+    held = KEY_CODE_SPECIAL
+    frame(KEY_CODE_A)
+    advance(35)
+    expect(player.passThroughActors).toBe(true)
+    expect(player.y).toBe(132)
+    frame()
+    expect(player.y).toBe(124)
+    expect(player.passThroughActors).toBe(false)
+    expect(player.invincible).toBe(false)
+    expect(state.attacking).toBe(false)
+    expect(stage.actorsMap.get('playerShot')).toHaveLength(0)
+    advance(16)
+    expect(player.y).toBe(124)
+  })
+
   it('投げナイフは 1 本目が壁に消えても 2 本目を投げ、通常の硬直時間を保つ', () => {
     stage.field.walls.push({ x: 144, y: 112, width: 32, height: 16 })
     held = KEY_CODE_SPECIAL

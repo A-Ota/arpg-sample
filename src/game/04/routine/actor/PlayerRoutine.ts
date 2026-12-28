@@ -3,9 +3,9 @@ import { KEY_CODE_LEFT, KEY_CODE_DOWN, KEY_CODE_RIGHT, KEY_CODE_A, KEY_CODE_B, K
 import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
-import { LongSwordRoutine } from "../attack/LongSwordRoutine"
+import { LongSwordRoutine, SWORD_RUSH_FRAMES, SWORD_SWING_FRAMES } from "../attack/LongSwordRoutine"
 import { KnifeRoutine, throwKnife } from "../attack/KnifeRoutine"
-import { WeaponAppearance } from "../../appearance/WeaponAppearance"
+import { LongSwordSpecialAppearance, WeaponAppearance } from "../../appearance/WeaponAppearance"
 import { spawnHitMarkAt, wait } from "../Util"
 import { step } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
@@ -48,8 +48,9 @@ const KNIFE_THROW_POSE_FRAMES = 4
 const KNIFE_THROW_RECOVERY_FRAMES = 16
 // 必殺技の発動フレームを含めて停止するフレーム数
 const SPECIAL_CHARGE_FRAMES = 20
-// 必殺技の踏み込みの速度（1 フレームあたりのピクセル数）。フレーム数は 2 撃目と同じで、約 32 ピクセル進む（2 撃目は約 20 ピクセル）
-const SPECIAL_STEP_IN_SPEED = 8
+// 長剣の必殺技の速度（ピクセル/フレーム）。8 フレームで 20 ピクセル踏み込んで止まり、振り切ったまま 80 ピクセル突進する
+const SWORD_STEP_SPEEDS = [8, 4, 2, 2, 1, 1, 1, 1]
+const SWORD_RUSH_SPEED = 8
 // ジャンプの初速（1 フレームあたりのピクセル数）、重力（1 フレームごとに速度から引くピクセル数）、頂点で高さを保つフレーム数。
 // 押したフレームを 1 フレーム目として、1〜12 フレーム目に上昇（最高 約 25 ピクセル）、13〜16 フレーム目に頂点で滞空、
 // 17〜26 フレーム目に下降し、27 フレーム目に着地する
@@ -278,8 +279,8 @@ export class PlayerRoutine extends RoutineBase {
     return !current.special && next.weapon === current.weapon && this.chainCount < MAX_CHAIN_COUNT
   }
   // 向いている方向へ踏み込む
-  private *stepIn (speed: number): Generator<void, void, unknown> {
-    for (let i = 0; i < STEP_IN_FRAMES; i++) {
+  private *stepIn (speed: number, frames = STEP_IN_FRAMES): Generator<void, void, unknown> {
+    for (let i = 0; i < frames; i++) {
       const [moveX, moveY] = calcMoveXY(this.dir8State.direction, speed)
       this.actor.move(moveX, moveY)
       yield
@@ -295,28 +296,43 @@ export class PlayerRoutine extends RoutineBase {
     }
     getStage().addActor(weapon, 'playerShot')
   }
-  // 2 撃目（mirrored）は踏み込みつつ逆向きに振る。必殺技は 2 撃目より深く踏み込む
+  // 2 撃目（mirrored）は踏み込みつつ逆向きに振る。必殺技は振り切ってからもう一度踏み込む
   private *swingLongSword (state: AttackState, mirrored: boolean): Generator<void, void, unknown> {
     const { special } = state
-    const jsonPath = special ? '/arpg-sample/images/game/04/attack/long-sword-sp.json' : '/arpg-sample/images/game/04/attack/long-sword.json'
-    const weapon = new Actor(new WeaponAppearance(jsonPath, this.dir8State, mirrored), new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
+    const appearance = special
+      ? new LongSwordSpecialAppearance(this.dir8State)
+      : new WeaponAppearance('/arpg-sample/images/game/04/attack/long-sword.json', this.dir8State, mirrored)
+    const weapon = new Actor(appearance, new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
       state.hit = true
-    }))
+    }, special))
     this.addMeleeWeapon(weapon)
     try {
       if (special) {
-        yield* this.stepIn(SPECIAL_STEP_IN_SPEED)
+        yield* this.rushLongSword(state)
       } else {
         yield* mirrored ? this.stepIn(STEP_IN_SPEED) : wait(STEP_IN_FRAMES)
+        this.dir8State.attacking = true
+        yield* wait(10)
+        state.cancelable = true
       }
-      this.dir8State.attacking = true
-      yield* wait(10)
       this.dir8State.attacking = false
-      state.cancelable = true
       yield* wait(mirrored || special ? 16 : 11)
     } finally {
       weapon.kill()
     }
+  }
+  private *rushLongSword (state: AttackState): Generator<void, void, unknown> {
+    // ダッシュから出しても、振り切ったところで確実に止まる
+    this.slideSpeed = 0
+    this.dir8State.attacking = true
+    try {
+      yield* this.stepIn(SWORD_RUSH_SPEED, SWORD_RUSH_FRAMES)
+    } finally {
+      this.dir8State.attacking = false
+    }
+    yield* wait(4)
+    state.cancelable = true
+    yield* wait(12)
   }
   private *stabKnife (state: AttackState, second: boolean): Generator<void, void, unknown> {
     const weapon = new Actor(
