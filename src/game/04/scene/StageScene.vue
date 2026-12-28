@@ -25,7 +25,8 @@ import { defineComponent, onMounted, onUnmounted, ref } from '@vue/composition-a
 import * as PIXI from 'pixi.js'
 import { createPixiApp } from '@/common/createPixiApp'
 import useInputManager from '../useInputManager'
-import { changeScene, openCurtain, session } from './Scene'
+import { changeScene, openCurtain, session, STAGES } from './Scene'
+import { equipActions } from '../action/Loadout'
 import { Stage } from '../stage/Stage'
 
 export default defineComponent({
@@ -66,7 +67,7 @@ export default defineComponent({
       }
       pixiApp = app
       // クリア演出が終わったらリザルトへ
-      stage = new Stage(app, inputManager, props.id, onClear);
+      stage = new Stage(app, inputManager, props.id, onClear, equipActions(session.loadout));
       (window as any).app = app
       await stage.start()
       if (destroyed) {
@@ -75,7 +76,12 @@ export default defineComponent({
       // 読み込みが終わってから幕を開ける
       openCurtain()
     })
+    // クリア演出と手動クリアが重なっても報酬は一度だけ
+    let ended = false
     const onClear = () => {
+      if (ended || destroyed) return
+      ended = true
+      session.gold += (STAGES.find(stage => stage.id === Number(props.id)) ?? STAGES[0]).reward
       session.currentStage = session.currentStage + 1
       if (session.currentStage > 3) {
         session.result = 'clear'
@@ -85,6 +91,8 @@ export default defineComponent({
       }
     }
     const onGameOver = () => {
+      if (ended || destroyed) return
+      ended = true
       session.result = 'gameOver'
       changeScene('result')
     }

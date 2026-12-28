@@ -28,6 +28,7 @@
 | `system/` | 複数の Actor の処理結果を集計して反映する。`KnockBackSystem` は壁際の反動を担当 |
 | `actor/Actor.ts` | 全オブジェクト共通の器。見た目（Appearance）と振る舞い（Routine）を受け取る |
 | `appearance/` | 見た目。`Dir8Appearance`（8 方向キャラ）、`WeaponAppearance`（武器の 1 回再生）など |
+| `action/` | プレイヤーの武装・行動定義、所持レベル、ボタンへの割り当て |
 | `routine/actor/` | キャラの振る舞い（`PlayerRoutine`、敵 AI） |
 | `routine/attack/` | 攻撃判定を持つ Actor の振る舞い（武器・体当たり・床のトゲ） |
 | `routine/interrupt/` | 割り込み（被弾・ノックバック・死亡・穴への落下） |
@@ -35,7 +36,7 @@
 | `Util.ts` / `routine/Util.ts` | 共通関数（幾何・ジェネレーター操作 / `wait`・`spawnHitMark`） |
 | `useInputManager.ts` | キーボードとゲームパッド。押下・押した瞬間・離した瞬間 |
 
-素材は `public/images/game/04/{actor,attack,effect,gimik,map}/`。URL は `/arpg-sample/images/game/04/...`。新しい素材は `StageMaster*.resourceUrls()` に追加して `Assets.load` させる（スプライトシートは `spritesheet()` で `cachePrefix` を付ける）。
+素材は `public/images/game/04/{actor,attack,effect,gimik,map}/`。URL は `/arpg-sample/images/game/04/...`。ステージ専用素材は `StageMaster*.resourceUrls()`、プレイヤーの行動専用素材は `PlayerAction` の `sheets` / `textures` に指定する。
 
 ## コアの仕組み（変えるときは影響範囲を確認する）
 
@@ -55,7 +56,7 @@
 - 消すときは `kill()`（または `stage.removeActor()`）。実際の破棄は `sweep` でまとめて行う。ルーチン実行中に自分のジェネレーターへ `return()` しない。
 - グループ：`player` / `playerShot` / `enemy` / `enemyShot` / `effect` / `ui`。動きを妨げ合うのは `player` と `enemy` だけ。`ui` は画面座標でスクロールしない。
 - 当たり判定は `hitCircles`（Actor の rotation に合わせて回転する円の配列）。移動時の壁判定は `hitSize` の正方形。
-- 近接武器は `PlayerRoutine.addMeleeWeapon()` で `onShotHitWall` を登録する。敵との判定前に `hitCircles` が 1 つでも壁に触れたら技と先行入力を破棄し、次の 10 フレームはプレイヤーだけ硬直する。投げナイフは移動時に壁で消えるだけ。
+- 近接武器は `PlayerRoutine.addMeleeWeapon()` で `onShotHitWall` を登録する。敵との判定前に `hitCircles` が 1 つでも壁に触れたら技と先行入力を破棄し、次の 16 フレームはプレイヤーだけ硬直する。投げナイフは壁に当たった弾だけが消える。どちらも壁との接触点にヒットマークを出し、ヒットストップはかけない。
 - `actor.invincible` で敵対する shot の命中を無視し、`actor.passThroughActors` で他キャラと互いにすり抜ける。どちらも初期値は `false` で、独立して切り替えられる。壁・プレイ範囲・穴の判定は変わらない。
 
 ### ヒットストップ
@@ -74,7 +75,7 @@
 
 ### 攻撃はフレームデータで定義する
 
-- 現状：`PlayerRoutine` の `Attack` 型で武器と必殺技の指定を持ち、`startAttack()` で技を選ぶ。判定の出るフレームは `LongSwordRoutine` などに散らばっている。
+- 現状：`action/` の行動定義がレベルに応じた技を返す。`PlayerRoutine` は装備済みの技を実行する。判定の出るフレームは `LongSwordRoutine` などにある。
 - 方針：1 つの攻撃を 1 つのデータ（例 `AttackSpec`）にまとめる。最低限持たせるもの：
   - 発生 / 持続 / 硬直のフレーム数、フレームごとの `hitCircles`
   - ダメージ、ヒットストップのフレーム数、のけぞり（被弾硬直）のフレーム数
@@ -87,9 +88,8 @@
 
 ### 攻撃の差し替え（ローグライト要素）
 
-- ボタン（A/B/X/Y、キーボードは Z/X/A/S）ごとに攻撃 ID を割り当てる「ロードアウト」を `session` に持たせ、`PlayerRoutine` はボタン → 攻撃 ID → `AttackSpec` の順に引く。武器ごとの分岐を `PlayerRoutine` に書かない。
-- 攻撃の入手はショップ・ステージ報酬など。マスタ（`SHOP_ITEMS` 等）と攻撃 ID を対応させる。
-- ステージ開始時にロードアウトの攻撃が使う素材も `resourceUrls()` で読み込む。
+- `session.loadout` に各ボタンの武装 ID と所持レベルを保存する。キャンプとショップで変更でき、タイトルでスタートするたびに初期化される。
+- 新しい行動は `action/Loadout.ts` の `ACTION_CATALOG` に登録する。手順は [設計メモ](DESIGN.md) を参照する。武器ごとの分岐を `PlayerRoutine` に書かない。
 
 ### 被弾・のけぞり・ノックバック・コンボ
 
@@ -115,8 +115,8 @@
 ## 動作確認
 
 - `http://127.0.0.1:8081/arpg-sample/#/game/04/title` から開始する。ステージだけ確認するなら `#/game/04/stage/1` を直接開いてよい（`session` は初期値になる）。
-- 操作：I（上）・K（下）・J（左）・L（右）またはパッドの十字キーで移動、Z（パッド A）で長剣、X（パッド B）でナイフ、A（パッド X）でジャンプ、S（パッド Y）でダッシュ（押した時点の向きへ一定フレーム走る。ダッシュ中の攻撃・ジャンプには慣性が乗る）。
-- 長剣とナイフは命中時に同じボタンでもう 1 撃。Space（パッド SP）を押しながら Z で長剣の必殺技、X で投げナイフ 2 本。通常攻撃の 1・2 撃目が命中したらどちらの必殺技にも繋がる。必殺技の命中後は別の武器の必殺技にだけ繋がる。投げナイフはどちらか 1 本が命中すれば、2 本を投げ終えた後の硬直をキャンセルできる。
+- 操作：I（上）・K（下）・J（左）・L（右）またはパッドの十字キーで移動。初期配置は Z（パッド A）で長剣、X（パッド B）でナイフ、A（パッド X）でジャンプ、S（パッド Y）でダッシュ。
+- 長剣とナイフは Lv.2 で命中時に同じボタンでもう 1 撃。Lv.3 で Space（パッド SP）を押しながら装備したボタンで必殺技。通常攻撃の命中後は解放済みの必殺技へ、必殺技の命中後は別の武器の必殺技へ繋がる。
 - 2 撃目・必殺技へのキャンセルが成立したフレームに方向キーを押していれば、その方向へ振り向いて攻撃する。ニュートラルなら直前の攻撃の向きを保つ。
 - **F1**：当たり判定の表示（緑の円 = プレイヤーと敵のやられ判定、赤の円 = 攻撃判定、青の四角 = 壁判定、緑の点 = 中心）。**F2**：0.2 倍スロー。状態は localStorage に保存される。
 - **F3**：一時停止・再開。停止中はゲームの更新を止め、再開時は停止前の速度に戻る。一時停止は保存しない。

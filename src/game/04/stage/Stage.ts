@@ -1,11 +1,14 @@
 import * as PIXI from "pixi.js"
+import { actionResources, equipActions, initialLoadout } from "../action/Loadout"
+import type { EquippedActions } from "../action/PlayerAction"
+import { BUTTON_CODES } from "../GamepadSettings"
 import { Actor } from "../actor/Actor"
 import { TextAppearance } from "../appearance/TextAppearance"
 import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
 import { Field } from "./Field"
-import { circlesOverlap, circleTouchesRect } from "../Util"
+import { circlesOverlap, findWallContact } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
@@ -22,10 +25,10 @@ export const KEY_CODE_DOWN = 75 // K
 export const KEY_CODE_LEFT = 74 // J
 export const KEY_CODE_RIGHT = 76 // L
 // スーファミ型コントローラーの ABXY ボタン。キーボードは Z / X / A / S に割り当てる
-export const KEY_CODE_A = 90 // Z
-export const KEY_CODE_B = 88 // X
-export const KEY_CODE_X = 65 // A
-export const KEY_CODE_Y = 83 // S
+export const KEY_CODE_A = BUTTON_CODES.A
+export const KEY_CODE_B = BUTTON_CODES.B
+export const KEY_CODE_X = BUTTON_CODES.X
+export const KEY_CODE_Y = BUTTON_CODES.Y
 export const KEY_CODE_SPECIAL = 32 // Space（押しながら行動すると必殺技になる）
 export const KEY_CODE_DEBUG = 112 // F1
 export const KEY_CODE_SLOW = 113 // F2
@@ -77,7 +80,8 @@ export class Stage {
   // dispose() 済みか。start() の読み込み中に破棄された場合、後続の処理を止める
   private disposed = false
   // onClear: クリア演出が終わったときに呼ぶ。シーンの切り替えは呼び出し側（StageScene.vue）が行う
-  constructor (private app: PIXI.Application, public input: InputManager, stageId: string, public readonly onClear: () => void) {
+  constructor (private app: PIXI.Application, public input: InputManager, stageId: string, public readonly onClear: () => void,
+    public readonly actions: EquippedActions = equipActions(initialLoadout())) {
     current = this
     this.loadLocalStorage()
     this.screen.scale.set(2.0)
@@ -86,7 +90,7 @@ export class Stage {
   }
   // ゲームで使う画像とスプライトシートを読み込んでから、マップとキャラを配置してメインループを始める
   async start (): Promise<void> {
-    await PIXI.Assets.load(this.master.resourceUrls())
+    await PIXI.Assets.load([...this.master.resourceUrls(), ...actionResources(this.actions)])
     if (this.disposed) {
       return
     }
@@ -213,9 +217,12 @@ export class Stage {
       if (!attacker.exists || attacker.hitCircles.length === 0) return
       // 追従・回転後の全ての円を先に壁と照合する。1 つでも弾かれたら他の円もこのフレームは命中しない
       const circles = attacker.worldHitCircles()
-      if (attacker.onShotHitWall && circles.some(circle => this.field.walls.some(wall => circleTouchesRect(circle, wall)))) {
-        attacker.onShotHitWall()
-        return
+      if (attacker.onShotHitWall) {
+        const point = findWallContact(attacker, circles, this.field.walls)
+        if (point) {
+          attacker.onShotHitWall(point)
+          return
+        }
       }
       this.actorsMap.get(targetGroup)!.forEach(target => {
         // 無敵中は攻撃側にも命中を通知せず、同じ攻撃が無敵解除後に当たるようにする

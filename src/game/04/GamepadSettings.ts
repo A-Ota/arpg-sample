@@ -1,4 +1,7 @@
-export const ACTIONS = ['A', 'B', 'X', 'Y', 'SHIFT'] as const
+export const ACTION_BUTTONS = ['A', 'B', 'X', 'Y'] as const
+export type ActionButton = typeof ACTION_BUTTONS[number]
+export const BUTTON_CODES = { A: 90, B: 88, X: 65, Y: 83 } // Z / X / A / S
+export const ACTIONS = [...ACTION_BUTTONS, 'SHIFT'] as const
 export type Action = typeof ACTIONS[number]
 export type Buttons = Record<Action, number>
 

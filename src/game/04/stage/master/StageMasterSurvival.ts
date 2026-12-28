@@ -8,7 +8,6 @@ import { wait } from "../../routine/Util"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
 import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
 import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
-import { KNIFE_THROW_URL } from "../../routine/attack/KnifeRoutine"
 
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
 const MAP_DIR = '/arpg-sample/images/game/04/map/training/'
@@ -40,10 +39,6 @@ export class StageMasterSurvival extends StageMasterBase {
       spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
       spritesheet('/arpg-sample/images/game/04/actor/student.json'),
       spritesheet(SLIME_URL),
-      spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
-      spritesheet('/arpg-sample/images/game/04/attack/long-sword-sp.json'),
-      spritesheet('/arpg-sample/images/game/04/attack/knife.json'),
-      KNIFE_THROW_URL,
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
       spritesheet(SPIKES_URL),
       this.mapUrl,

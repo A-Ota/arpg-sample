@@ -1,5 +1,6 @@
 import Vue from 'vue'
 import router from '@/router'
+import { initialLoadout, Loadout } from '../action/Loadout'
 import { Transition } from './Transition'
 
 export type SceneName = 'title' | 'controller' | 'camp' | 'shop' | 'stage' | 'result'
@@ -32,6 +33,7 @@ export const SHOP_ITEMS: ShopItem[] = [
 type Session = {
   gold: number
   currentStage: number
+  loadout: Loadout
   // アイテム ID ごとの所持数
   items: { [id: string]: number }
   // リザルトに出す結果
@@ -43,6 +45,7 @@ type Session = {
 export const session: Session = Vue.observable({
   gold: 0,
   currentStage: 0,
+  loadout: initialLoadout(),
   items: {},
   result: 'clear'
 })
@@ -50,6 +53,7 @@ export const session: Session = Vue.observable({
 export const resetSession = (): void => {
   session.gold = 0
   session.currentStage = 0
+  session.loadout = initialLoadout()
   session.items = {}
   session.result = 'clear'
 }

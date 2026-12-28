@@ -6,7 +6,7 @@ const RECOIL_FRAMES = 16
 
 export class WeaponRecoilRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
-    // 割り込みが終了するフレームも通常ルーチンは動かない。11 フレーム目に操作を再開する
+    // 割り込みが終了するフレームも通常ルーチンは動かないので、待ち時間から 1 フレーム引く
     yield* wait(RECOIL_FRAMES - 1)
   }
 }

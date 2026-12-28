@@ -14,10 +14,15 @@ export function* wait (frames: number): Generator<void, void, unknown> {
 // Stage が重なりを確認してから呼ぶ onHit の中で使うので、組は必ず見つかる
 export function spawnHitMark (attacker: Actor, target: Actor): void {
   const [mine, others] = findOverlap(attacker.worldHitCircles(), target.worldHitCircles())!
-  const { x, y } = contactPoint(mine, others)
+  spawnHitMarkAt(contactPoint(mine, others))
+}
+
+// 壁への接触でも同じ演出を使う。ダメージやヒットストップは命中した相手に応じて呼び出し側で決める
+export function spawnHitMarkAt ({ x, y }: { x: number, y: number }): void {
   const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
   hitMark.position.set(x, y)
   hitMark.scale.set(0.7)
   hitMark.zOffset = Z_FRONT
+  hitMark.updateZIndex()
   getStage().addActor(hitMark, 'effect')
 }

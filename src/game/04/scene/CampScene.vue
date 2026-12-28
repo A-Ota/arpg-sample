@@ -1,59 +1,70 @@
-<style scoped lang="scss">
-.select {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-  width: 640px;
-  height: 480px;
-  background: #002244;
-  color: #ffffff;
-  > h1 {
-    margin: 0;
-  }
-  > ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    > li {
-      margin: 8px 0;
-    }
-  }
-}
-</style>
 <template>
-  <div class="select">
-    <div>{{ session.currentStage }} 階</div>
-    <h1>ステージ選択</h1>
-    <div>所持金: {{ session.gold }} G</div>
-    <ul>
-      <li v-for="stage in stages" :key="stage.id">
-        <button @click="onClickStage(stage.id)">
-          {{ stage.name }}
-        </button>
-      </li>
-    </ul>
-    <button @click="onClickShop">ショップ</button>
-  </div>
+  <CampPanel>
+    <section class="select">
+      <h2>ステージ選択</h2>
+      <button v-for="stage in stages" :key="stage.id" @click="onClickStage(stage.id)">
+        <svg viewBox="0 0 24 24" width="42" height="42" aria-hidden="true">
+          <g v-if="stage.map === 'forest'">
+            <path fill="#c68048" d="M10 14h4v8h-4z"/>
+            <path fill="#47ad78" d="M11 2h2v3h2v3h2v3h-2v1h3v3h2v3H4v-3h2v-3h3v-1H7V8h2V5h2z"/>
+            <path fill="#a6ec8c" d="M11 2h2v3h-2zm-2 3h2v3H9zm-2 3h2v3H7zM6 12h3v3H6zm-2 3h2v3H4z"/>
+          </g>
+          <g v-else-if="stage.map === 'sewers'">
+            <path fill="#9eb6db" d="M2 18V8h2V6h3V4h10v2h3v2h2v10h-5v-8h-2V8H9v2H7v8z"/>
+            <path stroke="#496c88" d="M12 4v4M2 12h5m10 0h5M2 16h5m10 0h5"/>
+            <path fill="#62cbdb" d="M2 19h5v-2h6v2h4v-2h5v4H2z"/>
+          </g>
+          <g v-else>
+            <path fill="#ad7842" d="M10 14h4v8h-4z"/>
+            <circle cx="12" cy="10" r="9" fill="#fff1c9"/>
+            <circle cx="12" cy="10" r="6" fill="none" stroke="#ed725e" stroke-width="2.8"/>
+            <circle cx="12" cy="10" r="2" fill="#ed725e"/>
+          </g>
+        </svg>
+        <span>{{ stage.name }}<small>クリア報酬 {{ stage.reward }} G</small></span>
+        <span class="arrow" aria-hidden="true">›</span>
+      </button>
+    </section>
+    <template #hint>
+      <span>移動 I・J・K・L</span>
+      <span>必殺技 Lv.3 の武器で Space ＋ 割り当てキー</span>
+    </template>
+  </CampPanel>
 </template>
 <script lang="ts">
-import { defineComponent, onMounted } from '@vue/composition-api'
-import { STAGES, changeScene, openCurtain, session } from './Scene'
+import { defineComponent } from '@vue/composition-api'
+import CampPanel from './CampPanel.vue'
+import { STAGES, changeScene } from './Scene'
 
 export default defineComponent({
+  components: { CampPanel },
   setup () {
-    onMounted(() => {
-      openCurtain()
-    })
     return {
-      session,
       stages: STAGES,
-      onClickStage: (stageId: number) => {
-        changeScene('stage', stageId)
-      },
-      onClickShop: () => changeScene('shop')
+      onClickStage: (stageId: number) => changeScene('stage', stageId)
     }
   }
 })
 </script>
+<style scoped lang="scss">
+h2 { font-size: 16px; margin: 0; line-height: 55px; }
+button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 0 15px;
+  height: 84px;
+  margin-bottom: 10px;
+  background: #163e36;
+  border: 1px solid #477568;
+  border-radius: 8px;
+  color: inherit;
+  font: bold 16px sans-serif;
+  text-align: left;
+  cursor: pointer;
+  &:hover, &:focus-visible { background: #215447; border-color: #a6eed0; }
+}
+small { display: block; margin-top: 4px; color: #ffdc80; font: 12px sans-serif; }
+.arrow { color: #a6eed0; font-size: 23px; margin-left: auto; }
+</style>

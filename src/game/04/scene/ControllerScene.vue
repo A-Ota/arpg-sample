@@ -192,11 +192,11 @@ import {
 import { changeScene, openCurtain } from './Scene'
 
 const labels = {
-  A: { name: '長剣', keyboard: 'Z' },
-  B: { name: 'ナイフ', keyboard: 'X' },
-  X: { name: 'ジャンプ', keyboard: 'A' },
-  Y: { name: 'ダッシュ', keyboard: 'S' },
-  SHIFT: { name: '必殺技（攻撃と同時押し）', keyboard: 'Space + Z / X' }
+  A: { name: '武装 A', keyboard: 'Z' },
+  B: { name: '武装 B', keyboard: 'X' },
+  X: { name: '武装 X', keyboard: 'A' },
+  Y: { name: '武装 Y', keyboard: 'S' },
+  SHIFT: { name: '必殺技（武器と同時押し）', keyboard: 'Space + 武器キー' }
 }
 
 const buttonLabel = (action: Action) => action === 'SHIFT' ? 'SP' : action
