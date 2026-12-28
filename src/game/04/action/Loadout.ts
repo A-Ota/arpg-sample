@@ -4,10 +4,11 @@ import { ActionDefinition, EquippedActions } from './PlayerAction'
 import { longSword } from './LongSword'
 import { knife } from './Knife'
 import { fireball } from './Fireball'
+import { thunderbolt } from './Thunderbolt'
 import { backStep, dash, jump } from './Movement'
 
 // 行動の登録先。ショップの品揃え、装備候補、ステージで使う行動はここから作る
-export const ACTION_CATALOG = { longSword, knife, fireball, jump, dash, backStep } satisfies Record<string, ActionDefinition>
+export const ACTION_CATALOG = { longSword, knife, fireball, thunderbolt, jump, dash, backStep } satisfies Record<string, ActionDefinition>
 export type ActionId = keyof typeof ACTION_CATALOG
 export const ACTION_IDS = Object.keys(ACTION_CATALOG) as ActionId[]
 

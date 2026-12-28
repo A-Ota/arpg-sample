@@ -20,9 +20,13 @@ export function moveShot (shot: Actor, dx: number, dy: number): boolean {
     })
     return false
   }
+  return isInPlayArea(shot)
+}
+
+export function isInPlayArea ({ x, y }: { x: number, y: number }): boolean {
   const { playBounds, mapWidth, mapHeight } = getStage().field
   const { left, top, right, bottom } = playBounds ?? { left: 0, top: 0, right: mapWidth, bottom: mapHeight }
-  return shot.x >= left && shot.x < right && shot.y >= top && shot.y < bottom
+  return x >= left && x < right && y >= top && y < bottom
 }
 
 // 攻撃側と受ける側の当たった位置（重なっている円どうしの接点）にヒットマークを出す。

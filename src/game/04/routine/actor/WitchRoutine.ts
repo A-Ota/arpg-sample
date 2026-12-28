@@ -1,4 +1,4 @@
-import { swingRod } from '../../action/Fireball'
+import { swingRod } from '../../action/Rod'
 import { Actor } from '../../actor/Actor'
 import { getStage } from '../../stage/Stage'
 import { direction8, Dir8State, EPSILON } from '../../Util'

@@ -9,14 +9,14 @@ export type FrameState = { frame: string }
 export class FrameSelectAppearance extends AppearanceBase {
   private sprite!: PIXI.Sprite
   private sheet!: PIXI.Spritesheet
-  constructor (private jsonPath: string, private frameState: FrameState) {
+  constructor (private jsonPath: string, private frameState: FrameState, private anchorY = 0.5) {
     super()
   }
   // スプライトシートは StageMaster の resourceUrls() で事前に PIXI.Assets.load しておくこと
   protected setup (): void {
     this.sheet = PIXI.Assets.get<PIXI.Spritesheet>(this.jsonPath)
     this.sprite = new PIXI.Sprite(this.sheet.textures[this.frameState.frame])
-    this.sprite.anchor.set(0.5, 0.5)
+    this.sprite.anchor.set(0.5, this.anchorY)
     this.actor.addChild(this.sprite)
   }
   // Actor.update ではルーチンの後に呼ばれるので、同じフレームでルーチンが選んだコマが表示される
