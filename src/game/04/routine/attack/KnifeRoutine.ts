@@ -59,11 +59,11 @@ export class KnifeRoutine extends RoutineBase {
 }
 
 // 上向きの絵を進行方向へ回転し、横ずれも同じ向きに回す。画像内のナイフの中心は (51, 31)
-export function throwKnife (parent: Actor, direction: number, sideOffset: number): void {
+export function throwKnife (parent: Actor, direction: number, sideOffset: number, onHit: () => void): void {
   const [dx, dy] = calcMoveXY(direction, 1)
   const knife = new Actor(
     new SimpleAppearance(KNIFE_THROW_URL, 51 / 96, 31 / 64),
-    new ThrownKnifeRoutine(dx * THROW_SPEED, dy * THROW_SPEED),
+    new ThrownKnifeRoutine(dx * THROW_SPEED, dy * THROW_SPEED, onHit),
     [{ x: 0, y: 0, radius: THROW_RADIUS }]
   )
   knife.position.set(parent.x - dy * sideOffset, parent.y + dx * sideOffset)
@@ -76,7 +76,7 @@ export function throwKnife (parent: Actor, direction: number, sideOffset: number
 }
 
 class ThrownKnifeRoutine extends RoutineBase {
-  constructor (private dx: number, private dy: number) {
+  constructor (private dx: number, private dy: number, private onHitCallback: () => void) {
     super()
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
@@ -91,6 +91,7 @@ class ThrownKnifeRoutine extends RoutineBase {
     this.actor.kill()
   }
   onHit (other: Actor): void {
+    this.onHitCallback()
     hitWithKnife(this.actor, other, this.actor)
     this.actor.kill()
   }
