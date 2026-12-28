@@ -377,6 +377,8 @@ export class PlayerRoutine extends RoutineBase {
         if (this.attack != null && this.canChainTo(next)) {
           this.attack.return(undefined)
           this.attack = null
+          // 先行入力していても、向きはキャンセル成立時の方向キーで決める
+          this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
           chained = true
         }
         if (this.attack != null) {

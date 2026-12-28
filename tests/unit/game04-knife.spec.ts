@@ -7,7 +7,7 @@ import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { Field } from '@/game/04/stage/Field'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
-import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_SPECIAL, Stage } from '@/game/04/stage/Stage'
+import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, Stage } from '@/game/04/stage/Stage'
 
 describe('ナイフの連撃と投げナイフ', () => {
   let stage: Stage
@@ -15,12 +15,14 @@ describe('ナイフの連撃と投げナイフ', () => {
   let player: Actor
   let pressed: number | undefined
   let special: boolean
+  let directions: number[]
 
   beforeEach(() => {
     jest.clearAllMocks()
+    directions = []
     const app = { stage: { addChild: jest.fn() }, ticker: { remove: jest.fn() } } as unknown as Application
     stage = new Stage(app, {
-      isPressed: key => key === pressed, isPressing: key => key === KEY_CODE_SPECIAL && special,
+      isPressed: key => key === pressed, isPressing: key => key === KEY_CODE_SPECIAL ? special : directions.includes(key),
       isReleased: () => false, enterUpdate: jest.fn(), leaveUpdate: jest.fn(), reset: jest.fn()
     }, '4', jest.fn())
     stage.field = new Field()
@@ -48,6 +50,63 @@ describe('ナイフの連撃と投げナイフ', () => {
   function shots (): Actor[] {
     return stage.actorsMap.get('playerShot') ?? []
   }
+
+  it.each([KEY_CODE_A, KEY_CODE_B])('2 撃目（キー %i）は先行入力後に変えた方向へ踏み込み、武器も同じ方向を向く', key => {
+    target(32)
+    frame(key)
+    advance(key === KEY_CODE_A ? 8 : 6)
+    directions = [KEY_CODE_LEFT]
+    frame(key)
+    advance(key === KEY_CODE_A ? 11 : 7)
+    expect(state.direction).toBe(8)
+    directions = [KEY_CODE_RIGHT]
+    frame()
+    expect(state.direction).toBe(6)
+    expect(player.x).toBe(key === KEY_CODE_A ? 165 : 163)
+    expect(player.y).toBe(160)
+    expect(shots()[0].rotation).toBeCloseTo(Math.PI / 2)
+  })
+
+  it('キャンセル成立前に方向キーを離したら直前の向きを保つ', () => {
+    target(32)
+    frame(KEY_CODE_B)
+    advance(6)
+    directions = [KEY_CODE_RIGHT]
+    frame(KEY_CODE_B)
+    directions = []
+    advance(8)
+    expect(state.direction).toBe(8)
+    expect(player.y).toBe(157)
+  })
+
+  it('ナイフから長剣の必殺技へ斜めに振り向き、発動演出中にキーを離しても同じ向きに踏み込む', () => {
+    target(32)
+    frame(KEY_CODE_B)
+    advance(6)
+    frame(KEY_CODE_A, true)
+    advance(7)
+    directions = [KEY_CODE_RIGHT, KEY_CODE_DOWN]
+    frame()
+    expect(state.specialChargeFrames).toBe(20)
+    expect(state.direction).toBe(3)
+    directions = []
+    advance(20)
+    expect(player.x).toBeCloseTo(165.6)
+    expect(player.y).toBeCloseTo(165.6)
+  })
+
+  it('長剣の必殺技から投げナイフへ振り向くと 2 本とも新しい向きに飛ぶ', () => {
+    target(32)
+    frame(KEY_CODE_A, true)
+    advance(28)
+    frame(KEY_CODE_B, true)
+    directions = [KEY_CODE_DOWN]
+    advance(12)
+    expect(state.direction).toBe(2)
+    directions = [KEY_CODE_LEFT]
+    advance(26)
+    expect(shots().map(shot => shot.y - player.y)).toEqual([42, 6])
+  })
 
   it('ヒットストップ中の先行入力で 2 撃目に踏み込み、必殺技の 2 本まで同じ敵に 4HIT する', () => {
     const enemy = target(32)
@@ -182,9 +241,11 @@ describe('ナイフの連撃と投げナイフ', () => {
   })
 
   it('投げ終えたナイフが遅れて当たっても、空振り中の長剣から必殺技には繋がらない', () => {
-    const enemy = target(150)
+    // 発動 20 + 2 投 12 + 硬直 16 フレームが終わり、長剣を出した後に初弾が届く距離に置く
+    player.y = 220
+    const enemy = target(198)
     frame(KEY_CODE_B, true)
-    advance(39)
+    advance(47)
     frame(KEY_CODE_A)
     advance(2)
     expect(enemy.status?.hp).toBe(4)
@@ -239,11 +300,11 @@ describe('ナイフの連撃と投げナイフ', () => {
       expect(shot.y).toBeCloseTo(player.y + dy * distance + dx * offset)
       expect(shot.rotation).toBeCloseTo(Math.atan2(dx, -dy))
     })
-    advance(14)
+    advance(22)
     expect(player.invincible).toBe(false)
     expect(state.attacking).toBe(false)
     expect(shots()).toHaveLength(2)
-    advance(26)
+    advance(18)
     expect(shots()).toHaveLength(0)
   })
 

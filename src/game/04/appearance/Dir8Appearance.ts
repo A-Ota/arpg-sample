@@ -56,6 +56,8 @@ export class Dir8Appearance extends AppearanceBase {
     super.update()
     const duration = this.state.specialChargeFrames
     if (duration) {
+      // 歩行アニメが停止中でも、キャンセルで変えた向きを発動演出の最初から反映する
+      this.body.texture = this.currentTexture()
       this.prepareEffect().drawCharge(duration - getStage().hitStopFrame, duration)
     } else if (this.actor.flashColor != null) {
       this.prepareEffect().drawFlash(this.actor.flashColor)
