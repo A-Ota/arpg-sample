@@ -19,6 +19,7 @@ jest.doMock('pixi.js', () => ({
   Assets: { get: () => ({ textures: { idx_000: {} } }) },
   Text: jest.fn().mockImplementation(() => ({ anchor: { set: jest.fn() } })),
   Sprite: class {
+    static from () { return new this() }
     anchor = { set: jest.fn() }
     scale = { set: jest.fn() }
   },

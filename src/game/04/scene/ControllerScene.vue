@@ -196,7 +196,7 @@ const labels = {
   B: { name: 'ナイフ', keyboard: 'X' },
   X: { name: 'ジャンプ', keyboard: 'A' },
   Y: { name: 'ダッシュ', keyboard: 'S' },
-  SHIFT: { name: '必殺技（長剣と同時押し）', keyboard: 'Space + Z' }
+  SHIFT: { name: '必殺技（攻撃と同時押し）', keyboard: 'Space + Z / X' }
 }
 
 const buttonLabel = (action: Action) => action === 'SHIFT' ? 'SP' : action

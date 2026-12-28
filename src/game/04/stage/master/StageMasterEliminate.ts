@@ -9,6 +9,7 @@ import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
 import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
 import { FrameSelectAppearance } from "../../appearance/FrameSelectAppearance"
 import { SpikesRoutine } from "../../routine/attack/SpikesRoutine"
+import { KNIFE_THROW_URL } from "../../routine/attack/KnifeRoutine"
 
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
 const MAP_DIR = '/arpg-sample/images/game/04/map/'
@@ -40,6 +41,7 @@ export class StageMasterEliminate extends StageMasterBase {
       spritesheet('/arpg-sample/images/game/04/attack/long-sword.json'),
       spritesheet('/arpg-sample/images/game/04/attack/long-sword-sp.json'),
       spritesheet('/arpg-sample/images/game/04/attack/knife.json'),
+      KNIFE_THROW_URL,
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
       spritesheet(SPIKES_URL),
       this.mapUrl,

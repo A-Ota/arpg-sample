@@ -4,7 +4,7 @@ import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { calcMoveXY, Dir8State } from "../../Util"
 import { LongSwordRoutine } from "../attack/LongSwordRoutine"
-import { KnifeRoutine } from "../attack/KnifeRoutine"
+import { KnifeRoutine, throwKnife } from "../attack/KnifeRoutine"
 import { WeaponAppearance } from "../../appearance/WeaponAppearance"
 import { wait } from "../Util"
 import { step } from "../../Util"
@@ -32,7 +32,19 @@ const RESERVE_FRAMES_BEFORE_HIT = 4
 const MAX_CHAIN_COUNT = 1
 // 2 撃目の踏み込みの速度（1 フレームあたりのピクセル数）とフレーム数
 const STEP_IN_SPEED = 5
+const KNIFE_STEP_IN_SPEED = 3
 const STEP_IN_FRAMES = 4
+// ナイフを突く姿勢を取るフレーム数。7〜9 フレーム目に判定があり、10 フレーム目から次の攻撃に繋げる
+const KNIFE_STAB_FRAMES = 8
+// 突きの後の硬直（フレーム）。2 撃目を出し切った後は、次の初撃がのけぞり中に繋がらない長さにする
+const KNIFE_RECOVERY_FRAMES = 9
+const KNIFE_SECOND_RECOVERY_FRAMES = 14
+// 投げナイフの間隔（フレーム）と、進行方向の左右にずらす距離（ピクセル）
+const KNIFE_THROW_INTERVAL = 6
+const KNIFE_THROW_OFFSET = 4
+// 1 投ごとの攻撃ポーズと、2 投を終えた後の硬直（フレーム）
+const KNIFE_THROW_POSE_FRAMES = 4
+const KNIFE_THROW_RECOVERY_FRAMES = 8
 // 必殺技の発動フレームを含めて停止するフレーム数
 const SPECIAL_CHARGE_FRAMES = 20
 // 必殺技の踏み込みの速度（1 フレームあたりのピクセル数）。フレーム数は 2 撃目と同じで、約 32 ピクセル進む（2 撃目は約 20 ピクセル）
@@ -46,8 +58,8 @@ const JUMP_APEX_HANG_FRAMES = 5
 // 穴に落ちて復帰したときに受けるダメージ
 const PIT_FALL_DAMAGE = 2
 
-// 攻撃に使う武器。必殺技は通常攻撃と別の武器として扱う
-type Weapon = 'longSword' | 'longSwordSpecial' | 'knife'
+type Weapon = 'longSword' | 'knife'
+type Attack = { weapon: Weapon, special: boolean }
 
 // ダッシュの frame フレーム目（1 始まり）の速度
 const dashSpeedAt = (frame: number): number => frame <= DASH_FULL_FRAMES ? DASH_SPEED : DASH_SPEED * DASH_DECAY ** (frame - DASH_FULL_FRAMES)
@@ -66,7 +78,7 @@ export class PlayerRoutine extends RoutineBase {
   private hasAttackHit = false
   // 押されたがまだ出していない攻撃（先行入力）。
   // ヒット前は RESERVE_FRAMES_BEFORE_HIT フレームで消え、ヒット後は攻撃が終わるまで残る
-  private reservedAttack: Weapon | null = null
+  private reservedAttack: Attack | null = null
   // reservedAttack が消えるまでの残りフレーム数（ヒットストップ中とヒット後は減らない）
   private reservedFrames = 2
   // 進行中のジャンプ。null でなければジャンプ状態（移動だけ受け付け、攻撃やジャンプの入力は捨てる）。
@@ -117,15 +129,15 @@ export class PlayerRoutine extends RoutineBase {
     this.actor.move(moveX, moveY)
     this.dir8State.direction = direction
   }
-  // 押された攻撃ボタンに対応する武器。押されていなければ null。
+  // 押された攻撃ボタンに対応する攻撃。押されていなければ null。
   // 攻撃ボタンを押した瞬間に必殺技かどうかを決める。先行入力の間に必殺技ボタンを離しても変わらない
-  private readAttack (): Weapon | null {
+  private readAttack (): Attack | null {
     const input = getStage().input
     if (input.isPressed(KEY_CODE_A)) {
-      return input.isPressing(KEY_CODE_SPECIAL) ? 'longSwordSpecial' : 'longSword'
+      return { weapon: 'longSword', special: input.isPressing(KEY_CODE_SPECIAL) }
     }
     if (input.isPressed(KEY_CODE_B)) {
-      return 'knife'
+      return { weapon: 'knife', special: input.isPressing(KEY_CODE_SPECIAL) }
     }
     return null
   }
@@ -224,26 +236,34 @@ export class PlayerRoutine extends RoutineBase {
     this.cancelGroundActions()
     this.actor.interrupt(new PitFallRoutine(this.dir8State, { position: this.groundPosition, damage: PIT_FALL_DAMAGE }))
   }
-  // 攻撃 1 回分のジェネレーターを返す
-  private startAttack (weapon: Weapon, chainCount: number): Generator<void, void, unknown> {
-    switch (weapon) {
-      case 'longSword':
-        return this.swingLongSword(chainCount === 1, false)
-      case 'longSwordSpecial':
-        return this.swingLongSword(false, true)
-      case 'knife':
-        return this.stabKnife()
+  private *startAttack ({ weapon, special }: Attack, chainCount: number): Generator<void, void, unknown> {
+    if (!special) {
+      const second = chainCount === 1
+      yield* weapon === 'longSword' ? this.swingLongSword(second, false) : this.stabKnife(second)
+      return
+    }
+    // 発動演出の間は generateUpdate が攻撃を進めない。停止が明けたフレームから技の終了まで無敵
+    this.dir8State.specialChargeFrames = SPECIAL_CHARGE_FRAMES
+    getStage().hitStop(SPECIAL_CHARGE_FRAMES)
+    try {
+      yield
+    } finally {
+      this.dir8State.specialChargeFrames = 0
+    }
+    const wasInvincible = this.actor.invincible
+    this.actor.invincible = true
+    try {
+      yield* weapon === 'longSword' ? this.swingLongSword(false, true) : this.throwKnives()
+    } finally {
+      this.actor.invincible = wasInvincible
     }
   }
-  // 進行中の攻撃をキャンセルして next に繋げられるか。必殺技には通常の長剣の何撃目からでも繋がる
-  private canChainTo (next: Weapon | null): boolean {
-    if (!this.attackCancelable || !this.hasAttackHit) {
+  // 同じ武器の通常攻撃が命中したら、1 撃目は 2 撃目か必殺技、2 撃目は必殺技に繋がる
+  private canChainTo (next: Attack | null): boolean {
+    if (!this.attackCancelable || !this.hasAttackHit || next == null || next.weapon !== this.attackWeapon) {
       return false
     }
-    if (next === 'longSwordSpecial') {
-      return this.attackWeapon === 'longSword'
-    }
-    return next === this.attackWeapon && this.chainCount < MAX_CHAIN_COUNT
+    return next.special || this.chainCount < MAX_CHAIN_COUNT
   }
   // 向いている方向へ踏み込む
   private *stepIn (speed: number): Generator<void, void, unknown> {
@@ -256,17 +276,6 @@ export class PlayerRoutine extends RoutineBase {
   // 武器の Actor を出す。キャンセルされても finally で消す。
   // 2 撃目（mirrored）は踏み込みつつ逆向きに振る。必殺技（special）は 2 撃目より深く踏み込み、他の攻撃ではキャンセルできない
   private *swingLongSword (mirrored: boolean, special: boolean): Generator<void, void, unknown> {
-    if (special) {
-      // 停止中は generateUpdate が攻撃を進めないので、次にここへ戻るのは停止が明けたフレーム。
-      // 武器の生成と踏み込みを同時に始めるため、その直前で止める
-      this.dir8State.specialChargeFrames = SPECIAL_CHARGE_FRAMES
-      getStage().hitStop(SPECIAL_CHARGE_FRAMES)
-      try {
-        yield
-      } finally {
-        this.dir8State.specialChargeFrames = 0
-      }
-    }
     const jsonPath = special ? '/arpg-sample/images/game/04/attack/long-sword-sp.json' : '/arpg-sample/images/game/04/attack/long-sword.json'
     const weapon = new Actor(new WeaponAppearance(jsonPath, this.dir8State, mirrored), new LongSwordRoutine(this.actor, this.dir8State, mirrored, () => {
       this.hasAttackHit = true
@@ -275,7 +284,6 @@ export class PlayerRoutine extends RoutineBase {
     getStage().addActor(weapon, 'playerShot')
     try {
       if (special) {
-        this.actor.invincible = true
         yield* this.stepIn(SPECIAL_STEP_IN_SPEED)
       } else {
         yield* mirrored ? this.stepIn(STEP_IN_SPEED) : wait(STEP_IN_FRAMES)
@@ -290,23 +298,46 @@ export class PlayerRoutine extends RoutineBase {
       this.dir8State.attacking = false
       this.attackCancelable = false
       this.hasAttackHit = false
-      this.actor.invincible = false
     }
   }
-  private *stabKnife (): Generator<void, void, unknown> {
-    const weapon = new Actor(new WeaponAppearance('/arpg-sample/images/game/04/attack/knife.json', this.dir8State), new KnifeRoutine(this.actor, this.dir8State))
+  private *stabKnife (second: boolean): Generator<void, void, unknown> {
+    const weapon = new Actor(
+      new WeaponAppearance('/arpg-sample/images/game/04/attack/knife.json', this.dir8State, second),
+      new KnifeRoutine(this.actor, this.dir8State, () => {
+        this.hasAttackHit = true
+      })
+    )
     weapon.position.set(this.actor.x, this.actor.y)
     getStage().addActor(weapon, 'playerShot')
     try {
       this.dir8State.attacking = true
-      yield* wait(8)
+      if (second) {
+        yield* this.stepIn(KNIFE_STEP_IN_SPEED)
+      }
+      yield* wait(second ? KNIFE_STAB_FRAMES - STEP_IN_FRAMES : KNIFE_STAB_FRAMES)
       this.dir8State.attacking = false
-      yield* wait(9)
+      this.attackCancelable = true
+      yield* wait(second ? KNIFE_SECOND_RECOVERY_FRAMES : KNIFE_RECOVERY_FRAMES)
     } finally {
       weapon.kill()
       this.dir8State.attacking = false
       this.attackCancelable = false
       this.hasAttackHit = false
+    }
+  }
+  // それぞれの射出位置から独立して飛ぶので、投げ終わって動き出しても弾は残る
+  private *throwKnives (): Generator<void, void, unknown> {
+    try {
+      for (const offset of [-KNIFE_THROW_OFFSET, KNIFE_THROW_OFFSET]) {
+        this.dir8State.attacking = true
+        throwKnife(this.actor, this.dir8State.direction, offset)
+        yield* wait(KNIFE_THROW_POSE_FRAMES)
+        this.dir8State.attacking = false
+        yield* wait(KNIFE_THROW_INTERVAL - KNIFE_THROW_POSE_FRAMES)
+      }
+      yield* wait(KNIFE_THROW_RECOVERY_FRAMES)
+    } finally {
+      this.dir8State.attacking = false
     }
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
@@ -357,7 +388,7 @@ export class PlayerRoutine extends RoutineBase {
               this.dashFrame = 0
             }
             this.reservedAttack = null
-            this.attackWeapon = next
+            this.attackWeapon = next.weapon
             this.chainCount = chained ? this.chainCount + 1 : 0
             this.attack = step(this.startAttack(next, this.chainCount))
           } else if (this.readJump()) {
