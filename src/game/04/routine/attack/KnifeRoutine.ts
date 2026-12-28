@@ -4,7 +4,7 @@ import { getStage } from "../../stage/Stage"
 import { calcMoveXY, Dir8State } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { KnockBackRoutine } from "../interrupt/KnockBackRoutine"
-import { spawnHitMark, spawnHitMarkAt } from "../Util"
+import { moveShot, spawnHitMark } from "../Util"
 import { RoutineBase } from "../RoutineBase"
 
 // ナイフをプレイヤーの中心から向いている方向へずらす距離（ピクセル）
@@ -80,20 +80,8 @@ class ThrownKnifeRoutine extends RoutineBase {
     super()
   }
   protected *generateUpdate (): Generator<void, void, unknown> {
-    const { playBounds, mapWidth, mapHeight } = getStage().field
-    const { left, top, right, bottom } = playBounds ?? { left: 0, top: 0, right: mapWidth, bottom: mapHeight }
-    const blockedByWall = { x: 0, y: 0 }
     for (let i = 0; i < THROW_FRAMES; i++) {
-      if (this.actor.move(this.dx, this.dy, blockedByWall)) {
-        // 壁で止まった軸だけ、弾の中心から壁に触れた辺までずらす
-        spawnHitMarkAt({
-          x: this.actor.x + Math.sign(blockedByWall.x) * THROW_RADIUS,
-          y: this.actor.y + Math.sign(blockedByWall.y) * THROW_RADIUS
-        })
-        break
-      }
-      const { x, y } = this.actor
-      if (x < left || x >= right || y < top || y >= bottom) break
+      if (!moveShot(this.actor, this.dx, this.dy)) break
       yield
     }
     this.actor.kill()

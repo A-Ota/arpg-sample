@@ -99,11 +99,12 @@ export class Stage {
     this.master.start(this)
     this.app.ticker.add(this.tick, this)
   }
-  // View を離れるときに呼ぶ。以後 getStage() は例外になる
+  // ステージを終了するときに呼ぶ。以後 getStage() は例外になる
   dispose (): void {
     this.disposed = true
     this.app.ticker.remove(this.tick, this)
     this.master.finalize()
+    this.screen.destroy({ children: true })
     current = null
   }
   // メインループ。経過時間を貯め、STEP_MS ごとに入力の更新を挟んで update を呼ぶ

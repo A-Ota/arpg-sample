@@ -3,10 +3,11 @@ import { ACTION_BUTTONS, ActionButton } from '../GamepadSettings'
 import { ActionDefinition, EquippedActions } from './PlayerAction'
 import { longSword } from './LongSword'
 import { knife } from './Knife'
+import { fireball } from './Fireball'
 import { backStep, dash, jump } from './Movement'
 
 // 行動の登録先。ショップの品揃え、装備候補、ステージで使う行動はここから作る
-export const ACTION_CATALOG = { longSword, knife, jump, dash, backStep } satisfies Record<string, ActionDefinition>
+export const ACTION_CATALOG = { longSword, knife, fireball, jump, dash, backStep } satisfies Record<string, ActionDefinition>
 export type ActionId = keyof typeof ACTION_CATALOG
 export const ACTION_IDS = Object.keys(ACTION_CATALOG) as ActionId[]
 
@@ -38,6 +39,13 @@ export function buyAction (session: { gold: number, loadout: Loadout }, id: Acti
   // 未所持の ID も Vue 2 の監視対象になるよう、一覧ごと差し替える
   session.loadout.levels = { ...session.loadout.levels, [id]: level + 1 }
   return true
+}
+
+// キャンプのデバッグ用。未所持の行動も含め、ボタン配置を保ったまま一括で取得する
+export function maxOutActions (loadout: Loadout): void {
+  const levels: Loadout['levels'] = {}
+  for (const id of ACTION_IDS) levels[id] = ACTION_CATALOG[id].levels.length
+  loadout.levels = levels
 }
 
 export function equipActions ({ slots, levels }: Loadout): EquippedActions {

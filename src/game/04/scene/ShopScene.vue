@@ -44,7 +44,7 @@ export default defineComponent({
       const level = session.loadout.levels[id] ?? 0
       const max = level === levels.length
       const rank = max ? level : level + 1
-      return { id, name, price, max, owned: level > 0, upgrade: 'Lv.' + rank + '　' + levels[rank - 1] }
+      return { id, name, price, max, owned: level > 0, upgrade: 'Lv.' + rank + ' ' + levels[rank - 1] }
     }))
     const purchase = (id: ActionId) => {
       if (!buyAction(session, id)) return
@@ -71,7 +71,7 @@ button {
   border: 1px solid #548379;
   background: #163e36;
   border-radius: 6px;
-  min-width: 98px;
+  min-width: 92px;
   height: 34px;
   &:enabled { cursor: pointer; }
   &:enabled:hover, &:focus-visible { border-color: #a6eed0; background: #215447; }
@@ -86,11 +86,11 @@ ul { padding: 0 4px 0 0; margin: 0; max-height: 302px; overflow-y: auto; }
 li {
   list-style: none;
   display: flex;
-  height: 58px;
+  height: 49px;
   border-top: 1px solid #305149;
   align-items: center;
   justify-content: space-between;
 }
-small { display: block; color: #b3cec7; font-size: 12px; }
-.max { width: 98px; text-align: center; color: #a6eed0; font-size: 13px; }
+li small { display: block; padding-left: 0; color: #b3cec7; font-size: 12px; }
+.max { width: 92px; text-align: center; color: #a6eed0; font-size: 13px; }
 </style>

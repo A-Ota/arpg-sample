@@ -3,13 +3,13 @@ import { AppearanceBase } from "./ApppearanceBase"
 
 // スプライトシートの全コマを JSON の並び順にループ再生するだけの見た目
 export class SpriteSheetAppearance extends AppearanceBase {
-  // ヒットマークはヒットストップ中に再生する
-  public readonly updateDuringHitstop = true
+  public readonly updateDuringHitstop: boolean
   private sprite!: PIXI.Sprite
   private textures!: PIXI.Texture[]
   // animationInterval: 何フレームごとにコマを進めるか
-  constructor (private jsonPath: string, private animationInterval: number = 1) {
+  constructor (private jsonPath: string, private animationInterval = 1, private options: { anchorY?: number, updateDuringHitstop?: boolean } = {}) {
     super()
+    this.updateDuringHitstop = options.updateDuringHitstop ?? false
   }
   // スプライトシートは stage/Stage.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
   protected setup (): void {
@@ -19,7 +19,7 @@ export class SpriteSheetAppearance extends AppearanceBase {
     }
     this.textures = Object.values(sheet.textures)
     this.sprite = new PIXI.Sprite(this.textures[0])
-    this.sprite.anchor.set(0.5, 0.5)
+    this.sprite.anchor.set(0.5, this.options.anchorY ?? 0.5)
     this.actor.addChild(this.sprite)
   }
   protected *generateUpdate (): Generator {

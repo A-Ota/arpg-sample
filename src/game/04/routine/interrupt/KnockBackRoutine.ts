@@ -25,11 +25,11 @@ const KNOCKBACK_DECAY = 0.85
 
 // ノックバック：攻撃者から自分へ向かう方向に吹き飛ぶ。Actor.interrupt で割り込ませて使う
 export class KnockBackRoutine extends RoutineBase {
-  // 攻撃者が移動・消滅しても方向が変わらないように、命中時の位置を写しておく
+  // 壁の反動を受ける攻撃者と、吹き飛ばす向きの基準点を分ける。魔法は発動時の位置を指定する
   private readonly attackerPosition: PIXI.PointData
-  constructor (private readonly attacker: Actor, private knockBackType: KnockBackType = 'normal') {
+  constructor (private readonly attacker: Actor, private knockBackType: KnockBackType = 'normal', origin: PIXI.PointData = attacker) {
     super()
-    this.attackerPosition = { x: attacker.x, y: attacker.y }
+    this.attackerPosition = { x: origin.x, y: origin.y }
   }
   // 吹き飛んでいる間は穴の上を通り過ぎられる。止まった位置が穴なら、終わったフレームで落ちる
   holdsPitFall (): boolean {

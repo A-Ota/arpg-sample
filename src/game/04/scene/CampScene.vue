@@ -27,20 +27,26 @@
     </section>
     <template #hint>
       <span>移動 I・J・K・L</span>
-      <span>必殺技 Lv.3 の武器で Space ＋ 割り当てキー</span>
+      <span>必殺技（強化で解放） Space ＋ 割り当てキー</span>
+      <button type="button" class="debug-max" :disabled="allMax" @click="onMax">
+        DEBUG {{ allMax ? '全行動MAX済み' : '全行動をMAXに' }}
+      </button>
     </template>
   </CampPanel>
 </template>
 <script lang="ts">
-import { defineComponent } from '@vue/composition-api'
+import { computed, defineComponent } from '@vue/composition-api'
+import { ACTION_CATALOG, ACTION_IDS, maxOutActions } from '../action/Loadout'
 import CampPanel from './CampPanel.vue'
-import { STAGES, changeScene } from './Scene'
+import { STAGES, changeScene, session } from './Scene'
 
 export default defineComponent({
   components: { CampPanel },
   setup () {
     return {
       stages: STAGES,
+      allMax: computed(() => ACTION_IDS.every(id => session.loadout.levels[id] === ACTION_CATALOG[id].levels.length)),
+      onMax: () => maxOutActions(session.loadout),
       onClickStage: (stageId: number) => changeScene('stage', stageId)
     }
   }
@@ -48,7 +54,7 @@ export default defineComponent({
 </script>
 <style scoped lang="scss">
 h2 { font-size: 16px; margin: 0; line-height: 55px; }
-button {
+.select button {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -64,6 +70,18 @@ button {
   text-align: left;
   cursor: pointer;
   &:hover, &:focus-visible { background: #215447; border-color: #a6eed0; }
+}
+.debug-max {
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px dashed #b49a60;
+  border-radius: 6px;
+  color: #ffdc80;
+  background: transparent;
+  font: bold 12px sans-serif;
+  cursor: pointer;
+  &:enabled:hover, &:focus-visible { background: #215447; border-color: #ffdc80; }
+  &:disabled { cursor: default; border-color: transparent; color: #b3cec7; }
 }
 small { display: block; margin-top: 4px; color: #ffdc80; font: 12px sans-serif; }
 .arrow { color: #a6eed0; font-size: 23px; margin-left: auto; }

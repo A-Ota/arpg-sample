@@ -1,6 +1,6 @@
 import './game04-stage-mocks'
 import type { Application } from 'pixi.js'
-import { actionResources, assignAction, buyAction, equipActions, initialLoadout } from '@/game/04/action/Loadout'
+import { ACTION_CATALOG, ACTION_IDS, actionResources, assignAction, buyAction, equipActions, initialLoadout, maxOutActions } from '@/game/04/action/Loadout'
 import type { EquippedActions } from '@/game/04/action/PlayerAction'
 import { Actor } from '@/game/04/actor/Actor'
 import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
@@ -13,6 +13,18 @@ import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_SPECIAL, KEY_CODE_X, KEY_CODE_Y, Stage
 import type { Dir8State } from '@/game/04/Util'
 
 describe('武装の所持と割り当て', () => {
+  it('全行動を最大レベルで取得しても配置と空き枠を保ち、次のプレイには持ち越さない', () => {
+    const loadout = initialLoadout()
+    assignAction(loadout, 'B', 'longSword')
+    assignAction(loadout, 'X', null)
+    maxOutActions(loadout)
+    expect(loadout.slots).toEqual({ A: 'knife', B: 'longSword', X: null, Y: 'dash' })
+    for (const id of ACTION_IDS) expect(loadout.levels[id]).toBe(ACTION_CATALOG[id].levels.length)
+    assignAction(loadout, 'X', 'fireball')
+    expect(equipActions(loadout).X?.special).toBeDefined()
+    expect(initialLoadout().levels.fireball).toBeUndefined()
+  })
+
   it('未入手の武装は選べず、購入後は交換・取り外し・空き枠への装備ができる', () => {
     const loadout = initialLoadout()
     const run = { gold: 100, loadout }

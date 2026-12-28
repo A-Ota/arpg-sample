@@ -4,7 +4,7 @@
   width: 640px;
   height: 480px;
 }
-.debug-buttons {
+.stage-buttons {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -13,10 +13,10 @@
 <template>
   <div class="stage">
     <div ref="pixiArea"></div>
-    <!-- ステージの終了条件ができるまでの仮のボタン -->
-    <div class="debug-buttons">
+    <div class="stage-buttons">
       <button @click="onClear">クリア</button>
       <button @click="onGameOver">ゲームオーバー</button>
+      <button type="button" :disabled="!ready || ended" @click="onRetry">リトライ</button>
     </div>
   </div>
 </template>
@@ -36,6 +36,8 @@ export default defineComponent({
   },
   setup (props) {
     const pixiArea = ref<HTMLElement>()
+    const ready = ref(false)
+    const ended = ref(false)
     // キー入力の登録と解除は Vue のライフサイクルに合わせるため View 側で作る
     const inputManager = useInputManager()
     let stage: Stage | null = null
@@ -66,21 +68,30 @@ export default defineComponent({
         return
       }
       pixiApp = app
+      ;(window as any).app = app
+      await startStage(app)
+    })
+    const startStage = async (app: PIXI.Application) => {
       // クリア演出が終わったらリザルトへ
-      stage = new Stage(app, inputManager, props.id, onClear, equipActions(session.loadout));
-      (window as any).app = app
+      stage = new Stage(app, inputManager, props.id, onClear, equipActions(session.loadout))
       await stage.start()
       if (destroyed) {
         return
       }
       // 読み込みが終わってから幕を開ける
       openCurtain()
-    })
+      ready.value = true
+    }
+    const onRetry = async () => {
+      if (!ready.value || ended.value || destroyed || !pixiApp) return
+      ready.value = false
+      stage?.dispose()
+      await startStage(pixiApp)
+    }
     // クリア演出と手動クリアが重なっても報酬は一度だけ
-    let ended = false
     const onClear = () => {
-      if (ended || destroyed) return
-      ended = true
+      if (!ready.value || ended.value || destroyed) return
+      ended.value = true
       session.gold += (STAGES.find(stage => stage.id === Number(props.id)) ?? STAGES[0]).reward
       session.currentStage = session.currentStage + 1
       if (session.currentStage > 3) {
@@ -91,13 +102,16 @@ export default defineComponent({
       }
     }
     const onGameOver = () => {
-      if (ended || destroyed) return
-      ended = true
+      if (!ready.value || ended.value || destroyed) return
+      ended.value = true
       session.result = 'gameOver'
       changeScene('result')
     }
     return {
       pixiArea,
+      ready,
+      ended,
+      onRetry,
       onClear,
       onGameOver
     }

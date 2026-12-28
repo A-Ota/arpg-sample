@@ -12,6 +12,8 @@ const DIRECTION_DEGREES: { [direction: number]: number } = {
 
 // スプライトシートのコマを先頭から 1 回だけ再生する。mirrored なら左右反転して逆向きに振る
 export class WeaponAppearance extends AppearanceBase {
+  protected readonly anchorY: number = 0.8
+  protected readonly frameInterval: number = FRAME_INTERVAL
   private sprite!: PIXI.Sprite
   private textures: PIXI.Texture[] = []
   constructor (private jsonPath: string, private dir8State: Dir8State, private mirrored = false) {
@@ -26,22 +28,31 @@ export class WeaponAppearance extends AppearanceBase {
     // コマ名（idx_000, idx_001, ...）の順に並べる
     this.textures = Object.keys(sheet.textures).sort().map(name => sheet.textures[name])
     this.sprite = new PIXI.Sprite(this.textures[0])
-    this.sprite.anchor.set(0.5, 0.8)
+    this.sprite.anchor.set(0.5, this.anchorY)
     this.sprite.scale.x = this.mirrored ? -1 : 1
     this.actor.addChild(this.sprite)
   }
   protected *generateUpdate (): Generator {
-    for (let i = 0; i < this.textures.length; i += 2) {
-      if (i >= this.textures.length) {
-        break
-      }
+    for (let i = 0; i < this.textures.length; i += this.frameInterval) {
       this.sprite.texture = this.textures[i]
       // 振っている途中で向きを変えても追従する。
       // Actor ごと回転させるので、hitCircles のオフセットと判定の表示も向きに合わせて回る
       const direction = this.dir8State.direction
       this.actor.rotation = DIRECTION_DEGREES[direction] * Math.PI / 180
-      yield* wait(FRAME_INTERVAL)
+      yield* wait(this.frameInterval)
     }
+  }
+}
+
+// 杖は 96×96 の絵の (48, 54) を手元に合わせ、16 コマを 1 フレームずつ再生する
+export class RodAppearance extends WeaponAppearance {
+  static readonly URL = '/arpg-sample/images/game/04/attack/rod.json'
+  protected readonly anchorY = 54 / 96
+  protected readonly frameInterval = 1
+  protected readonly showHitDebug = false
+
+  constructor (state: Dir8State) {
+    super(RodAppearance.URL, state)
   }
 }
 

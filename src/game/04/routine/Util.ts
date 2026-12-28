@@ -10,6 +10,21 @@ export function* wait (frames: number): Generator<void, void, unknown> {
   }
 }
 
+// 飛び道具が壁やプレイ範囲の端に達したら false。壁のときだけ接触した辺にヒットマークを出す
+export function moveShot (shot: Actor, dx: number, dy: number): boolean {
+  const blocked = { x: 0, y: 0 }
+  if (shot.move(dx, dy, blocked)) {
+    spawnHitMarkAt({
+      x: shot.x + Math.sign(blocked.x) * shot.hitSize / 2,
+      y: shot.y + Math.sign(blocked.y) * shot.hitSize / 2
+    })
+    return false
+  }
+  const { playBounds, mapWidth, mapHeight } = getStage().field
+  const { left, top, right, bottom } = playBounds ?? { left: 0, top: 0, right: mapWidth, bottom: mapHeight }
+  return shot.x >= left && shot.x < right && shot.y >= top && shot.y < bottom
+}
+
 // 攻撃側と受ける側の当たった位置（重なっている円どうしの接点）にヒットマークを出す。
 // Stage が重なりを確認してから呼ぶ onHit の中で使うので、組は必ず見つかる
 export function spawnHitMark (attacker: Actor, target: Actor): void {
@@ -19,7 +34,7 @@ export function spawnHitMark (attacker: Actor, target: Actor): void {
 
 // 壁への接触でも同じ演出を使う。ダメージやヒットストップは命中した相手に応じて呼び出し側で決める
 export function spawnHitMarkAt ({ x, y }: { x: number, y: number }): void {
-  const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2), new EmptyRoutine(16))
+  const hitMark = new Actor(new SpriteSheetAppearance('/arpg-sample/images/game/04/effect/hit_mark.json', 2, { updateDuringHitstop: true }), new EmptyRoutine(16))
   hitMark.position.set(x, y)
   hitMark.scale.set(0.7)
   hitMark.zOffset = Z_FRONT
