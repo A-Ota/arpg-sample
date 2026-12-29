@@ -166,7 +166,7 @@
     <div class="binding">
       <span class="description">移動</span>
       <span class="directions">↑I ↓K ←J →L</span>
-      <span>十字キー</span>
+      <span>十字キー／左スティック</span>
     </div>
     <button v-for="action in actions" :key="action" class="binding" :disabled="!active"
             :class="{ waiting: waiting === action, pressed: pressed.includes(buttons[action]) }"

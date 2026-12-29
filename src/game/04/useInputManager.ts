@@ -13,6 +13,9 @@ export type InputManager = {
 
 const ACTION_KEYS = { A: KEY_CODE_A, B: KEY_CODE_B, X: KEY_CODE_X, Y: KEY_CODE_Y, SHIFT: KEY_CODE_SPECIAL }
 
+// 左スティックは軸ごとに判定し、中心付近の揺れを無視する。
+const STICK_THRESHOLD = 0.4
+
 // ハットスイッチを 1 本の軸で報告するパッド（mapping が '' のもの）の値。
 // 上 = -1 から時計回りに 2/7 ずつ増え、ニュートラルは範囲外の 9/7 になる。
 const HAT_STEP = 2 / 7
@@ -91,10 +94,7 @@ export default (): InputManager => {
       if (pad.buttons[DPAD.left]?.pressed) current.add(KEY_CODE_LEFT)
       if (pad.buttons[DPAD.right]?.pressed) current.add(KEY_CODE_RIGHT)
 
-      if (pad.mapping === 'standard') {
-        return
-      }
-      if (hatAxisIndex < 0) {
+      if (pad.mapping !== 'standard' && hatAxisIndex < 0) {
         // ニュートラルの 9/7 は通常の軸では出ない値なので、それを出している軸をハット軸とみなす
         hatAxisIndex = pad.axes.findIndex(axis => Math.abs(axis - 9 / 7) < 0.01)
       }
@@ -104,6 +104,14 @@ export default (): InputManager => {
           current.add(key)
         }
       }
+
+      // ハット軸は左スティックの入力として重複して読まない。
+      const x = hatAxisIndex === 0 ? 0 : pad.axes[0] ?? 0
+      const y = hatAxisIndex === 1 ? 0 : pad.axes[1] ?? 0
+      if (x <= -STICK_THRESHOLD) current.add(KEY_CODE_LEFT)
+      if (x >= STICK_THRESHOLD) current.add(KEY_CODE_RIGHT)
+      if (y <= -STICK_THRESHOLD) current.add(KEY_CODE_UP)
+      if (y >= STICK_THRESHOLD) current.add(KEY_CODE_DOWN)
     },
     leaveUpdate: () => {
       pausePressed = false
