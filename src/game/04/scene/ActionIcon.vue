@@ -25,6 +25,26 @@
       <path fill="#fff298" d="M5 10h4l6 6v1h-2l-6-6H5zM2 18h2v2H2z"/>
       <path fill="#754359" d="M5 17h2v2H5zm2 2h2v2H7z"/>
     </g>
+    <g v-else-if="action === 'largeSword'">
+      <path fill="#596dbe" d="M4 12L14 2h9v9L13 21z"/>
+      <path fill="#aae2ff" d="M4 12L14 2h9L9 17z"/>
+      <path fill="#fffbea" d="M4 12L14 2h8l-1 2h-6l-9 10z"/>
+      <path fill="#85caff" d="M11 18L22 7v3l-9 10z"/>
+      <path fill="#273766" d="M8 15L19 5v2L10 17z"/>
+      <path fill="#b74739" d="M1 20l6-6 3 3-6 6H1z"/>
+      <path fill="#e68d2d" d="M1 10h5l8 8v5h-4v-3l-6-6H1zM1 19l4 4H1z"/>
+      <path fill="#fff28e" d="M1 10h5l8 8v3h-2v-2l-7-7H1z"/>
+      <path fill="#4cbfff" d="M6 14h4v4H6z"/>
+    </g>
+    <g v-else-if="action === 'spear'">
+      <path fill="#a04a34" d="M1 21L16 6l2 2L3 23H1z"/>
+      <path fill="#ffc687" d="M1 21L16 6l1 1L2 22H1z"/>
+      <path fill="#708cd9" d="M8 9l6-6 9-2-2 9-6 6v-5l-2-2z"/>
+      <path fill="#e9ffff" d="M8 9l6-6 9-2-9 8z"/>
+      <path fill="#98deff" d="M16 10l6-7-2 7-4 4z"/>
+      <path fill="#36a7ed" d="M7 8h5l4 4v5l-3-5z"/>
+      <path fill="#ffda6b" d="M10 10h4v4h-4zM1 20l3 3H1z"/>
+    </g>
     <g v-else-if="action === 'jump'">
       <path fill="#6992cc" d="M2 18h2v-5h2V9h3V7h5V5h4V3h3V1h2v6h-2v3h-2v3h-3v3h-4v2H7v2H2z"/>
       <path fill="#baf3ff" d="M3 17h2v-5h2V9h3V7h5V5h4V3h3v3h-3v3h-3v2h3v1h-4v2h-5v2H7v2H3z"/>

@@ -20,7 +20,7 @@
 <template>
   <div class="viewport">
     <div class="root" :style="{ width: width + 'px', height: height + 'px', transform: 'scale(' + scale + ')' }">
-      <router-view />
+      <router-view :key="$route.path" />
       <Overlay class="overlay" :width="width" :height="height" />
     </div>
   </div>

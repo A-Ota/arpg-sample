@@ -1,6 +1,7 @@
 import Vue from 'vue'
 import router from '@/router'
 import { initialLoadout, Loadout } from '../action/Loadout'
+import { TRAINING_MAPS } from '../stage/master/TrainingMaps'
 import { Transition } from './Transition'
 
 export type SceneName = 'title' | 'controller' | 'camp' | 'shop' | 'stage' | 'result'
@@ -16,7 +17,7 @@ export type StageInfo = {
 export const STAGES: StageInfo[] = [
   { id: 4, map: 'forest', name: '森', reward: 200 },
   { id: 5, map: 'sewers', name: '下水道', reward: 200 },
-  { id: 6, map: 'training', name: 'トレーニング', reward: 200 }
+  ...TRAINING_MAPS.map(({ id, no, name }): StageInfo => ({ id, map: 'training', name: `トレーニング ${no} ${name}`, reward: 200 }))
 ]
 
 export type ShopItem = {

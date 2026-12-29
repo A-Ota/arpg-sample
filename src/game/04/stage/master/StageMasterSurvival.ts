@@ -1,6 +1,7 @@
 import * as PIXI from "pixi.js"
 import { CHARACTER_HIT_CIRCLES, spritesheet, StageMasterBase } from "./StageMasterBase"
 import type { Stage } from "../Stage"
+import type { TrainingMap } from "./TrainingMaps"
 import { Actor } from "../../actor/Actor"
 import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
 import { circlesOverlap } from "../../Util"
@@ -14,17 +15,19 @@ const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
 // プレイヤーの最大 HP
 const PLAYER_HP = 10
-// 初回と以降の増援間隔（フレーム）
+// 増援間隔（フレーム）
 export const SPAWN_INTERVAL = 60 * 5
 // 追跡する敵が増え続けないよう初期配置も含めて上限を設ける
 const MAX_ENEMIES = 12
 
-// 入口は四方を巡り、増援の 3 体に 1 体はウィッチにする
-const REINFORCEMENTS = ['slime', 'slime', 'witch'] as const
-
-// トレーニング。四方の通路から敵が順に入ってくる
+// トレーニング。各マップの通路から敵が順に入ってくる
 export class StageMasterSurvival extends StageMasterBase {
-  private readonly mapUrl = MAP_DIR + 'training.json'
+  private readonly mapUrl: string
+
+  constructor (private readonly training: TrainingMap) {
+    super(String(training.id))
+    this.mapUrl = MAP_DIR + 'training-' + training.no + '.json'
+  }
   resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
     return [
       ...this.enemyResources(),
@@ -47,25 +50,31 @@ export class StageMasterSurvival extends StageMasterBase {
       const player = new Actor(new Dir8Appearance('/arpg-sample/images/game/04/actor/alre.json', dir8State), new PlayerRoutine(dir8State), CHARACTER_HIT_CIRCLES, status)
       player.position.set(248, 228)
       stage.addActor(player, 'player')
+      // 初期配置の敵がいないマップでは、左右の赤線が両方見える位置から始める
+      if (!this.training.initial.length) stage.field.follow(player, true)
     }
-    this.spawnEnemy(stage, 'witch', 60, 240)
-    this.spawnEnemy(stage, 'student', 280, 220)
-    this.spawnEnemy(stage, 'slime', 216, 380)
+    for (const { enemy, x, y } of this.training.initial) {
+      this.spawnEnemy(stage, enemy, x, y)
+    }
   }
   protected *generateUpdate (stage: Stage): Generator<void, void, unknown> {
-    const { playBounds, mapWidth, mapHeight } = stage.field
+    const { playBounds } = stage.field
     if (!playBounds) throw new Error('Training map requires four play area corners')
-    // 各通路はマップの中央。カメラが端にあっても初めの一歩で絵や影が映らない位置に置く
-    const entrances = [
-      { x: mapWidth / 2, y: playBounds.top - 16 },
-      { x: mapWidth / 2, y: playBounds.bottom + 28 },
-      { x: playBounds.left - 20, y: mapHeight / 2 },
-      { x: playBounds.right + 20, y: mapHeight / 2 }
-    ]
+    const { initial, reinforcements } = this.training
+    // 16px タイルの中心線上で、カメラが端にあっても絵や影が映らない位置から入る
+    const entrances = this.training.entrances.map(({ side, tile }) => {
+      const center = (tile + 0.5) * 16
+      switch (side) {
+        case 'top': return { x: center, y: playBounds.top - 16 }
+        case 'bottom': return { x: center, y: playBounds.bottom + 28 }
+        case 'left': return { x: playBounds.left - 20, y: center }
+        case 'right': return { x: playBounds.right + 20, y: center }
+      }
+    })
     let next = 0
     let wave = 0
-    // 最初の update が 1 フレーム目なので、初回だけ生成するフレームを待ち時間から引く
-    yield* wait(SPAWN_INTERVAL - 1)
+    // 初期配置のないマップは 1 フレーム目から、あるマップは 1 周期待ってから入場
+    if (initial.length) yield* wait(SPAWN_INTERVAL - 1)
     while (stage.player?.exists && stage.player.status?.hp !== 0) {
       const enemies = stage.actorsMap.get('enemy')
       if (enemies && enemies.length < MAX_ENEMIES) {
@@ -75,8 +84,8 @@ export class StageMasterSurvival extends StageMasterBase {
           next = (next + 1) % entrances.length
           const circles = CHARACTER_HIT_CIRCLES.map(c => ({ x: x + c.x, y: y + c.y, radius: c.radius }))
           if (enemies.some(enemy => circlesOverlap(circles, enemy.worldHitCircles()))) continue
-          this.spawnEnemy(stage, REINFORCEMENTS[wave], x, y)
-          wave = (wave + 1) % REINFORCEMENTS.length
+          this.spawnEnemy(stage, reinforcements[wave], x, y)
+          wave = (wave + 1) % reinforcements.length
           break
         }
       }

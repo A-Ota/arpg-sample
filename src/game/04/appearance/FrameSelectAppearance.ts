@@ -9,7 +9,7 @@ export type FrameState = { frame: string }
 export class FrameSelectAppearance extends AppearanceBase {
   private sprite!: PIXI.Sprite
   private sheet!: PIXI.Spritesheet
-  constructor (private jsonPath: string, private frameState: FrameState, private anchorY = 0.5) {
+  constructor (private jsonPath: string, private frameState: FrameState, private anchorY = 0.5, private mirrored = false) {
     super()
   }
   // スプライトシートは StageMaster の resourceUrls() で事前に PIXI.Assets.load しておくこと
@@ -17,6 +17,8 @@ export class FrameSelectAppearance extends AppearanceBase {
     this.sheet = PIXI.Assets.get<PIXI.Spritesheet>(this.jsonPath)
     this.sprite = new PIXI.Sprite(this.sheet.textures[this.frameState.frame])
     this.sprite.anchor.set(0.5, this.anchorY)
+    // 判定のデバッグ表示まで反転しないよう、画像だけを反転する
+    if (this.mirrored) this.sprite.scale.x = -1
     this.actor.addChild(this.sprite)
   }
   // Actor.update ではルーチンの後に呼ばれるので、同じフレームでルーチンが選んだコマが表示される

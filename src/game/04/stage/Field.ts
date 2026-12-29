@@ -272,15 +272,15 @@ export class Field extends PIXI.Container {
     this.sortedLayer.addChild(actor)
   }
   // カメラ：対象が画面の端から CAMERA_MARGIN 以内に入ったらスクロールする
-  public follow (target: PIXI.PointData) {
-    let offsetX = this.x
+  public follow (target: PIXI.PointData, center = false) {
+    let offsetX = center ? SCREEN_WIDTH / 2 - target.x : this.x
     const screenX = target.x + offsetX
     if (screenX > SCREEN_WIDTH - CAMERA_MARGIN_X) {
       offsetX = -(target.x - (SCREEN_WIDTH - CAMERA_MARGIN_X))
     } else if (screenX < CAMERA_MARGIN_X) {
       offsetX = -(target.x - CAMERA_MARGIN_X)
     }
-    let offsetY = this.y
+    let offsetY = center ? SCREEN_HEIGHT / 2 - target.y : this.y
     const screenY = target.y + offsetY
     if (screenY > SCREEN_HEIGHT - CAMERA_MARGIN_Y) {
       offsetY = -(target.y - (SCREEN_HEIGHT - CAMERA_MARGIN_Y))

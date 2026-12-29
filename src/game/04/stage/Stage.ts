@@ -13,6 +13,7 @@ import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
 import { StageMasterSurvival } from "./master/StageMasterSurvival"
+import { TRAINING_MAPS } from "./master/TrainingMaps"
 
 // キャラの位置が確定してから、攻撃判定・演出・UI をこの順に更新する
 const CHARACTER_GROUPS = ['player', 'enemy'] as const
@@ -97,7 +98,8 @@ export class Stage {
     this.loadLocalStorage()
     this.screen.scale.set(FIELD_SCALE)
     app.stage.addChild(this.screen)
-    this.master = stageId === '6' ? new StageMasterSurvival(stageId) : new StageMasterEliminate(stageId)
+    const training = TRAINING_MAPS.find(map => map.id === Number(stageId))
+    this.master = training ? new StageMasterSurvival(training) : new StageMasterEliminate(stageId)
   }
   // ゲームで使う画像とスプライトシートを読み込んでから、マップとキャラを配置してメインループを始める
   async start (): Promise<void> {
