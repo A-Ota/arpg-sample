@@ -15,7 +15,7 @@
 - Vue 2（`@vue/composition-api`）+ PixiJS 8 + TypeScript。シーンは Vue の子ルート、ゲーム本体は Pixi。
 - ルート：`/game/04` → `title` / `camp` / `shop` / `stage/:id` / `result`（`src/router/index.ts`）。`View.vue` が `<router-view>` と幕の `Overlay.vue` を重ね、幕はシーンをまたいで残る。
 - シーン切り替えは必ず `scene/Scene.ts` の `changeScene()` を使い、遷移先は準備ができたら `openCurtain()` を呼ぶ。`router.push` を直接呼ばない。
-- 画面は 1280 × 720。ステージ左側の 680 × 680 は `Field.ts` の座標で 340 × 340 を 2 倍表示する。右側の `scene/StageHud.vue` は `Stage.battle` から HP と必殺技の残りフレームを、`session.loadout` から装備とレベルを読む。武装のアイコンは `scene/ActionIcon.vue` にある。
+- 画面は 1280 × 720。ステージ左側の 760 × 680 は `Field.ts` の座標で 380 × 340 を 2 倍表示する。右側の `scene/StageHud.vue` は `Stage.battle` から HP と必殺技の残りフレームを、`session.loadout` から装備とレベルを読む。敵の HP は最後にダメージを与えた順に 2 体まで表示する。武装のアイコンは `scene/ActionIcon.vue` にある。
 - ラン単位の状態は `scene/Scene.ts` の `session`（`Vue.observable`）に置き、`resetSession()` で初期化する。Pixi オブジェクトは入れない。
 
 ### ディレクトリ

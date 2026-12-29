@@ -54,7 +54,7 @@ describe('紫の四隅で指定するプレイ範囲', () => {
     expect(player.move(500, 500)).toBe(true)
     field.follow(player)
     expect([player.x, player.y]).toEqual([452, 420])
-    expect([field.x, field.y]).toEqual([-124, -92])
+    expect([field.x, field.y]).toEqual([-84, -92])
   })
 
   it('敵は画面外から境界を通れる', () => {
@@ -84,6 +84,6 @@ describe('紫の四隅で指定するプレイ範囲', () => {
     stage.field.follow(player)
     expect([stage.field.x, stage.field.y]).toEqual([0, 0])
     stage.field.follow({ x: 480, y: 448 })
-    expect([stage.field.x, stage.field.y]).toEqual([-156, -124])
+    expect([stage.field.x, stage.field.y]).toEqual([-116, -124])
   })
 })

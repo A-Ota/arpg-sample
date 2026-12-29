@@ -35,7 +35,7 @@
         <path fill="#7ffbff" d="M165 170l5-6 5 6-5 4z"/>
       </svg>
       <div v-for="slot in slots" :key="slot.button" class="slot" :class="slot.button">
-        <div class="item">
+        <div class="item" :class="{ ready: slot.unlocked && battle.cooldowns[slot.button] === 0 }">
           <strong>{{ slot.button }}</strong>
           <ActionIcon class="icon" :class="slot.id" :action="slot.id" />
           <span v-if="slot.level" class="level">Lv.{{ slot.level }}</span>
@@ -57,26 +57,26 @@
     </section>
 
     <h2>TARGET</h2>
-    <section class="target" :class="{ empty: !battle.target }">
-      <div class="portrait" :class="battle.target && battle.target.enemy" aria-hidden="true">
-        <svg v-if="!battle.target" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2">
+    <section v-for="(target, index) in [battle.targets[0], battle.targets[1]]" :key="index"
+             class="target" :class="{ empty: !target }">
+      <div class="portrait" :class="target && target.enemy" aria-hidden="true">
+        <svg v-if="!target" viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="12" r="8"/>
           <path d="M12 0v8m0 8v8M0 12h8m8 0h8"/>
         </svg>
       </div>
       <div class="life">
         <div class="readout">
-          <b>{{ battle.target ? enemyNames[battle.target.enemy] : 'ターゲットなし' }}</b>
-          <span v-if="battle.target">{{ battle.target.hp }} <small>/ {{ battle.target.maxHp }}</small></span>
+          <b>{{ target ? enemyNames[target.enemy] : '—' }}</b>
+          <span v-if="target">{{ target.hp }} <small>/ {{ target.maxHp }}</small></span>
         </div>
-        <div v-if="battle.target" class="meter" role="meter" aria-label="敵のHP"
-             :aria-valuenow="battle.target.hp" :aria-valuemax="battle.target.maxHp">
-          <i v-for="n in battle.target.maxHp" :key="n" :class="{ full: n <= battle.target.hp }"></i>
+        <div v-if="target" class="meter" role="meter" aria-label="敵のHP"
+             :aria-valuenow="target.hp" :aria-valuemax="target.maxHp">
+          <i v-for="n in target.maxHp" :key="n" :class="{ full: n <= target.hp }"></i>
         </div>
         <div v-else class="meter"></div>
       </div>
     </section>
-    <slot />
   </aside>
 </template>
 
@@ -116,11 +116,11 @@ export default defineComponent({
 .hud {
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: 92px 46px 340px 36px 74px 36px;
+  grid-template-rows: 92px 46px 320px 38px repeat(2, 72px);
   align-items: center;
   align-content: space-between;
   height: 100%;
-  padding: 20px 28px;
+  padding: 20px 22px;
   background-color: #101430;
   background-image: radial-gradient(ellipse at center, #28366566 0%, #0a0e2466 70%),
     linear-gradient(45deg, #202649 25%, transparent 25%, transparent 75%, #202649 75%),
@@ -192,7 +192,15 @@ h2 {
     clip-path: polygon(0 50%, 6px 0, 12px 42%, calc(100% - 14px) 42%, calc(100% - 7px) 0, 100% 50%, calc(100% - 7px) 100%, calc(100% - 14px) 58%, 12px 58%, 6px 100%);
   }
 }
-.equipment { position: relative; height: 100%; }
+.equipment {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 124px);
+  grid-template-rows: 1fr 1fr;
+  justify-content: space-between;
+  padding: 0 6px;
+}
 .compass {
   position: absolute;
   left: 50%;
@@ -201,18 +209,17 @@ h2 {
   color: #465286;
 }
 .slot {
-  position: absolute;
-  width: 142px;
-  height: 144px;
+  position: relative;
+  height: 134px;
   text-align: center;
-  &.X { top: 0; left: 171px; color: #83c6ff; }
-  &.Y { top: 98px; left: 6px; color: #7aefba; }
-  &.A { top: 98px; right: 6px; color: #ff8780; }
-  &.B { bottom: 0; left: 171px; color: #ffdb63; }
+  &.X { grid-area: 1 / 2; color: #83c6ff; }
+  &.Y { grid-area: 1 / 1 / 3; align-self: center; color: #7aefba; }
+  &.A { grid-area: 1 / 3 / 3; align-self: center; color: #ff8780; }
+  &.B { grid-area: 2 / 2; align-self: end; color: #ffdb63; }
 }
 .item {
   position: relative;
-  height: 118px;
+  height: 108px;
   background: radial-gradient(ellipse at center, #303e76, #101739 75%);
   box-shadow: 0 0 0 2px #120f28, 0 0 0 4px #c69350, 0 0 0 6px #0b0a20, inset 0 2px #576399;
   &::before {
@@ -224,8 +231,8 @@ h2 {
   }
   strong {
     position: absolute;
-    top: 6px;
-    left: 6px;
+    top: 4px;
+    left: 4px;
     display: grid;
     place-items: center;
     width: 27px;
@@ -237,22 +244,39 @@ h2 {
     -webkit-text-fill-color: #151433;
     text-shadow: none;
   }
+  &.ready::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: white;
+    box-shadow: 0 0 10px 3px #bcffff;
+    pointer-events: none;
+    animation: sp-ready 1.8s ease-in-out infinite;
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+      opacity: .1;
+    }
+  }
 }
-.icon { margin-top: 8px; width: 72px; height: 72px; filter: drop-shadow(2px 4px 0 #070922); }
+@keyframes sp-ready {
+  0%, 100% { opacity: 0; }
+  50% { opacity: .17; }
+}
+.icon { margin-top: 6px; width: 64px; height: 64px; filter: drop-shadow(2px 4px 0 #070922); }
 .dash, .backStep { margin-top: 3px; }
 .level {
   color: #ffdf8c;
   position: absolute;
   right: 5px;
-  bottom: 33px;
-  font: bold 16px 'Courier New', monospace;
+  bottom: 30px;
+  font: bold 14px 'Courier New', monospace;
 }
 .name {
   position: absolute;
   bottom: 0;
   width: 100%;
-  font-size: 15px;
-  line-height: 30px;
+  font-size: 14px;
+  line-height: 27px;
   color: #fff4d7;
   background: #090e29;
   border-top: 2px solid #384374;
@@ -279,7 +303,6 @@ h2 {
 }
 .target {
   padding: 0 14px;
-  margin-bottom: 8px;
   .portrait {
     width: 54px;
     height: 54px;

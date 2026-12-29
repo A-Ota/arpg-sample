@@ -23,7 +23,7 @@ type ActorGroup = typeof ACTOR_GROUPS[number]
 // Vue と共有するのは数値やステータスだけ。Actor や Pixi のオブジェクトは持たせない。
 export type BattleStatus = {
   player: Status | null
-  target: Status | null
+  targets: Status[]
   cooldowns: Record<ActionButton, number>
 }
 export const SPECIAL_COOLDOWN_FRAMES = 60 * 3
@@ -61,7 +61,7 @@ export const getStage = (): Stage => {
 
 export class Stage {
   public readonly battle: BattleStatus = {
-    player: null, target: null, cooldowns: { A: 0, B: 0, X: 0, Y: 0 }
+    player: null, targets: [], cooldowns: { A: 0, B: 0, X: 0, Y: 0 }
   }
   // デバッグ表示（当たり判定など）。F1 で切り替える
   public debug = false
@@ -253,7 +253,9 @@ export class Stage {
           target.hit(attacker)
           // 多段攻撃の再命中待ちなど、重なっただけの相手には切り替えない
           if (targetGroup === 'enemy' && hp != null && target.status && target.status.hp < hp) {
-            this.battle.target = target.status
+            // 最後に攻撃した敵を先頭にし、同じ個体は重複させない
+            const others = this.battle.targets.filter(status => status !== target.status)
+            this.battle.targets = [target.status, ...others].slice(0, 2)
           }
         }
       })
@@ -270,7 +272,9 @@ export class Stage {
         this.actorsMap.set(group, actors.filter(actor => actor.exists))
       })
       deadActors.forEach(actor => {
-        if (actor.status === this.battle.target) this.battle.target = null
+        if (actor.status && this.battle.targets.includes(actor.status)) {
+          this.battle.targets = this.battle.targets.filter(status => status !== actor.status)
+        }
         actor.removeFromParent()
         actor.finalize()
       })

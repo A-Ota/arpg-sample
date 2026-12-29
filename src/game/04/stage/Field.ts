@@ -3,11 +3,12 @@ import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
 import { RectLike } from "../Util"
 
-// 680 × 680 のキャンバスにドット絵を 2 倍で表示する
-export const FIELD_SIZE = 680
+// キャンバスの表示サイズと、カメラが映すマップ上の範囲
+export const FIELD_WIDTH = 760
+export const FIELD_HEIGHT = 680
 export const FIELD_SCALE = 2
-export const SCREEN_WIDTH = FIELD_SIZE / FIELD_SCALE
-export const SCREEN_HEIGHT = FIELD_SIZE / FIELD_SCALE
+export const SCREEN_WIDTH = FIELD_WIDTH / FIELD_SCALE
+export const SCREEN_HEIGHT = FIELD_HEIGHT / FIELD_SCALE
 // プレイヤーが画面の端からこの距離以内に入ったらスクロールする
 const CAMERA_MARGIN_X = SCREEN_WIDTH * 0.4
 const CAMERA_MARGIN_Y = SCREEN_HEIGHT * 0.4

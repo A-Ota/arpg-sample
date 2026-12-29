@@ -54,16 +54,43 @@ describe('長剣とナイフの連撃・必殺技', () => {
     return stage.actorsMap.get('playerShot') ?? []
   }
 
-  it('命中した敵のHPを追い、敵が消えると表示を解除する', () => {
-    const enemy = target(32)
+  it('同時に当てた2体のHPを追い、敵が消えると残った相手を繰り上げる', () => {
+    const first = target(32)
+    const second = target(32)
     frame(KEY_CODE_B)
-    expect(stage.battle.target).toBeNull()
+    expect(stage.battle.targets).toHaveLength(0)
     advance(6)
-    expect(stage.battle.target).toBe(enemy.status)
-    expect(stage.battle.target?.hp).toBe(4)
-    stage.removeActor(enemy)
+    expect(stage.battle.targets.map(target => target.hp)).toEqual([4, 4])
+    expect(stage.battle.targets[0]).toBe(second.status)
+    expect(stage.battle.targets[1]).toBe(first.status)
+    stage.removeActor(second)
     frame()
-    expect(stage.battle.target).toBeNull()
+    expect(stage.battle.targets).toHaveLength(1)
+    expect(stage.battle.targets[0]).toBe(first.status)
+    stage.removeActor(first)
+    frame()
+    expect(stage.battle.targets).toHaveLength(0)
+  })
+
+  it('再命中した相手は重複させず、3体目に当てたら古い相手だけを外す', () => {
+    const first = target(100)
+    const second = target(100)
+    const third = target(100)
+    function stab (enemy: Actor): void {
+      enemy.position.set(player.x, player.y - 32)
+      frame(KEY_CODE_B)
+      advance(40)
+      enemy.position.set(player.x, player.y - 100)
+    }
+    stab(first)
+    stab(second)
+    stab(first)
+    expect(stage.battle.targets[0]).toBe(first.status)
+    expect(stage.battle.targets[1]).toBe(second.status)
+    stab(third)
+    expect(stage.battle.targets).toHaveLength(2)
+    expect(stage.battle.targets[0]).toBe(third.status)
+    expect(stage.battle.targets[1]).toBe(first.status)
   })
 
   it('必殺技を発動した武器だけ再使用を待ち、一時停止中は計時しない', () => {

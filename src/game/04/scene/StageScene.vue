@@ -10,20 +10,21 @@
 }
 .field { line-height: 0; }
 .stage-buttons {
+  position: absolute;
+  top: 10px;
+  right: 10px;
   display: flex;
-  justify-content: center;
-  gap: 14px;
+  gap: 4px;
+  opacity: .65;
+  &:hover, &:focus-within { opacity: 1; }
   button {
     cursor: pointer;
-    color: #ffedc4;
-    font: bold 14px sans-serif;
-    letter-spacing: 1px;
-    padding: 7px 12px;
-    min-width: 118px;
-    border: 2px solid #998164;
-    background: #191e3d;
-    box-shadow: inset 0 2px #35405f, 0 3px #08091c;
-    &:enabled:hover, &:focus-visible { background: #354373; border-color: #ffe19b; }
+    color: #fff;
+    font: 12px sans-serif;
+    padding: 4px 8px;
+    border: 1px solid #b6bed4;
+    background: #101430;
+    &:enabled:hover, &:focus-visible { background: #354373; }
     &:disabled { opacity: .55; }
   }
 }
@@ -32,15 +33,14 @@
   <div class="stage">
     <HudFrame>
       <div class="field" ref="pixiArea"></div>
+      <div class="stage-buttons" role="group" aria-label="デバッグ操作">
+        <button :disabled="!ready || ended" @click="onClear">クリア</button>
+        <button :disabled="!ready || ended" @click="onGameOver">ゲームオーバー</button>
+        <button :disabled="!ready || ended" @click="onRetry">リトライ</button>
+      </div>
     </HudFrame>
     <HudFrame>
-      <StageHud v-if="battle" :battle="battle" :loadout="session.loadout">
-        <div class="stage-buttons">
-          <button @click="onClear">クリア</button>
-          <button @click="onGameOver">ゲームオーバー</button>
-          <button type="button" :disabled="!ready || ended" @click="onRetry">リトライ</button>
-        </div>
-      </StageHud>
+      <StageHud v-if="battle" :battle="battle" :loadout="session.loadout" />
     </HudFrame>
   </div>
 </template>
@@ -53,7 +53,7 @@ import { changeScene, openCurtain, session, STAGES } from './Scene'
 import { equipActions } from '../action/Loadout'
 import StageHud from './StageHud.vue'
 import HudFrame from './HudFrame.vue'
-import { FIELD_SIZE } from '../stage/Field'
+import { FIELD_HEIGHT, FIELD_WIDTH } from '../stage/Field'
 import { BattleStatus, Stage } from '../stage/Stage'
 
 export default defineComponent({
@@ -87,8 +87,8 @@ export default defineComponent({
     onMounted(async () => {
       // ドット絵をぼかさずに拡大する（テクスチャは nearest、解像度は devicePixelRatio）
       const app = await createPixiApp(pixiArea.value!, {
-        width: FIELD_SIZE,
-        height: FIELD_SIZE,
+        width: FIELD_WIDTH,
+        height: FIELD_HEIGHT,
         preserveDrawingBuffer: true,
         backgroundColor: 0x004400
       })
