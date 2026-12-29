@@ -16,6 +16,7 @@ const enemies = {
   student: { steps: 3, routine: UroUroRoutine },
   slime: { steps: 2, routine: SlimeRoutine }
 } as const
+export type EnemyType = keyof typeof enemies
 
 // witch と alre などで同名のコマが Cache に登録されるため、シートごとに接頭辞を付ける
 export const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: url, data: { cachePrefix: `${url}#` } })
@@ -35,11 +36,11 @@ export abstract class StageMasterBase {
   protected enemyResources (): PIXI.UnresolvedAsset[] {
     return [...Object.keys(enemies).map(name => ACTOR_DIR + name + '.json'), RodAppearance.URL, FIREBALL.url].map(spritesheet)
   }
-  protected spawnEnemy (stage: Stage, name: keyof typeof enemies, x: number, y: number): void {
+  protected spawnEnemy (stage: Stage, name: EnemyType, x: number, y: number): void {
     const { steps, routine: Routine } = enemies[name]
     const state = { direction: 2 }
     const appearance = new Dir8Appearance(ACTOR_DIR + name + '.json', state, steps)
-    const enemy = new Actor(appearance, new Routine(state), CHARACTER_HIT_CIRCLES, { hp: ENEMY_HP, maxHp: ENEMY_HP })
+    const enemy = new Actor(appearance, new Routine(state), CHARACTER_HIT_CIRCLES, { hp: ENEMY_HP, maxHp: ENEMY_HP, enemy: name })
     enemy.position.set(x, y)
     stage.addActor(enemy, 'enemy')
   }

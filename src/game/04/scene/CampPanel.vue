@@ -62,16 +62,15 @@ export default defineComponent({
 <style scoped lang="scss">
 .camp {
   display: grid;
-  grid-template-columns: 290px 1fr;
-  grid-template-rows: 66px 1fr 45px;
-  column-gap: 24px;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 94px 1fr 76px;
+  column-gap: 60px;
   box-sizing: border-box;
-  padding: 0 24px;
-  width: 640px;
-  height: 480px;
+  padding: 0 100px;
+  height: 100%;
   background: #092823;
   color: #f6fff9;
-  font: 14px/1.5 sans-serif;
+  font: 16px/1.5 sans-serif;
 }
 header, footer, .caption {
   display: flex;
@@ -134,10 +133,10 @@ button, select {
   &:hover { text-decoration: underline; }
 }
 label {
-  height: 68px;
+  height: 103px;
   display: grid;
-  grid-template-columns: 28px 24px 1fr;
-  grid-template-rows: 34px 20px;
+  grid-template-columns: 32px 32px 1fr;
+  grid-template-rows: 40px 26px;
   align-content: center;
   align-items: center;
   gap: 2px 8px;
@@ -145,7 +144,7 @@ label {
 }
 .button, kbd {
   text-align: center;
-  line-height: 27px;
+  line-height: 32px;
   border-radius: 50%;
   color: #092823;
 }

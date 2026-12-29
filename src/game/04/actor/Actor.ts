@@ -1,5 +1,6 @@
 import * as PIXI from "pixi.js"
 import { getStage } from "../stage/Stage"
+import type { EnemyType } from "../stage/master/StageMasterBase"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
@@ -12,6 +13,7 @@ export const Z_FLOOR = -10000
 export type Status = {
   hp: number
   maxHp: number
+  enemy?: EnemyType
 }
 
 export class Actor extends PIXI.Container {

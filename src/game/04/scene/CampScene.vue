@@ -60,8 +60,8 @@ h2 { font-size: 16px; margin: 0; line-height: 55px; }
   gap: 14px;
   width: 100%;
   padding: 0 15px;
-  height: 84px;
-  margin-bottom: 10px;
+  height: 128px;
+  margin-bottom: 16px;
   background: #163e36;
   border: 1px solid #477568;
   border-radius: 8px;

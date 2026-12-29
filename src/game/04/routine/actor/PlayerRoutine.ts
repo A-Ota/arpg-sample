@@ -1,8 +1,8 @@
 import type { PointData } from 'pixi.js'
 import { ActionContext, ActionMove, EquippedActions, PlayerAction, WALK_SPEED } from '../../action/PlayerAction'
 import { Actor } from '../../actor/Actor'
-import { ACTION_BUTTONS, BUTTON_CODES } from '../../GamepadSettings'
-import { getStage, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP } from '../../stage/Stage'
+import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from '../../GamepadSettings'
+import { getStage, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP, SPECIAL_COOLDOWN_FRAMES } from '../../stage/Stage'
 import { calcMoveXY, Dir8State } from '../../Util'
 import { RoutineBase } from '../RoutineBase'
 import { spawnHitMarkAt } from '../Util'
@@ -18,7 +18,7 @@ const SLIDE_DECAY = 0.85
 const SLIDE_MIN_SPEED = 0.5
 const PIT_FALL_DAMAGE = 2
 
-type Command = { action: PlayerAction, move: ActionMove, special: boolean }
+type Command = { button: ActionButton, action: PlayerAction, move: ActionMove, special: boolean }
 type ActiveAction = Command & {
   context: ActionContext
   comboIndex: number
@@ -56,7 +56,8 @@ export class PlayerRoutine extends RoutineBase {
       const action = this.actions[button]
       if (!action || !input.isPressed(BUTTON_CODES[button])) continue
       const special = input.isPressing(KEY_CODE_SPECIAL) ? action.special : undefined
-      const command = { action, move: special ?? action.run, special: !!special }
+      if (special && getStage().battle.cooldowns[button] > 0) continue
+      const command = { button, action, move: special ?? action.run, special: !!special }
       if (action.bufferable) return command
       pressed ??= command
     }
@@ -129,6 +130,8 @@ export class PlayerRoutine extends RoutineBase {
 
   private start (command: Command, comboIndex = 0, momentum?: ActionContext['momentum']): void {
     this.reserved = null
+    // 先行入力を受けた時点ではなく、実際に必殺技が始まった時点から計る
+    if (command.special) getStage().battle.cooldowns[command.button] = SPECIAL_COOLDOWN_FRAMES
     const context: ActionContext = {
       actor: this.actor,
       state: this.dir8State,

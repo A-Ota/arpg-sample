@@ -82,11 +82,11 @@ button {
   color: #f6fff9;
   &[aria-pressed=true] { background: #a6eed0; color: #092823; }
 }
-ul { padding: 0 4px 0 0; margin: 0; max-height: 302px; overflow-y: auto; }
+ul { padding: 0 4px 0 0; margin: 0; max-height: 490px; overflow-y: auto; }
 li {
   list-style: none;
   display: flex;
-  height: 49px;
+  height: 68px;
   border-top: 1px solid #305149;
   align-items: center;
   justify-content: space-between;

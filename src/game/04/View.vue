@@ -1,8 +1,15 @@
 <style scoped lang="scss">
+.viewport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100vh;
+  overflow: hidden;
+  background: #08091a;
+}
 .root {
   position: relative;
-  width: 640px;
-  height: 480px;
+  flex: none;
   > .overlay {
     position: absolute;
     top: 0;
@@ -11,13 +18,15 @@
 }
 </style>
 <template>
-  <div class="root">
-    <router-view />
-    <Overlay class="overlay" :width="640" :height="480" />
+  <div class="viewport">
+    <div class="root" :style="{ width: width + 'px', height: height + 'px', transform: 'scale(' + scale + ')' }">
+      <router-view />
+      <Overlay class="overlay" :width="width" :height="height" />
+    </div>
   </div>
 </template>
 <script lang="ts">
-import { defineComponent, watch } from '@vue/composition-api'
+import { defineComponent, onMounted, onUnmounted, ref, watch } from '@vue/composition-api'
 import { loadDebugLoadout, saveDebugLoadout } from './action/DebugLoadout'
 import Overlay from './scene/Overlay.vue'
 import { session } from './scene/Scene'
@@ -28,12 +37,24 @@ export default defineComponent({
     Overlay
   },
   setup () {
+    const width = 1280
+    const height = 720
+    const scale = ref(1)
+    const resize = () => {
+      scale.value = Math.min(1, window.innerWidth / width, window.innerHeight / height)
+    }
+    onMounted(() => {
+      resize()
+      window.addEventListener('resize', resize)
+    })
+    onUnmounted(() => window.removeEventListener('resize', resize))
     // ホットリロード後もステージの生成前に装備を戻す。タイトルからの再スタートも保存対象。
     if (process.env.NODE_ENV === 'development') {
       const saved = loadDebugLoadout()
       if (saved) session.loadout = saved
       watch(() => session.loadout, saveDebugLoadout, { deep: true })
     }
+    return { width, height, scale }
   }
 })
 </script>

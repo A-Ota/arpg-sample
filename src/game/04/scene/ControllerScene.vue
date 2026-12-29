@@ -1,12 +1,11 @@
 <style scoped lang="scss">
 .controller {
   box-sizing: border-box;
-  width: 640px;
-  height: 480px;
-  padding: 22px 32px;
+  height: 100%;
+  padding: 76px 240px;
   background: #092823;
   color: #f6fff9;
-  font: 14px/1.5 sans-serif;
+  font: 16px/1.5 sans-serif;
 
   header, footer, h1 {
     display: flex;
@@ -63,7 +62,7 @@
   }
   .columns, .binding {
     display: grid;
-    grid-template-columns: 64px 1fr 136px 158px;
+    grid-template-columns: 76px 1fr 172px 208px;
     align-items: center;
     text-align: center;
     width: 100%;
@@ -80,7 +79,7 @@
     }
   }
   .binding {
-    height: 37px;
+    height: 54px;
     padding: 0;
     border: 0;
     border-top: 1px solid #305149;

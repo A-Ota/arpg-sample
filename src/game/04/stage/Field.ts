@@ -3,11 +3,14 @@ import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
 import { RectLike } from "../Util"
 
-export const SCREEN_WIDTH = 320
-export const SCREEN_HEIGHT = 240
+// 680 × 680 のキャンバスにドット絵を 2 倍で表示する
+export const FIELD_SIZE = 680
+export const FIELD_SCALE = 2
+export const SCREEN_WIDTH = FIELD_SIZE / FIELD_SCALE
+export const SCREEN_HEIGHT = FIELD_SIZE / FIELD_SCALE
 // プレイヤーが画面の端からこの距離以内に入ったらスクロールする
-const CAMERA_MARGIN_X = 128
-const CAMERA_MARGIN_Y = 96
+const CAMERA_MARGIN_X = SCREEN_WIDTH * 0.4
+const CAMERA_MARGIN_Y = SCREEN_HEIGHT * 0.4
 // 上空（Actor より手前に描く）と当たり判定のレイヤー名。それ以外のタイルレイヤーは地面として Actor より奥に描く
 const AIR_LAYER_PREFIX = 'air'
 const GROUND_LAYER_PREFIX = 'ground'

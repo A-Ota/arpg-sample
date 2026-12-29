@@ -8,7 +8,7 @@ import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { Field } from '@/game/04/stage/Field'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
-import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, Stage } from '@/game/04/stage/Stage'
+import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, SPECIAL_COOLDOWN_FRAMES, Stage } from '@/game/04/stage/Stage'
 
 describe('長剣とナイフの連撃・必殺技', () => {
   let stage: Stage
@@ -53,6 +53,33 @@ describe('長剣とナイフの連撃・必殺技', () => {
   function shots (): Actor[] {
     return stage.actorsMap.get('playerShot') ?? []
   }
+
+  it('命中した敵のHPを追い、敵が消えると表示を解除する', () => {
+    const enemy = target(32)
+    frame(KEY_CODE_B)
+    expect(stage.battle.target).toBeNull()
+    advance(6)
+    expect(stage.battle.target).toBe(enemy.status)
+    expect(stage.battle.target?.hp).toBe(4)
+    stage.removeActor(enemy)
+    frame()
+    expect(stage.battle.target).toBeNull()
+  })
+
+  it('必殺技を発動した武器だけ再使用を待ち、一時停止中は計時しない', () => {
+    frame(KEY_CODE_B, true)
+    expect(stage.battle.cooldowns).toEqual({ A: 0, B: SPECIAL_COOLDOWN_FRAMES, X: 0, Y: 0 })
+    stage.paused = true
+    advance(10)
+    stage.paused = false
+    advance(SPECIAL_COOLDOWN_FRAMES - 2)
+    frame(KEY_CODE_B, true)
+    expect(stage.battle.cooldowns.B).toBe(1)
+    expect(state.specialChargeFrames).toBeFalsy()
+    frame(KEY_CODE_B, true)
+    expect(state.specialChargeFrames).toBe(20)
+    expect(stage.battle.cooldowns.B).toBe(SPECIAL_COOLDOWN_FRAMES)
+  })
 
   it.each([KEY_CODE_A, KEY_CODE_B])('2 撃目（キー %i）は先行入力後に変えた方向へ踏み込み、武器も同じ方向を向く', key => {
     target(32)

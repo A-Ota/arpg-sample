@@ -1,13 +1,13 @@
 import * as PIXI from "pixi.js"
 import { actionResources, equipActions, initialLoadout } from "../action/Loadout"
 import type { EquippedActions } from "../action/PlayerAction"
-import { BUTTON_CODES } from "../GamepadSettings"
-import { Actor } from "../actor/Actor"
+import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from "../GamepadSettings"
+import { Actor, Status } from "../actor/Actor"
 import { TextAppearance } from "../appearance/TextAppearance"
 import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
-import { Field } from "./Field"
+import { Field, FIELD_SCALE } from "./Field"
 import { circlesOverlap, findWallContact } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
@@ -19,6 +19,14 @@ const CHARACTER_GROUPS = ['player', 'enemy'] as const
 const OTHER_GROUPS = ['playerShot', 'enemyShot', 'effect', 'ui'] as const
 const ACTOR_GROUPS = [...CHARACTER_GROUPS, ...OTHER_GROUPS] as const
 type ActorGroup = typeof ACTOR_GROUPS[number]
+
+// Vue と共有するのは数値やステータスだけ。Actor や Pixi のオブジェクトは持たせない。
+export type BattleStatus = {
+  player: Status | null
+  target: Status | null
+  cooldowns: Record<ActionButton, number>
+}
+export const SPECIAL_COOLDOWN_FRAMES = 60 * 3
 
 export const KEY_CODE_UP = 73 // I
 export const KEY_CODE_DOWN = 75 // K
@@ -52,6 +60,9 @@ export const getStage = (): Stage => {
 }
 
 export class Stage {
+  public readonly battle: BattleStatus = {
+    player: null, target: null, cooldowns: { A: 0, B: 0, X: 0, Y: 0 }
+  }
   // デバッグ表示（当たり判定など）。F1 で切り替える
   public debug = false
   // スロー再生（0.2 倍速）。F2 で切り替える
@@ -84,7 +95,7 @@ export class Stage {
     public readonly actions: EquippedActions = equipActions(initialLoadout())) {
     current = this
     this.loadLocalStorage()
-    this.screen.scale.set(2.0)
+    this.screen.scale.set(FIELD_SCALE)
     app.stage.addChild(this.screen)
     this.master = stageId === '6' ? new StageMasterSurvival(stageId) : new StageMasterEliminate(stageId)
   }
@@ -135,6 +146,7 @@ export class Stage {
     const actors = this.actorsMap.get(actorGroup)
     if (actors != null) {
       actors.push(actor)
+      if (actorGroup === 'player') this.battle.player = actor.status ?? null
       actor.onAddedToStage(CHARACTER_GROUPS.some(group => group === actorGroup))
       if (actorGroup === 'ui') {
         this.uiLayer.addChild(actor)
@@ -167,6 +179,10 @@ export class Stage {
       return
     }
     if (this.paused) return
+    // ステージ中の装備は固定。発動したボタンだけを更新し、ヒットストップ中も時間を進める。
+    for (const button of ACTION_BUTTONS) {
+      if (this.battle.cooldowns[button] > 0) this.battle.cooldowns[button]--
+    }
     // ステージクリア判定。クリアした最初のフレームだけ「ステージクリア」を表示する
     if (!this.cleared && this.master.isClear(this)) {
       this.cleared = true
@@ -232,8 +248,13 @@ export class Stage {
         }
         // フィールド上の座標（hitCircles）どうしで判定する。getBounds() は画面上の座標なので使わない
         if (circlesOverlap(circles, target.worldHitCircles())) {
+          const hp = target.status?.hp
           attacker.hit(target)
           target.hit(attacker)
+          // 多段攻撃の再命中待ちなど、重なっただけの相手には切り替えない
+          if (targetGroup === 'enemy' && hp != null && target.status && target.status.hp < hp) {
+            this.battle.target = target.status
+          }
         }
       })
     })
@@ -249,6 +270,7 @@ export class Stage {
         this.actorsMap.set(group, actors.filter(actor => actor.exists))
       })
       deadActors.forEach(actor => {
+        if (actor.status === this.battle.target) this.battle.target = null
         actor.removeFromParent()
         actor.finalize()
       })

@@ -5,8 +5,7 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  width: 640px;
-  height: 480px;
+  height: 100%;
   background: #092823;
   color: #ffffff;
   font-family: sans-serif;

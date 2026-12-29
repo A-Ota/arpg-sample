@@ -1,23 +1,47 @@
 <style scoped lang="scss">
 .stage {
-  position: relative;
-  width: 640px;
-  height: 480px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 20px;
+  padding: 20px;
+  height: 100%;
+  box-sizing: border-box;
+  background: repeating-linear-gradient(135deg, #141833 0 3px, #0c1026 3px 6px);
 }
+.field { line-height: 0; }
 .stage-buttons {
-  position: absolute;
-  top: 8px;
-  right: 8px;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  button {
+    cursor: pointer;
+    color: #ffedc4;
+    font: bold 14px sans-serif;
+    letter-spacing: 1px;
+    padding: 7px 12px;
+    min-width: 118px;
+    border: 2px solid #998164;
+    background: #191e3d;
+    box-shadow: inset 0 2px #35405f, 0 3px #08091c;
+    &:enabled:hover, &:focus-visible { background: #354373; border-color: #ffe19b; }
+    &:disabled { opacity: .55; }
+  }
 }
 </style>
 <template>
   <div class="stage">
-    <div ref="pixiArea"></div>
-    <div class="stage-buttons">
-      <button @click="onClear">クリア</button>
-      <button @click="onGameOver">ゲームオーバー</button>
-      <button type="button" :disabled="!ready || ended" @click="onRetry">リトライ</button>
-    </div>
+    <HudFrame>
+      <div class="field" ref="pixiArea"></div>
+    </HudFrame>
+    <HudFrame>
+      <StageHud v-if="battle" :battle="battle" :loadout="session.loadout">
+        <div class="stage-buttons">
+          <button @click="onClear">クリア</button>
+          <button @click="onGameOver">ゲームオーバー</button>
+          <button type="button" :disabled="!ready || ended" @click="onRetry">リトライ</button>
+        </div>
+      </StageHud>
+    </HudFrame>
   </div>
 </template>
 <script lang="ts">
@@ -27,15 +51,20 @@ import { createPixiApp } from '@/common/createPixiApp'
 import useInputManager from '../useInputManager'
 import { changeScene, openCurtain, session, STAGES } from './Scene'
 import { equipActions } from '../action/Loadout'
-import { Stage } from '../stage/Stage'
+import StageHud from './StageHud.vue'
+import HudFrame from './HudFrame.vue'
+import { FIELD_SIZE } from '../stage/Field'
+import { BattleStatus, Stage } from '../stage/Stage'
 
 export default defineComponent({
+  components: { HudFrame, StageHud },
   props: {
     // ルートの :id。文字列で渡ってくる
     id: { type: String, required: true }
   },
   setup (props) {
     const pixiArea = ref<HTMLElement>()
+    const battle = ref<BattleStatus | null>(null)
     const ready = ref(false)
     const ended = ref(false)
     // キー入力の登録と解除は Vue のライフサイクルに合わせるため View 側で作る
@@ -58,8 +87,8 @@ export default defineComponent({
     onMounted(async () => {
       // ドット絵をぼかさずに拡大する（テクスチャは nearest、解像度は devicePixelRatio）
       const app = await createPixiApp(pixiArea.value!, {
-        width: 640,
-        height: 480,
+        width: FIELD_SIZE,
+        height: FIELD_SIZE,
         preserveDrawingBuffer: true,
         backgroundColor: 0x004400
       })
@@ -78,6 +107,7 @@ export default defineComponent({
       if (destroyed) {
         return
       }
+      battle.value = stage.battle
       // 読み込みが終わってから幕を開ける
       openCurtain()
       ready.value = true
@@ -109,6 +139,8 @@ export default defineComponent({
     }
     return {
       pixiArea,
+      battle,
+      session,
       ready,
       ended,
       onRetry,
