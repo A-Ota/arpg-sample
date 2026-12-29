@@ -111,13 +111,13 @@ export class PlayerRoutine extends RoutineBase {
       // 発動演出中は入力だけを受け付ける。停止が明けてから技が終わるまで無敵
       this.dir8State.specialChargeFrames = SPECIAL_CHARGE_FRAMES
       getStage().hitStop(SPECIAL_CHARGE_FRAMES)
+      const wasInvincible = this.actor.invincible
+      this.actor.invincible = true
       try {
         yield
       } finally {
         this.dir8State.specialChargeFrames = 0
       }
-      const wasInvincible = this.actor.invincible
-      this.actor.invincible = true
       try {
         yield* move(ctx)
       } finally {
