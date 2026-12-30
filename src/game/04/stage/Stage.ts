@@ -27,6 +27,7 @@ export type BattleStatus = {
   player: Status | null
   targets: Status[]
   cooldowns: Record<ActionButton, number>
+  survivalCount: number | null
 }
 export const SPECIAL_COOLDOWN_FRAMES = 60 * 3
 
@@ -63,7 +64,7 @@ export const getStage = (): Stage => {
 
 export class Stage {
   public readonly battle: BattleStatus = {
-    player: null, targets: [], cooldowns: { A: 0, B: 0, X: 0, Y: 0 }
+    player: null, targets: [], cooldowns: { A: 0, B: 0, X: 0, Y: 0 }, survivalCount: null
   }
   // デバッグ表示（当たり判定など）。F1 で切り替える
   public debug = false
@@ -181,7 +182,7 @@ export class Stage {
       this.slow = state.slow
     }
   }
-  // 全滅と手動クリアが重なってもファンファーレは 1 回だけ
+  // 自動クリアと手動クリアが重なってもファンファーレは 1 回だけ
   public markCleared (): void {
     if (this.cleared) return
     this.cleared = true
@@ -201,6 +202,12 @@ export class Stage {
     if (!this.cleared && this.master.isClear(this)) {
       this.markCleared()
       this.addActor(new Actor(new TextAppearance('ステージクリア'), new StageClearRoutine()), 'ui')
+    }
+    // サバイバルでは敵が残るため、クリア演出中は戦闘を止めて被弾や落下を防ぐ
+    if (this.cleared && this.battle.survivalCount != null) {
+      this.updateActors(['ui'])
+      this.sweep()
+      return
     }
     if (this.input.isPressed(KEY_CODE_DEBUG)) {
       this.debug = !this.debug

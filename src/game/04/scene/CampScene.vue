@@ -18,7 +18,7 @@
         <span>{{ stage.name }}<small>クリア報酬 {{ stage.reward }} G</small></span>
         <span class="arrow" aria-hidden="true">›</span>
       </button>
-      <h2>トレーニング</h2>
+      <h2>トレーニング <small>{{ survivalCount }}秒間生き残ろう</small></h2>
       <div class="training">
         <button v-for="map in trainingMaps" :key="map.id" @click="onClickStage(map.id)">
           <svg viewBox="0 0 48 44" width="60" height="55" aria-hidden="true">
@@ -55,7 +55,7 @@
 <script lang="ts">
 import { computed, defineComponent } from '@vue/composition-api'
 import { ACTION_CATALOG, ACTION_IDS, maxOutActions } from '../action/Loadout'
-import { TRAINING_MAPS } from '../stage/master/TrainingMaps'
+import { SURVIVAL_COUNT, TRAINING_MAPS } from '../stage/master/TrainingMaps'
 import CampPanel from './CampPanel.vue'
 import { STAGES, changeScene, session } from './Scene'
 
@@ -65,6 +65,7 @@ export default defineComponent({
     return {
       stages: STAGES.filter(stage => stage.map !== 'training'),
       trainingMaps: TRAINING_MAPS,
+      survivalCount: SURVIVAL_COUNT,
       allMax: computed(() => ACTION_IDS.every(id => session.loadout.levels[id] === ACTION_CATALOG[id].levels.length)),
       onMax: () => maxOutActions(session.loadout),
       onClickStage: (stageId: number) => changeScene('stage', stageId)
@@ -74,6 +75,7 @@ export default defineComponent({
 </script>
 <style scoped lang="scss">
 h2 { font-size: 16px; margin: 0; line-height: 55px; }
+h2 small { display: inline; margin-left: 10px; }
 .select > button + button { margin-top: 12px; }
 .select button {
   display: flex;

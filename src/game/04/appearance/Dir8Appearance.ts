@@ -4,14 +4,12 @@ import { Dir8State } from "../Util"
 import { getStage } from "../stage/Stage"
 import { CharacterEffect } from "./CharacterEffect"
 
-// 何フレームごとに歩行アニメのコマを進めるか
-const ANIMATION_INTERVAL = 16
-// 歩行アニメのコマ数ごとのコマの並び（スプライトシートのコマ番号）
-const ANIMATION_STEPS = {
-  2: [0, 1],
-  3: [0, 1, 2, 1]
+// スプライトシートのコマ番号と、次のコマに進むまでのフレーム数
+const ANIMATIONS = {
+  walk: { steps: [0, 1, 2, 1], interval: 16 },
+  hop: { steps: [0, 1], interval: 16 },
+  flap: { steps: [0, 1, 2, 1], interval: 6 }
 }
-export type AnimeStepCount = keyof typeof ANIMATION_STEPS
 // 影の画像（この画像の一部を切り出して使う）。stage/Stage.ts の RESOURCE_URLS で事前に読み込む
 export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 
@@ -22,11 +20,10 @@ export class Dir8Appearance extends AppearanceBase {
   private sheet!: PIXI.Spritesheet
   private animationFrame = 0
   private animationIndex = 0
-  private steps: number[]
-  // frameCount: スプライトシートの歩行アニメのコマ数（character-{方向}-0 〜 frameCount - 1）
-  constructor (private jsonPath: string, private state: Dir8State, stepCount: AnimeStepCount = 3) {
+  private readonly animation: { steps: number[]; interval: number }
+  constructor (private jsonPath: string, private state: Dir8State, animation: keyof typeof ANIMATIONS = 'walk') {
     super()
-    this.steps = ANIMATION_STEPS[stepCount]
+    this.animation = ANIMATIONS[animation]
   }
   // スプライトシートは stage/Stage.ts の RESOURCE_URLS で事前に PIXI.Assets.load しておくこと
   protected setup (): void {
@@ -51,7 +48,7 @@ export class Dir8Appearance extends AppearanceBase {
     this.body.y = 8
     this.actor.addChild(shadow, this.body)
   }
-  // 歩行アニメは通常のヒットストップと同じく止め、発動演出だけ残りフレーム数に合わせて進める
+  // 移動アニメはヒットストップで止め、発動演出だけ残りフレーム数に合わせて進める
   update (): void {
     super.update()
     const duration = this.state.specialChargeFrames
@@ -75,9 +72,9 @@ export class Dir8Appearance extends AppearanceBase {
   protected *generateUpdate (): Generator {
     while (true) {
       if (!this.actor.pauseAnimation) {
-        if (++this.animationFrame >= ANIMATION_INTERVAL) {
+        if (++this.animationFrame >= this.animation.interval) {
           this.animationFrame = 0
-          this.animationIndex = (this.animationIndex + 1) % this.steps.length
+          this.animationIndex = (this.animationIndex + 1) % this.animation.steps.length
         }
       }
       this.body.texture = this.currentTexture()
@@ -92,6 +89,6 @@ export class Dir8Appearance extends AppearanceBase {
         return this.sheet.textures[`character-${this.state.direction}-atk`]
       }
     }
-    return this.sheet.textures[`character-${this.state.direction}-${this.steps[this.animationIndex]}`]
+    return this.sheet.textures[`character-${this.state.direction}-${this.animation.steps[this.animationIndex]}`]
   }
 }

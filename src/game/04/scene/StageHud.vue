@@ -88,7 +88,7 @@ import { BattleStatus, SPECIAL_COOLDOWN_FRAMES } from '../stage/Stage'
 import type { EnemyType } from '../stage/master/StageMasterBase'
 import ActionIcon from './ActionIcon.vue'
 
-const enemyNames: Record<EnemyType, string> = { witch: 'ウィッチ', student: '学生', slime: 'スライム' }
+const enemyNames: Record<EnemyType, string> = { witch: 'ウィッチ', student: '学生', slime: 'スライム', bat: 'コウモリ' }
 
 export default defineComponent({
   components: { ActionIcon },
@@ -310,6 +310,7 @@ h2 {
     &.witch::before { background-image: url('/arpg-sample/images/game/04/actor/witch.png'); }
     &.student::before { background-image: url('/arpg-sample/images/game/04/actor/student.png'); background-size: 192px auto; }
     &.slime::before { background-image: url('/arpg-sample/images/game/04/actor/slime.png'); background-size: 192px auto; background-position: -21px -429px; }
+    &.bat::before { background-image: url('/arpg-sample/images/game/04/actor/bat.png'); background-size: 192px auto; background-position: -5px -253px; }
   }
   .readout { font-size: 22px; }
   b { font: bold 17px sans-serif; text-shadow: inherit; }

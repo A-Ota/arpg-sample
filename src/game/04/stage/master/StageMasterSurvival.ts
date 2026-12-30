@@ -1,11 +1,10 @@
 import * as PIXI from "pixi.js"
 import { CHARACTER_HIT_CIRCLES, spritesheet, StageMasterBase } from "./StageMasterBase"
 import type { Stage } from "../Stage"
-import type { TrainingMap } from "./TrainingMaps"
+import { SURVIVAL_COUNT, TrainingMap } from "./TrainingMaps"
 import { Actor } from "../../actor/Actor"
 import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
 import { circlesOverlap } from "../../Util"
-import { wait } from "../../routine/Util"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
 
 // Tiled で作ったマップ（JSON）と、そのマップチップ画像
@@ -15,6 +14,8 @@ const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
 // プレイヤーの最大 HP
 const PLAYER_HP = 10
+// 1 カウントはゲーム内の 1 秒。増援と同じくヒットストップ中は進めない
+const FRAMES_PER_COUNT = 60
 // 増援間隔（フレーム）
 export const SPAWN_INTERVAL = 60 * 5
 // 追跡する敵が増え続けないよう初期配置も含めて上限を設ける
@@ -43,6 +44,7 @@ export class StageMasterSurvival extends StageMasterBase {
     ]
   }
   setupField (stage: Stage): void {
+    stage.battle.survivalCount = SURVIVAL_COUNT
     stage.field.loadTiledMap(this.mapUrl, MAP_CHIP_URL)
     {
       const dir8State = { direction: 2 }
@@ -74,8 +76,17 @@ export class StageMasterSurvival extends StageMasterBase {
     let next = 0
     let wave = 0
     // 初期配置のないマップは 1 フレーム目から、あるマップは 1 周期待ってから入場
-    if (initial.length) yield* wait(SPAWN_INTERVAL - 1)
-    while (stage.player?.exists && stage.player.status?.hp !== 0) {
+    let nextSpawn = initial.length ? SPAWN_INTERVAL : 1
+    for (let frame = 1; this.isAlive(stage); frame++) {
+      if (frame % FRAMES_PER_COUNT === 0) {
+        stage.battle.survivalCount = SURVIVAL_COUNT - frame / FRAMES_PER_COUNT
+        if (stage.battle.survivalCount === 0) return
+      }
+      if (frame !== nextSpawn) {
+        yield
+        continue
+      }
+      nextSpawn += SPAWN_INTERVAL
       const enemies = stage.actorsMap.get('enemy')
       if (enemies && enemies.length < MAX_ENEMIES) {
         // 出口に先客が残っていたら、重ならずに出られる次の通路を使う
@@ -89,11 +100,15 @@ export class StageMasterSurvival extends StageMasterBase {
           break
         }
       }
-      yield* wait(SPAWN_INTERVAL)
+      yield
     }
   }
-  // 増援を待っている間に敵が全滅してもトレーニングを続ける
-  isClear (): boolean {
-    return false
+  private isAlive (stage: Stage): boolean {
+    const player = stage.player
+    return !!player?.exists && (player.status?.hp ?? 0) > 0
+  }
+  // 最後のフレームの衝突判定で HP が 0 になった場合もクリアにはしない
+  isClear (stage: Stage): boolean {
+    return stage.battle.survivalCount === 0 && this.isAlive(stage)
   }
 }

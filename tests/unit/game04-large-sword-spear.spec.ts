@@ -8,7 +8,7 @@ import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { Field } from '@/game/04/stage/Field'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
 import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, Stage } from '@/game/04/stage/Stage'
-import type { Dir8State } from '@/game/04/Util'
+import { calcMoveXY, Dir8State } from '@/game/04/Util'
 
 describe('ラージソードとスピア', () => {
   let stage: Stage
@@ -49,6 +49,9 @@ describe('ラージソードとスピア', () => {
   function advance (frames: number): void {
     for (let i = 0; i < frames; i++) frame()
   }
+  function weapons (): Actor[] {
+    return stage.actorsMap.get('playerShot') ?? []
+  }
   function special (key: number): void {
     held.add(KEY_CODE_SPECIAL)
     frame(key)
@@ -70,22 +73,50 @@ describe('ラージソードとスピア', () => {
     expect(run.gold).toBe(0)
   })
 
-  it('大剣は 13 フレーム目から左右と正面を 1 回ずつ斬る', () => {
+  it('大剣は初撃も返し斬りも毎フレーム 1 コマずつ進み、返しだけ 12px 踏み込む', () => {
+    target(-40, -20)
+    for (const second of [false, true]) {
+      for (let index = 0; index < 16; index++) {
+        frame(index === 0 ? KEY_CODE_A : undefined)
+        const [weapon] = weapons()
+        expect(weapon).toMatchObject({ routine: { frame: 'idx_' + String(index).padStart(3, '0') } })
+        expect(weapon.hitCircles).toHaveLength(index >= 3 && index <= 13 ? 2 : 0)
+        if (index === 3) expect(weapon.hitCircles[1].x).toBe(second ? 32 : -32)
+        advance(stage.hitStopFrame)
+      }
+      expect(player.y).toBe(second ? 148 : 160)
+    }
+    frame()
+    expect(weapons()).toHaveLength(0)
+  })
+
+  it('大剣は 4 フレーム目から左右と正面を 1 回ずつ斬る', () => {
     const enemies = [target(-40, -20), target(0, -32), target(40, -20), target(0, 26)]
     frame(KEY_CODE_A)
-    advance(11)
-    expect(stage.actorsMap.get('playerShot')?.[0].hitCircles).toEqual([])
+    advance(2)
+    expect(weapons()[0].hitCircles).toEqual([])
     frame()
     expect(enemies[0].status?.hp).toBe(17)
     advance(45)
     expect(enemies.map(enemy => enemy.status?.hp)).toEqual([17, 17, 17, 20])
   })
 
+  it.each([1, 2, 3, 4, 6, 7, 8, 9])('槍は向き %i の前方 5px に構え、突き終わりまで手元がずれない', direction => {
+    state.direction = direction
+    const [dx, dy] = calcMoveXY(direction, 5)
+    for (let i = 0; i < 12; i++) {
+      frame(i === 0 ? KEY_CODE_B : undefined)
+      const [weapon] = weapons()
+      expect(weapon.x).toBeCloseTo(player.x + dx)
+      expect(weapon.y).toBeCloseTo(player.y + dy)
+    }
+  })
+
   it('槍は横に逸れた敵を外し、9 フレーム目に縦に並ぶ 2 体を貫く', () => {
     const enemies = [target(0, -26), target(0, -58), target(26, -40)]
     frame(KEY_CODE_B)
     advance(7)
-    expect(stage.actorsMap.get('playerShot')?.[0].hitCircles).toEqual([])
+    expect(weapons()[0].hitCircles).toEqual([])
     frame()
     expect(enemies.map(enemy => enemy.status?.hp)).toEqual([18, 18, 20])
     advance(24)
@@ -113,7 +144,7 @@ describe('ラージソードとスピア', () => {
     expect(player.x).toBeCloseTo(164.5)
     expect(behind.status?.hp).toBe(14)
     expect(state.direction).toBe(8)
-    expect(stage.actorsMap.get('playerShot')).toHaveLength(0)
+    expect(weapons()).toHaveLength(0)
   })
 
   it('三連突きは右に 12px ずつ踏み込み、同じ敵に 3 回当たる', () => {
@@ -127,7 +158,7 @@ describe('ラージソードとスピア', () => {
     }
     advance(20)
     expect(player.invincible).toBe(false)
-    expect(stage.actorsMap.get('playerShot')).toHaveLength(0)
+    expect(weapons()).toHaveLength(0)
   })
 
   it.each([KEY_CODE_A, KEY_CODE_B])('壁に弾かれたら残りの必殺技を中断する（キー %i）', key => {
@@ -136,7 +167,7 @@ describe('ラージソードとスピア', () => {
     advance(10)
     expect(player.invincible).toBe(false)
     expect(state.attacking).toBe(false)
-    expect(stage.actorsMap.get('playerShot')).toHaveLength(0)
+    expect(weapons()).toHaveLength(0)
     const y = player.y
     advance(40)
     expect(player.y).toBe(y)

@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js"
 import { Actor } from "../../actor/Actor"
 import { Dir8Appearance } from "../../appearance/Dir8Appearance"
 import { RodAppearance } from "../../appearance/WeaponAppearance"
+import { BatRoutine } from "../../routine/actor/BatRoutine"
 import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
 import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
 import { WitchRoutine } from "../../routine/actor/WitchRoutine"
@@ -12,9 +13,10 @@ import type { Stage } from "../Stage"
 const ACTOR_DIR = '/arpg-sample/images/game/04/actor/'
 const ENEMY_HP = 5
 const enemies = {
-  witch: { steps: 3, routine: WitchRoutine },
-  student: { steps: 3, routine: UroUroRoutine },
-  slime: { steps: 2, routine: SlimeRoutine }
+  witch: { animation: 'walk', routine: WitchRoutine },
+  student: { animation: 'walk', routine: UroUroRoutine },
+  slime: { animation: 'hop', routine: SlimeRoutine },
+  bat: { animation: 'flap', routine: BatRoutine }
 } as const
 export type EnemyType = keyof typeof enemies
 
@@ -37,9 +39,9 @@ export abstract class StageMasterBase {
     return [...Object.keys(enemies).map(name => ACTOR_DIR + name + '.json'), RodAppearance.URL, FIREBALL.url].map(spritesheet)
   }
   protected spawnEnemy (stage: Stage, name: EnemyType, x: number, y: number): void {
-    const { steps, routine: Routine } = enemies[name]
+    const { animation, routine: Routine } = enemies[name]
     const state = { direction: 2 }
-    const appearance = new Dir8Appearance(ACTOR_DIR + name + '.json', state, steps)
+    const appearance = new Dir8Appearance(ACTOR_DIR + name + '.json', state, animation)
     const enemy = new Actor(appearance, new Routine(state), CHARACTER_HIT_CIRCLES, { hp: ENEMY_HP, maxHp: ENEMY_HP, enemy: name })
     enemy.position.set(x, y)
     stage.addActor(enemy, 'enemy')

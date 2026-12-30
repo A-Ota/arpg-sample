@@ -49,15 +49,17 @@ describe('ステージの効果音', () => {
     expect(sound.play).toHaveBeenCalledWith('game04-impact', expect.anything())
   })
 
-  it.each([KEY_CODE_A, KEY_CODE_B])('剣で同時に 2 体斬っても斬撃音は 1 回（キー %i）', key => {
+  it.each([[KEY_CODE_A, 9], [KEY_CODE_B, 5]])('剣で同時に 2 体斬っても斬撃音は 1 回（キー %i、%i フレーム目）', (key, hitFrame) => {
     const enemies = [128, 129].map(y => {
       const enemy = new Actor(new EmptyAppearance(), new EmptyRoutine(), CHARACTER_HIT_CIRCLES, { hp: 5, maxHp: 5 })
       enemy.position.set(160, y)
       stage.addActor(enemy, 'enemy')
       return enemy
     })
-    advance(8, key)
+    advance(hitFrame - 1, key)
     expect(sound.play).not.toHaveBeenCalled()
+    advance(1)
+    expect(sound.play).toHaveBeenCalledTimes(1)
     advance(30)
     for (const enemy of enemies) expect(enemy.status?.hp).toBeLessThan(5)
     expect(sound.play).toHaveBeenCalledTimes(1)

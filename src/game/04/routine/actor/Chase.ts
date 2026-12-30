@@ -21,7 +21,7 @@ function moveToward (actor: Actor, state: Dir8State, target: PointData, speed: n
 // 追跡するフレームだけ進める。見通せるときと、迂回中の曲がり角に着いたときはすぐに進路を選び直す
 export function* chaseTarget (actor: Actor, state: Dir8State, speed: number, destination?: PointData): Generator<void, void, unknown> {
   const stage = getStage()
-  const path = new ChasePath(stage.field, actor.hitSize)
+  const path = new ChasePath(stage.field, actor)
   let target: PointData | null = null
   let remaining = 0
   while (true) {

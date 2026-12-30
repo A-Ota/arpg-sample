@@ -9,6 +9,28 @@
   background: repeating-linear-gradient(135deg, #141833 0 3px, #0c1026 3px 6px);
 }
 .field { line-height: 0; }
+.survival {
+  position: absolute;
+  top: 16px;
+  left: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  color: #ffdf8f;
+  background: #101430e6;
+  box-shadow: 0 0 0 2px #eac27a, 0 0 0 4px #100c23;
+  font: bold 14px sans-serif;
+  text-shadow: 0 2px #05051a;
+  pointer-events: none;
+  b {
+    min-width: 2ch;
+    text-align: center;
+    color: #fff7dc;
+    font: 900 28px/1 'Courier New', monospace;
+  }
+  &.last b { color: #ff9478; }
+}
 .stage-buttons {
   position: absolute;
   top: 10px;
@@ -33,6 +55,15 @@
   <div class="stage">
     <HudFrame>
       <div class="field" ref="pixiArea"></div>
+      <div v-if="battle && battle.survivalCount != null" class="survival" role="timer"
+           :class="{ last: battle.survivalCount <= 10 }">
+        <svg viewBox="0 0 10 12" width="20" height="24" shape-rendering="crispEdges" aria-hidden="true">
+          <path fill="currentColor" d="M0 0h10v2H0zM0 10h10v2H0z"/>
+          <path fill="#fff7dc" d="M1 2h8v2H8v1H7v2h1v1h1v2H1V8h1V7h1V5H2V4H1z"/>
+          <path fill="#bc7438" d="M3 3h4v1H6v1H4V4H3zM4 7h2v1h1v1H3V8h1z"/>
+        </svg>
+        残り <b>{{ battle.survivalCount }}</b> 秒
+      </div>
       <div class="stage-buttons" role="group" aria-label="デバッグ操作">
         <button :disabled="!ready || ended" @click="onClear">クリア</button>
         <button :disabled="!ready || ended" @click="onGameOver">ゲームオーバー</button>

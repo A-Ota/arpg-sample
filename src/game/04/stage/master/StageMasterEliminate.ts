@@ -66,6 +66,9 @@ export class StageMasterEliminate extends StageMasterBase {
     else this.spawnEnemy(stage, 'witch', 240, 180)
     this.spawnEnemy(stage, 'student', 260, 120)
     this.spawnEnemy(stage, 'slime', 280, 140)
+    // 水面を横切ってプレイヤーに近づく位置から飛ばす
+    if (sewers) this.spawnEnemy(stage, 'bat', 256, 88)
+    else this.spawnEnemy(stage, 'bat', 296, 320)
   }
   isClear (stage: Stage): boolean {
     return stage.actorsMap.get('enemy')?.length === 0

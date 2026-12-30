@@ -15,7 +15,7 @@ export class ChasePath {
   private readonly parent: Int32Array
   private readonly queue: Int32Array
 
-  constructor (field: Field, hitSize: number) {
+  constructor (field: Field, actor: Actor) {
     this.stride = Math.ceil(field.mapWidth / CELL) + 2
     this.rows = Math.ceil(field.mapHeight / CELL) + 2
     this.terrain = new Int32Array(this.stride * this.rows).fill(BLOCKED)
@@ -24,9 +24,11 @@ export class ChasePath {
     for (let row = 1; row < this.rows - 1; row++) {
       this.terrain.fill(0, row * this.stride + 1, (row + 1) * this.stride - 1)
     }
-    // 壁は体の端が当たるが、穴は中心が入るまで落ちない
-    for (const wall of field.walls) this.block(wall, hitSize / 2)
-    for (const pit of field.pits) this.block(pit, 0)
+    // 壁は体の端で避ける。穴は地上の敵だけが中心を入れないようにする
+    for (const wall of field.walls) this.block(wall, actor.hitSize / 2)
+    if (!actor.holdsPitFall()) {
+      for (const pit of field.pits) this.block(pit, 0)
+    }
   }
 
   private block (rect: RectLike, margin: number): void {

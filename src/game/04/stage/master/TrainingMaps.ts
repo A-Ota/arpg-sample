@@ -1,5 +1,8 @@
 import type { EnemyType } from './StageMasterBase'
 
+// 全トレーニングマップで生き残るカウント数
+export const SURVIVAL_COUNT = 60
+
 // 赤線がマップ端に達する位置を増援の出現順に指定。左右は行、上下は列（Tiled の 0 始まり）。
 type Entrance = { side: 'top' | 'bottom' | 'left' | 'right'; tile: number }
 
@@ -16,7 +19,7 @@ export type TrainingMap = {
 const detour: Pick<TrainingMap, 'entrances' | 'initial' | 'reinforcements'> = {
   entrances: [{ side: 'left', tile: 9 }, { side: 'right', tile: 19 }],
   initial: [],
-  reinforcements: ['slime']
+  reinforcements: ['slime', 'bat']
 }
 
 export const TRAINING_MAPS: TrainingMap[] = [

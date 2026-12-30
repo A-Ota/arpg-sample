@@ -2,12 +2,13 @@ import './game04-stage-mocks'
 import type { Application } from 'pixi.js'
 import { Actor } from '@/game/04/actor/Actor'
 import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
+import { BodyAttackRoutine } from '@/game/04/routine/attack/BodyAttackRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { Field } from '@/game/04/stage/Field'
 import { KEY_CODE_PAUSE, Stage } from '@/game/04/stage/Stage'
 import { SPAWN_INTERVAL } from '@/game/04/stage/master/StageMasterSurvival'
 
-describe('トレーニングの増援', () => {
+describe('トレーニングの生存時間と増援', () => {
   let stage: Stage
   const bounds = { left: 32, top: 16, right: 464, bottom: 432 }
   const enemies = () => stage.actorsMap.get('enemy') ?? []
@@ -33,6 +34,58 @@ describe('トレーニングの増援', () => {
   function advance (frames: number): void {
     for (let i = 0; i < frames; i++) stage.update()
   }
+
+  function beforeLastFrame (): void {
+    // 経路探索を 1 分間繰り返さず、最後の 1 秒だけ敵の移動と衝突も進める
+    for (let i = 0; i < 59 * 60; i++) stage.master.update()
+    advance(59)
+  }
+
+  it('一時停止とヒットストップを除いた 60 フレームごとに 1 カウント減る', () => {
+    expect(stage.battle.survivalCount).toBe(60)
+    advance(59)
+    stage.paused = true
+    advance(120)
+    stage.paused = false
+    stage.hitStop(6)
+    advance(6)
+    expect(stage.battle.survivalCount).toBe(60)
+    advance(1)
+    expect(stage.battle.survivalCount).toBe(59)
+  })
+
+  it('敵が残っていても 60 カウント生存すると戦闘を止め、演出後に 1 回だけクリアする', () => {
+    beforeLastFrame()
+    expect(stage.battle.survivalCount).toBe(1)
+    expect(stage.master.isClear(stage)).toBe(false)
+    expect(stage.actorsMap.get('ui')).toHaveLength(0)
+    advance(1)
+    expect(stage.battle.survivalCount).toBe(0)
+    expect(stage.master.isClear(stage)).toBe(true)
+    const updateEnemy = jest.spyOn(enemies()[0], 'update')
+    advance(1)
+    expect(stage.actorsMap.get('ui')).toHaveLength(1)
+    expect(stage.onClear).not.toHaveBeenCalled()
+    advance(240)
+    expect(updateEnemy).not.toHaveBeenCalled()
+    expect(stage.battle.survivalCount).toBe(0)
+    expect(stage.onClear).toHaveBeenCalledTimes(1)
+  })
+
+  it('最後のフレームに致命傷を受けたら、カウントが 0 でもクリアしない', () => {
+    beforeLastFrame()
+    const player = stage.player
+    if (!player?.status) throw new Error('プレイヤーが未配置')
+    player.invincible = false
+    player.status.hp = 1
+    stage.addActor(new Actor(new EmptyAppearance(), new BodyAttackRoutine(player)), 'enemyShot')
+    advance(1)
+    expect(player.status.hp).toBe(0)
+    expect(stage.battle.survivalCount).toBe(0)
+    expect(stage.master.isClear(stage)).toBe(false)
+    advance(150)
+    expect(stage.onClear).not.toHaveBeenCalled()
+  })
 
   it('F3 の一時停止中は増援とヒットストップを進めず、再開時にスローを維持する', () => {
     const pressPause = () => {
@@ -113,5 +166,7 @@ describe('トレーニングの増援', () => {
     stage.player?.kill()
     advance(SPAWN_INTERVAL * 2)
     expect(enemies()).toHaveLength(3)
+    expect(stage.battle.survivalCount).toBe(60)
+    expect(stage.master.isClear(stage)).toBe(false)
   })
 })

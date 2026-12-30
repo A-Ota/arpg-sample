@@ -55,7 +55,8 @@ describe('トレーニングの入口と障害物', () => {
   it.each(['01', '02'])('%s は左から下回り、右から上回りで中央に到達する', no => {
     if (no === '01') start('8', no, training01)
     else start('9', no, training02)
-    expect(stage.field.pits).toHaveLength(no === '01' ? 0 : 102)
+    // 02 の穴は左右にそれぞれ幅 2 タイル、高さ 17 タイル
+    expect(stage.field.pits).toHaveLength(no === '01' ? 0 : 2 * 17 * 2)
     advance(1)
     const left = enemies()[0]
     expect(left.x).toBeLessThan(32)
