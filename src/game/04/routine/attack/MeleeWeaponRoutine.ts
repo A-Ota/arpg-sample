@@ -2,6 +2,7 @@ import type { ActionContext } from '../../action/PlayerAction'
 import { Actor } from '../../actor/Actor'
 import { FrameSelectAppearance } from '../../appearance/FrameSelectAppearance'
 import { getStage } from '../../stage/Stage'
+import type { HitSound } from '../../stage/StageSounds'
 import { calcMoveXY, CircleLike } from '../../Util'
 import { DamagedRoutine } from '../interrupt/DamagedRoutine'
 import { KnockBackRoutine } from '../interrupt/KnockBackRoutine'
@@ -17,7 +18,7 @@ export class MeleeWeaponRoutine extends RoutineBase {
   private mirrored = false
 
   constructor (private ctx: ActionContext, public offset: number, private damage: number,
-    private knockBack: KnockBack = 'normal') {
+    private hitSound: HitSound = 'impact', private knockBack: KnockBack = 'normal') {
     super()
   }
 
@@ -54,7 +55,7 @@ export class MeleeWeaponRoutine extends RoutineBase {
     if (this.hitActors.has(other)) return
     this.hitActors.add(other)
     this.ctx.hit = true
-    spawnHitMark(this.actor, other)
+    spawnHitMark(this.actor, other, this.hitSound)
     getStage().comboSystem.recordHit(other)
     other.interrupt(new DamagedRoutine(this.damage))
     if (this.knockBack) other.interrupt(new KnockBackRoutine(this.ctx.actor, this.knockBack))

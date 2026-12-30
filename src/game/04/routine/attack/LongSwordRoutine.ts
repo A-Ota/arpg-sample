@@ -79,7 +79,7 @@ export class LongSwordRoutine extends RoutineBase {
     }
     this.hitActorSet.add(other)
     this.onHitCallback(other)
-    spawnHitMark(this.actor, other)
+    spawnHitMark(this.actor, other, 'slash')
     getStage().comboSystem.recordHit(other)
     other.interrupt(new DamagedRoutine(2))
     other.interrupt(new KnockBackRoutine(this.parent))

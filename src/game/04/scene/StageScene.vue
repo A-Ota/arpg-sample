@@ -55,6 +55,7 @@ import StageHud from './StageHud.vue'
 import HudFrame from './HudFrame.vue'
 import { FIELD_HEIGHT, FIELD_WIDTH } from '../stage/Field'
 import { BattleStatus, Stage } from '../stage/Stage'
+import { stopStageSounds } from '../stage/StageSounds'
 
 export default defineComponent({
   components: { HudFrame, StageHud },
@@ -115,6 +116,7 @@ export default defineComponent({
     const onRetry = async () => {
       if (!ready.value || ended.value || destroyed || !pixiApp) return
       ready.value = false
+      stopStageSounds()
       stage?.dispose()
       await startStage(pixiApp)
     }
@@ -122,6 +124,7 @@ export default defineComponent({
     const onClear = () => {
       if (!ready.value || ended.value || destroyed) return
       ended.value = true
+      stage?.markCleared()
       session.gold += (STAGES.find(stage => stage.id === Number(props.id)) ?? STAGES[0]).reward
       session.currentStage = session.currentStage + 1
       if (session.currentStage > 3) {

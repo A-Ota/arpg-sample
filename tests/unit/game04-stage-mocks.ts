@@ -1,4 +1,7 @@
 // 描画・マップ読み込みを省き、衝突判定と割り込みはゲームと同じ順で進める
+jest.doMock('@pixi/sound', () => ({
+  sound: { context: { audioContext: { state: 'running' } }, exists: () => true, play: jest.fn() }
+}))
 jest.doMock('pixi.js', () => ({
   Container: class {
     x = 0

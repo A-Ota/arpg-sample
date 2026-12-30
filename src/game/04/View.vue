@@ -30,6 +30,7 @@ import { defineComponent, onMounted, onUnmounted, ref, watch } from '@vue/compos
 import { loadDebugLoadout, saveDebugLoadout } from './action/DebugLoadout'
 import Overlay from './scene/Overlay.vue'
 import { session } from './scene/Scene'
+import { resumeStageAudio, stopStageSounds } from './stage/StageSounds'
 
 // 各シーンは子ルート（src/router/index.ts）。幕の Overlay はシーンをまたいで残す
 export default defineComponent({
@@ -46,8 +47,13 @@ export default defineComponent({
     onMounted(() => {
       resize()
       window.addEventListener('resize', resize)
+      window.addEventListener('keydown', resumeStageAudio)
     })
-    onUnmounted(() => window.removeEventListener('resize', resize))
+    onUnmounted(() => {
+      window.removeEventListener('resize', resize)
+      window.removeEventListener('keydown', resumeStageAudio)
+      stopStageSounds()
+    })
     // ホットリロード後もステージの生成前に装備を戻す。タイトルからの再スタートも保存対象。
     if (process.env.NODE_ENV === 'development') {
       const saved = loadDebugLoadout()

@@ -29,7 +29,7 @@ const SWEEP = [
 ].map(([x, y]) => [{ x: x / 2, y: y / 2, radius: 9 }, { x, y, radius: 9 }])
 
 function* swing (ctx: ActionContext, second: boolean): Generator<void, void, unknown> {
-  const routine = new MeleeWeaponRoutine(ctx, 6, 3, second ? 'normal' : 'weak')
+  const routine = new MeleeWeaponRoutine(ctx, 6, 3, 'slash', second ? 'normal' : 'weak')
   const weapon = routine.equip(SHEET, second)
   try {
     // 初撃は 12 フレーム振りかぶる。返しは短く溜めて踏み込む
@@ -57,7 +57,7 @@ function* swing (ctx: ActionContext, second: boolean): Generator<void, void, unk
 
 function* spin (ctx: ActionContext): Generator<void, void, unknown> {
   ctx.slideSpeed = 0
-  const routine = new MeleeWeaponRoutine(ctx, 6, 2)
+  const routine = new MeleeWeaponRoutine(ctx, 6, 2, 'slash')
   const weapon = routine.equip(SHEET)
   const start = weapon.rotation
   const facing = ctx.state.direction

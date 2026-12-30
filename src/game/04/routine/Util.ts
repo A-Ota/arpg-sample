@@ -1,6 +1,7 @@
 import { Actor, Z_FRONT } from "../actor/Actor"
 import { SpriteSheetAppearance } from "../appearance/SpriteSheetAppearance"
 import { getStage } from "../stage/Stage"
+import type { HitSound } from "../stage/StageSounds"
 import { contactPoint, findOverlap } from "../Util"
 import { EmptyRoutine } from "./EmptyRoutine"
 
@@ -29,11 +30,12 @@ export function isInPlayArea ({ x, y }: { x: number, y: number }): boolean {
   return x >= left && x < right && y >= top && y < bottom
 }
 
-// 攻撃側と受ける側の当たった位置（重なっている円どうしの接点）にヒットマークを出す。
+// 攻撃側と受ける側の当たった位置にヒットマークを出し、命中音を予約する。
 // Stage が重なりを確認してから呼ぶ onHit の中で使うので、組は必ず見つかる
-export function spawnHitMark (attacker: Actor, target: Actor): void {
+export function spawnHitMark (attacker: Actor, target: Actor, sound: HitSound = 'impact'): void {
   const [mine, others] = findOverlap(attacker.worldHitCircles(), target.worldHitCircles())!
   spawnHitMarkAt(contactPoint(mine, others))
+  getStage().hitSounds.add(sound)
 }
 
 // 壁への接触でも同じ演出を使う。ダメージやヒットストップは命中した相手に応じて呼び出し側で決める

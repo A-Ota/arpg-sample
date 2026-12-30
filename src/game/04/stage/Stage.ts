@@ -8,6 +8,7 @@ import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
 import { Field, FIELD_SCALE } from "./Field"
+import { HitSound, loadStageSounds, playStageSound } from "./StageSounds"
 import { circlesOverlap, findWallContact } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
@@ -75,6 +76,8 @@ export class Stage {
   public hitStopFrame = 0
   public readonly comboSystem = new ComboSystem()
   public readonly knockBackSystem = new KnockBackSystem(() => this.player)
+  // 同じフレームに複数の敵に当たっても、同じ音は 1 回だけ鳴らす
+  public readonly hitSounds = new Set<HitSound>()
   // ステージをクリアしたか
   private cleared = false
   // マップ・キャラ配置・ルールを決めるマスタ
@@ -101,9 +104,12 @@ export class Stage {
     const training = TRAINING_MAPS.find(map => map.id === Number(stageId))
     this.master = training ? new StageMasterSurvival(training) : new StageMasterEliminate(stageId)
   }
-  // ゲームで使う画像とスプライトシートを読み込んでから、マップとキャラを配置してメインループを始める
+  // 画像と効果音を読み込んでから、マップとキャラを配置してメインループを始める
   async start (): Promise<void> {
-    await PIXI.Assets.load([...this.master.resourceUrls(), ...actionResources(this.actions)])
+    await Promise.all([
+      PIXI.Assets.load([...this.master.resourceUrls(), ...actionResources(this.actions)]),
+      loadStageSounds()
+    ])
     if (this.disposed) {
       return
     }
@@ -175,6 +181,12 @@ export class Stage {
       this.slow = state.slow
     }
   }
+  // 全滅と手動クリアが重なってもファンファーレは 1 回だけ
+  public markCleared (): void {
+    if (this.cleared) return
+    this.cleared = true
+    playStageSound('stage-clear')
+  }
   update (): void {
     if (this.input.isPressed(KEY_CODE_PAUSE)) {
       this.paused = !this.paused
@@ -187,7 +199,7 @@ export class Stage {
     }
     // ステージクリア判定。クリアした最初のフレームだけ「ステージクリア」を表示する
     if (!this.cleared && this.master.isClear(this)) {
-      this.cleared = true
+      this.markCleared()
       this.addActor(new Actor(new TextAppearance('ステージクリア'), new StageClearRoutine()), 'ui')
     }
     if (this.input.isPressed(KEY_CODE_DEBUG)) {
@@ -212,6 +224,8 @@ export class Stage {
     this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
     this.collide('playerShot', 'enemy')
     this.collide('enemyShot', 'player')
+    if (!this.cleared) this.hitSounds.forEach(playStageSound)
+    this.hitSounds.clear()
     this.sweep()
     // プレイヤーが死亡して消えた後はカメラを止める
     const player = this.player
