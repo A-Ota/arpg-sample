@@ -24,6 +24,8 @@ export type ActionMove = (context: ActionContext) => Generator<void, void, unkno
 // 1 ステージ分の行動。ボタンを押した時点で通常技か必殺技を決める
 export type PlayerAction = {
   run: ActionMove
+  // バックステップのように、方向入力があっても振り向かずに始める行動
+  keepFacing?: boolean
   bufferable?: boolean
   slide?: boolean
   followUps?: ActionMove[]

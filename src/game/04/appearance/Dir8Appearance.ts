@@ -10,6 +10,7 @@ const ANIMATIONS = {
   hop: { steps: [0, 1], interval: 16 },
   flap: { steps: [0, 1, 2, 1], interval: 6 }
 }
+const DASH_INTERVAL = 4 // 走行中は歩行と同じコマを 4 フレームごとに進める
 // 影の画像（この画像の一部を切り出して使う）。stage/Stage.ts の RESOURCE_URLS で事前に読み込む
 export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 
@@ -71,14 +72,17 @@ export class Dir8Appearance extends AppearanceBase {
   }
   protected *generateUpdate (): Generator {
     while (true) {
-      if (!this.actor.pauseAnimation) {
-        if (++this.animationFrame >= this.animation.interval) {
+      const ready = this.state.dash === 'ready'
+      if (!this.actor.pauseAnimation && !ready) {
+        const interval = this.state.dash === 'run' ? DASH_INTERVAL : this.animation.interval
+        if (++this.animationFrame >= interval) {
           this.animationFrame = 0
           this.animationIndex = (this.animationIndex + 1) % this.animation.steps.length
         }
       }
       this.body.texture = this.currentTexture()
-      this.body.y = 8 - (this.state.jumpHeight ?? 0)
+      // ダッシュの予備動作では足を止め、少し腰を落とす
+      this.body.y = 8 + (ready ? 2 : 0) - (this.state.jumpHeight ?? 0)
       yield
     }
   }

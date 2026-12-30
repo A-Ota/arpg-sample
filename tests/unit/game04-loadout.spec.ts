@@ -162,6 +162,7 @@ describe('装備した行動の実行', () => {
     assignAction(loadout, 'B', 'jump')
     start(equipActions(loadout))
     frame(KEY_CODE_A)
+    advance(6) // 予備動作後の走行 1 フレーム目まで進める
     frame(KEY_CODE_B)
     expect(actor.y).toBe(151)
     expect(state.jumpHeight).toBe(4)

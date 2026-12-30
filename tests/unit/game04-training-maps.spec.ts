@@ -52,7 +52,7 @@ describe('トレーニングの入口と障害物', () => {
     expect(enemies()[2].x).toBeGreaterThan(464)
   })
 
-  it.each(['01', '02'])('%s は左から下回り、右から上回りで中央に到達する', no => {
+  it.each(['01', '02'])('%s は左からスライム、右からコウモリが中央に到達する', no => {
     if (no === '01') start('8', no, training01)
     else start('9', no, training02)
     // 02 の穴は左右にそれぞれ幅 2 タイル、高さ 17 タイル
@@ -63,11 +63,17 @@ describe('トレーニングの入口と障害物', () => {
     expect(Math.floor(left.y / 16)).toBe(9)
     advance(SPAWN_INTERVAL)
     const right = enemies()[1]
+    expect(left.status?.enemy).toBe('slime')
+    expect(right.status?.enemy).toBe('bat')
     expect(right.x).toBeGreaterThan(464)
     expect(Math.floor(right.y / 16)).toBe(19)
     expect(left.y).toBeGreaterThan(228)
-    advance(SPAWN_INTERVAL)
-    expect(right.y).toBeLessThan(228)
+    // コウモリは壁を上から迂回し、穴ならその上を通って対岸へ出る
+    advance(180)
+    if (no === '02') expect(stage.field.isPit(right)).toBe(true)
+    advance(SPAWN_INTERVAL - 180)
+    if (no === '01') expect(right.y).toBeLessThan(228)
+    else expect(right.x).toBeLessThan(368)
     advance(500)
     for (const enemy of [left, right]) {
       expect(enemy.exists).toBe(true)

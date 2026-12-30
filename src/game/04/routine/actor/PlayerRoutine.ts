@@ -58,7 +58,7 @@ export class PlayerRoutine extends RoutineBase {
       const special = input.isPressing(KEY_CODE_SPECIAL) ? action.special : undefined
       if (special && getStage().battle.cooldowns[button] > 0) continue
       const command = { button, action, move: special ?? action.run, special: !!special }
-      if (action.bufferable) return command
+      if (special || action.bufferable) return command
       pressed ??= command
     }
     return pressed
@@ -128,6 +128,8 @@ export class PlayerRoutine extends RoutineBase {
 
   private start (command: Command, comboIndex = 0, momentum?: ActionContext['momentum']): void {
     this.reserved = null
+    // 初撃も連撃も技が成立したときの入力で振り向く。必殺技の発動停止中にキーを離しても向きを保つ
+    if (!command.action.keepFacing) this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
     // 先行入力を受けた時点ではなく、実際に必殺技が始まった時点から計る
     if (command.special) getStage().battle.cooldowns[command.button] = SPECIAL_COOLDOWN_FRAMES
     const context: ActionContext = {
@@ -150,8 +152,6 @@ export class PlayerRoutine extends RoutineBase {
       const followUp = next && this.followUp(current, next)
       if (next && followUp && current.context.hit && current.context.cancelable) {
         this.cancelAction()
-        // 先行入力時ではなく、キャンセル成立時に振り向く
-        this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
         this.start({ ...next, move: followUp }, next.special ? 0 : current.comboIndex + 1)
         return
       }
@@ -187,7 +187,7 @@ export class PlayerRoutine extends RoutineBase {
           this.groundPosition = { x: this.actor.x, y: this.actor.y }
         }
         const pressed = this.active?.context.ignoreInput ? null : this.readCommand()
-        if (pressed?.action.bufferable) {
+        if (pressed?.special || pressed?.action.bufferable) {
           this.reserved = pressed
           this.reservedFrames = RESERVE_FRAMES_BEFORE_HIT
         }
@@ -195,7 +195,8 @@ export class PlayerRoutine extends RoutineBase {
           this.updateAction(this.reserved ?? pressed)
           const ctx = this.active?.context
           if (ctx && ctx.slideSpeed > 0 && getStage().hitStopFrame === 0) {
-            this.actor.move(...calcMoveXY(this.dir8State.direction, ctx.slideSpeed))
+            // 走りながら横や後ろへ攻撃しても、慣性は元の進行方向に残す
+            this.actor.move(...calcMoveXY(ctx.momentum?.direction ?? this.dir8State.direction, ctx.slideSpeed))
             ctx.slideSpeed *= SLIDE_DECAY
             if (ctx.slideSpeed < SLIDE_MIN_SPEED) ctx.slideSpeed = 0
           }
