@@ -108,19 +108,17 @@ export class PlayerRoutine extends RoutineBase {
         yield* move(ctx)
         return
       }
-      // 発動演出中は入力だけを受け付ける。停止が明けてから技が終わるまで無敵
+      // 発動演出の開始から技の終了まで無敵。演出中の中断でも発動前の状態に戻す
       this.dir8State.specialChargeFrames = SPECIAL_CHARGE_FRAMES
       getStage().hitStop(SPECIAL_CHARGE_FRAMES)
       const wasInvincible = this.actor.invincible
       this.actor.invincible = true
       try {
         yield
-      } finally {
         this.dir8State.specialChargeFrames = 0
-      }
-      try {
         yield* move(ctx)
       } finally {
+        this.dir8State.specialChargeFrames = 0
         this.actor.invincible = wasInvincible
       }
     } finally {

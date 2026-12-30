@@ -231,20 +231,37 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(enemy.status?.hp).toBe(5 - count - 2)
   })
 
-  it('長剣の必殺技から投げナイフに繋ぎ、長剣の無敵や武器を引き継がない', () => {
+  it('長剣の必殺技から投げナイフに繋ぐと、長剣は消え、無敵は途切れず投げナイフ終了時に解ける', () => {
+    function advanceInvincible (frames: number): void {
+      for (let i = 0; i < frames; i++) {
+        expect(player.invincible).toBe(true)
+        frame()
+      }
+    }
     const enemy = target(32)
     frame(KEY_CODE_A, true)
     advance(28)
     expect(enemy.status?.hp).toBe(3)
     expect(player.invincible).toBe(true)
     frame(KEY_CODE_B, true)
-    advance(12)
+    advanceInvincible(12)
     expect(state.specialChargeFrames).toBe(20)
-    expect(player.invincible).toBe(false)
     expect(shots()).toHaveLength(0)
-    advance(45)
+    advanceInvincible(45)
     expect(enemy.status?.hp).toBe(1)
     expect(Text).toHaveBeenLastCalledWith(expect.objectContaining({ text: '3HIT' }))
+    advance(20)
+    expect(player.invincible).toBe(false)
+  })
+
+  it.each([false, true])('必殺技の発動演出中に落下すると演出を止め、発動前の無敵状態（%s）に戻す', invincible => {
+    player.invincible = invincible
+    frame(KEY_CODE_A, true)
+    expect(state.specialChargeFrames).toBe(20)
+    expect(player.invincible).toBe(true)
+    player.fallIntoPit()
+    expect(state.specialChargeFrames).toBe(0)
+    expect(player.invincible).toBe(invincible)
   })
 
   it('1 本目の命中後に長剣の必殺技へキャンセルしても飛んでいる 2 本目は残る', () => {
