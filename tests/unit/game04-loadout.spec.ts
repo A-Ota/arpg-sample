@@ -121,6 +121,59 @@ describe('装備した行動の実行', () => {
     for (let i = 0; i < frames; i++) frame()
   }
 
+  describe('開発時の行動ログ', () => {
+    const env = process.env.NODE_ENV
+    let log: jest.SpyInstance
+    beforeEach(() => {
+      process.env.NODE_ENV = 'development'
+      log = jest.spyOn(console, 'log').mockImplementation(() => {})
+      const loadout = initialLoadout()
+      loadout.levels.longSword = 3
+      assignAction(loadout, 'X', 'longSword')
+      start(equipActions(loadout))
+    })
+    afterEach(() => {
+      process.env.NODE_ENV = env
+      log.mockRestore()
+    })
+
+    it('装備を入れ替えても武器名で表示し、空振りの総フレームと判定区間を一度だけ出す', () => {
+      frame(KEY_CODE_X)
+      advance(24)
+      expect(log).not.toHaveBeenCalled()
+      advance(2)
+      expect(log).toHaveBeenCalledTimes(1)
+      expect(log).toHaveBeenCalledWith('[行動] ロングソード 1段目（完了） ｜ モーション 25F ｜ 経過 25F（発動停止 0F・ヒットストップ 0F） ｜ 近接判定 6〜13F')
+    })
+
+    it('SP の発動停止を分け、判定が途切れる区間を含めない', () => {
+      frame(KEY_CODE_X, true)
+      advance(62)
+      expect(log).toHaveBeenCalledWith('[行動] ロングソード SP（完了） ｜ モーション 42F ｜ 経過 62F（発動停止 20F・ヒットストップ 0F） ｜ 近接判定 6〜13F、16〜25F')
+    })
+
+    it('ヒットストップと連撃の切り替えを二重に数えず、段ごとに出す', () => {
+      const enemy = new Actor(new EmptyAppearance(), new EmptyRoutine(), CHARACTER_HIT_CIRCLES, { hp: 10, maxHp: 10 })
+      enemy.position.set(160, 128)
+      stage.addActor(enemy, 'enemy')
+      frame(KEY_CODE_X)
+      advance(8)
+      frame(KEY_CODE_X)
+      advance(12)
+      expect(log).toHaveBeenCalledWith('[行動] ロングソード 1段目（キャンセル） ｜ モーション 15F ｜ 経過 21F（発動停止 0F・ヒットストップ 6F） ｜ 近接判定 6〜13F')
+      advance(36)
+      expect(log).toHaveBeenCalledTimes(2)
+      expect(log).toHaveBeenLastCalledWith(expect.stringContaining('ロングソード 2段目（完了） ｜ モーション 30F'))
+    })
+
+    it('判定が出たフレームで壁に弾かれても、そのフレームを含める', () => {
+      stage.field.walls.push({ x: 136, y: 130, width: 16, height: 16 })
+      frame(KEY_CODE_X)
+      advance(5)
+      expect(log).toHaveBeenCalledWith('[行動] ロングソード 1段目（壁反動） ｜ モーション 6F ｜ 経過 6F（発動停止 0F・ヒットストップ 0F） ｜ 近接判定 6F')
+    })
+  })
+
   it.each(['longSword', 'knife'] as const)('%s は X に移してもレベルに応じて連撃と必殺技が解放される', id => {
     const run = { gold: 200, loadout: initialLoadout() }
     assignAction(run.loadout, 'X', id)

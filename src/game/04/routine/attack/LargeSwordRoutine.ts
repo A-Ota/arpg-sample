@@ -68,10 +68,10 @@ export class LargeSwordRoutine extends RoutineBase {
     this.ctx.hit = true
     spawnHitMark(this.actor, other, 'slash')
     getStage().comboSystem.recordHit(other)
-    other.interrupt(new DamagedRoutine(this.move === 'spin' ? 2 : 3))
+    other.interrupt(new DamagedRoutine(this.move === 'spin' ? 2 : 3, 'strong'))
     if (this.move !== 'spin' || this.lastTurn) {
       other.interrupt(new KnockBackRoutine(this.ctx.actor, this.move === 'first' ? 'weak' : 'normal'))
     }
-    getStage().hitStop(6)
+    getStage().hitStop(9)
   }
 }

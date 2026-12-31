@@ -4,7 +4,7 @@ import { getStage } from "../../stage/Stage"
 import { calcMoveXY, Dir8State } from "../../Util"
 import { DamagedRoutine } from "../interrupt/DamagedRoutine"
 import { KnockBackRoutine } from "../interrupt/KnockBackRoutine"
-import { moveShot, spawnHitMark } from "../Util"
+import { moveShot, spawnHitMark, wait } from "../Util"
 import { RoutineBase } from "../RoutineBase"
 
 // ナイフをプレイヤーの中心から向いている方向へずらす距離（ピクセル）

@@ -1,4 +1,5 @@
 import type { PointData } from 'pixi.js'
+import { ActionEnd, ActionFrameLog } from '../../action/ActionFrameLog'
 import { ActionContext, ActionMove, EquippedActions, MovementCancel, PlayerAction, WALK_SPEED } from '../../action/PlayerAction'
 import { Actor } from '../../actor/Actor'
 import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from '../../GamepadSettings'
@@ -23,6 +24,7 @@ type ActiveAction = Command & {
   context: ActionContext
   comboIndex: number
   routine: Generator<void, void, unknown>
+  log?: ActionFrameLog
 }
 
 export class PlayerRoutine extends RoutineBase {
@@ -64,7 +66,8 @@ export class PlayerRoutine extends RoutineBase {
     return pressed
   }
 
-  private cancelAction (): void {
+  private cancelAction (reason: Exclude<ActionEnd, '完了'>): void {
+    this.active?.log?.finish(reason)
     this.active?.routine.return()
     this.active = null
     this.reserved = null
@@ -73,7 +76,7 @@ export class PlayerRoutine extends RoutineBase {
   onHit (): void {
     if (!this.actor.isInterruptedBy(DamagedRoutine)) return
     this.active?.context.onDamage?.()
-    this.cancelAction()
+    this.cancelAction('被弾')
   }
 
   holdsPitFall (): boolean {
@@ -81,15 +84,16 @@ export class PlayerRoutine extends RoutineBase {
   }
 
   onFallIntoPit (): void {
-    this.cancelAction()
+    this.cancelAction('落下')
     this.actor.interrupt(new PitFallRoutine(this.dir8State, { position: this.groundPosition, damage: PIT_FALL_DAMAGE }))
   }
 
   private addMeleeWeapon (weapon: Actor): void {
+    if (this.active?.log) this.active.log.weapon = weapon
     weapon.position.set(this.actor.x, this.actor.y)
     weapon.onShotHitWall = point => {
       spawnHitMarkAt(point)
-      this.cancelAction()
+      this.cancelAction('壁反動')
       this.actor.interrupt(new WeaponRecoilRoutine())
     }
     getStage().addActor(weapon, 'playerShot')
@@ -113,6 +117,7 @@ export class PlayerRoutine extends RoutineBase {
         this.dir8State.specialChargeFrames = 0
       }
       yield* move(ctx)
+      this.active?.log?.finish('完了')
     } finally {
       // 連撃への移行、壁反動、穴への落下でもこの技が付けた無敵だけを解除する
       if (invincible) this.actor.invincible = wasInvincible
@@ -142,22 +147,26 @@ export class PlayerRoutine extends RoutineBase {
       slideSpeed: command.action.slide && momentum ? momentum.nextSpeed() : 0
     }
     const invincible = command.special || !!cancel?.invincible
-    this.active = { ...command, context, comboIndex, routine: this.execute(command, context, invincible) }
+    const log = process.env.NODE_ENV === 'development'
+      ? new ActionFrameLog(command.button, command.action, command.special, comboIndex)
+      : undefined
+    this.active = { ...command, context, comboIndex, routine: this.execute(command, context, invincible), log }
     if (this.active.routine.next().done) this.active = null
   }
 
   private updateAction (next: Command | null): void {
     const current = this.active
     if (current) {
+      current.log?.sampleWeapon()
       const followUp = next && this.followUp(current, next)
       if (next && followUp && current.context.hit && current.context.cancelable) {
-        this.cancelAction()
+        this.cancelAction('キャンセル')
         this.start({ ...next, move: followUp }, next.special ? 0 : current.comboIndex + 1)
         return
       }
       const cancel = current.context.movementCancel
       if (cancel && next && next.action !== current.action) {
-        this.cancelAction()
+        this.cancelAction('キャンセル')
         this.start(next, 0, cancel)
         return
       }
@@ -202,10 +211,11 @@ export class PlayerRoutine extends RoutineBase {
             if (ctx.slideSpeed < SLIDE_MIN_SPEED) ctx.slideSpeed = 0
           }
         }
+        this.active?.log?.count(!!this.dir8State.specialChargeFrames, getStage().hitStopFrame > 0)
         yield
       }
     } finally {
-      this.cancelAction()
+      this.cancelAction('中断')
     }
   }
 }

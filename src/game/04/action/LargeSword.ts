@@ -28,9 +28,10 @@ function* swing (ctx: ActionContext, second: boolean): Generator<void, void, unk
   const routine = new LargeSwordRoutine(ctx, second ? 'second' : 'first')
   const weapon = routine.equip(SHEET)
   try {
+    yield* wait(4)
     // 返し斬りの踏み込み中も毎フレーム 1 コマずつ進める
-    for (let index = 0; index < SWING_FRAMES; index++) {
-      routine.swing(index)
+    for (let index = 0; index < SWING_FRAMES * 2; index++) {
+      routine.swing(Math.floor(index / 2))
       if (second && index < STEP_IN_FRAMES) yield* stepIn(ctx, STEP_SPEED, 1)
       else yield
     }

@@ -58,7 +58,7 @@ export function equipActions ({ slots, levels }: Loadout): EquippedActions {
   for (const button of ACTION_BUTTONS) {
     const id = slots[button]
     const level = id && levels[id]
-    actions[button] = id && level ? ACTION_CATALOG[id].build(level) : null
+    actions[button] = id && level ? { ...ACTION_CATALOG[id].build(level), name: ACTION_CATALOG[id].name } : null
   }
   return actions
 }

@@ -5,7 +5,7 @@ import { wait } from '../routine/Util'
 import { ActionContext, ActionDefinition, stepIn, STEP_IN_FRAMES } from './PlayerAction'
 
 const KNIFE_URL = '/arpg-sample/images/game/04/attack/knife.json'
-const STEP_SPEED = 2
+const STEP_SPEED = 1
 // 突きの姿勢・硬直（フレーム）。2 撃目から次の初撃はのけぞり中に繋がらない
 const STAB_FRAMES = 8
 const RECOVERY_FRAMES = 9

@@ -2,7 +2,7 @@ import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { DeadRoutine } from "./DeadRoutine"
 
-type DamageType = 'weak' | 'normal'
+type DamageType = 'weak' | 'normal' | 'strong'
 
 // 被弾の点滅が続くフレーム数
 const DAMAGED_PARAMS: Record<DamageType, { frames: number }> = {
@@ -11,6 +11,9 @@ const DAMAGED_PARAMS: Record<DamageType, { frames: number }> = {
   },
   normal: {
     frames: 24
+  },
+  strong: {
+    frames: 32
   }
 }
 // ヒットストップ中も姿が残るように、黄色と通常色を切り替える（フレーム）
