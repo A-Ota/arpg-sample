@@ -30,7 +30,7 @@ const HAT_DIRECTIONS: number[][] = [
   [KEY_CODE_UP, KEY_CODE_LEFT]
 ]
 
-export default (): InputManager => {
+export default (onRetry: () => void): InputManager => {
   const settings = loadGamepadSettings()
   let activePad: Gamepad | undefined
   let hatAxisIndex = -1
@@ -40,6 +40,12 @@ export default (): InputManager => {
   // F2 のスロー中に短く押しても、次の更新まで F3 の押下を保持する
   let pausePressed = false
   const onKeyDown = (e: KeyboardEvent) => {
+    // リトライはステージの作り直しなので、一時停止中も更新を待たずに受け付ける
+    if (e.key === 'F5' && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
+      e.preventDefault() // ブラウザの再読み込みを止める
+      if (!e.repeat) onRetry()
+      return
+    }
     if (e.keyCode === KEY_CODE_PAUSE) {
       e.preventDefault() // ブラウザのページ内検索を止める
       if (!e.repeat) pausePressed = true

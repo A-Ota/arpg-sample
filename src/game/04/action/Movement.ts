@@ -5,7 +5,7 @@ import { FallRoutine } from '../routine/interrupt/FallRoutine'
 import { wait } from '../routine/Util'
 import { getStage } from '../stage/Stage'
 import { calcMoveXY } from '../Util'
-import { ActionContext, ActionDefinition, stepIn, WALK_SPEED } from './PlayerAction'
+import { ActionContext, ActionDefinition, MovementCancel, stepIn, WALK_SPEED } from './PlayerAction'
 
 // 通常ダッシュの予備動作と停止後の硬直（フレーム）
 const DASH_STARTUP = 6
@@ -64,18 +64,18 @@ function* run (ctx: ActionContext, fullFrames: number): Generator<void, void, un
     yield* wait(DASH_STARTUP)
     state.dash = 'run'
     const nextSpeed = () => speedAt(++frame)
-    ctx.momentum = { direction, nextSpeed }
+    const cancel: MovementCancel = { direction, nextSpeed }
     for (let speed = nextSpeed(); speed > 0; speed = nextSpeed()) {
       const { x, y } = actor
       actor.move(...calcMoveXY(direction, speed))
       if (actor.x === x && actor.y === y) break
       // 次のフレームも走れる間だけ、攻撃やジャンプに慣性を渡して移れる
-      ctx.interruptible = speedAt(frame + 1) > 0
+      ctx.movementCancel = speedAt(frame + 1) > 0 ? cancel : undefined
       yield
     }
   } finally {
     state.dash = undefined
-    ctx.interruptible = false
+    ctx.movementCancel = undefined
   }
   yield* wait(DASH_RECOVERY)
 }
@@ -92,8 +92,10 @@ function* rush (ctx: ActionContext): Generator<void, void, unknown> {
   try {
     actor.passThroughActors = true
     state.dash = 'run'
+    ctx.movementCancel = { direction: 'facing', nextSpeed: () => RUSH_SPEED, invincible: true }
     yield* stepIn(ctx, RUSH_SPEED, RUSH_FRAMES)
   } finally {
+    ctx.movementCancel = undefined
     wave.kill()
     state.dash = undefined
     actor.passThroughActors = wasPassing

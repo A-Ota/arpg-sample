@@ -1,5 +1,5 @@
 import type { PointData } from 'pixi.js'
-import { ActionContext, ActionMove, EquippedActions, PlayerAction, WALK_SPEED } from '../../action/PlayerAction'
+import { ActionContext, ActionMove, EquippedActions, MovementCancel, PlayerAction, WALK_SPEED } from '../../action/PlayerAction'
 import { Actor } from '../../actor/Actor'
 import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from '../../GamepadSettings'
 import { getStage, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP, SPECIAL_COOLDOWN_FRAMES } from '../../stage/Stage'
@@ -102,34 +102,33 @@ export class PlayerRoutine extends RoutineBase {
     return current.action.followUps?.[current.comboIndex]
   }
 
-  private *execute ({ move, special }: Command, ctx: ActionContext): Generator<void, void, unknown> {
+  private *execute ({ move, special }: Command, ctx: ActionContext, invincible: boolean): Generator<void, void, unknown> {
+    const wasInvincible = this.actor.invincible
     try {
-      if (!special) {
-        yield* move(ctx)
-        return
-      }
-      // 発動演出の開始から技の終了まで無敵。演出中の中断でも発動前の状態に戻す
-      this.dir8State.specialChargeFrames = SPECIAL_CHARGE_FRAMES
-      getStage().hitStop(SPECIAL_CHARGE_FRAMES)
-      const wasInvincible = this.actor.invincible
-      this.actor.invincible = true
-      try {
+      if (invincible) this.actor.invincible = true
+      if (special) {
+        this.dir8State.specialChargeFrames = SPECIAL_CHARGE_FRAMES
+        getStage().hitStop(SPECIAL_CHARGE_FRAMES)
         yield
         this.dir8State.specialChargeFrames = 0
-        yield* move(ctx)
-      } finally {
-        this.dir8State.specialChargeFrames = 0
-        this.actor.invincible = wasInvincible
       }
+      yield* move(ctx)
     } finally {
+      // 連撃への移行、壁反動、穴への落下でもこの技が付けた無敵だけを解除する
+      if (invincible) this.actor.invincible = wasInvincible
+      if (special) this.dir8State.specialChargeFrames = 0
       this.dir8State.attacking = false
     }
   }
 
-  private start (command: Command, comboIndex = 0, momentum?: ActionContext['momentum']): void {
+  private start (command: Command, comboIndex = 0, cancel?: MovementCancel): void {
     this.reserved = null
     // 初撃も連撃も技が成立したときの入力で振り向く。必殺技の発動停止中にキーを離しても向きを保つ
     if (!command.action.keepFacing) this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
+    const momentum = cancel && {
+      direction: cancel.direction === 'facing' ? this.dir8State.direction : cancel.direction,
+      nextSpeed: cancel.nextSpeed
+    }
     // 先行入力を受けた時点ではなく、実際に必殺技が始まった時点から計る
     if (command.special) getStage().battle.cooldowns[command.button] = SPECIAL_COOLDOWN_FRAMES
     const context: ActionContext = {
@@ -142,7 +141,8 @@ export class PlayerRoutine extends RoutineBase {
       momentum,
       slideSpeed: command.action.slide && momentum ? momentum.nextSpeed() : 0
     }
-    this.active = { ...command, context, comboIndex, routine: this.execute(command, context) }
+    const invincible = command.special || !!cancel?.invincible
+    this.active = { ...command, context, comboIndex, routine: this.execute(command, context, invincible) }
     if (this.active.routine.next().done) this.active = null
   }
 
@@ -155,9 +155,10 @@ export class PlayerRoutine extends RoutineBase {
         this.start({ ...next, move: followUp }, next.special ? 0 : current.comboIndex + 1)
         return
       }
-      if (next && current.context.interruptible && next.action !== current.action) {
+      const cancel = current.context.movementCancel
+      if (cancel && next && next.action !== current.action) {
         this.cancelAction()
-        this.start(next, 0, current.context.momentum)
+        this.start(next, 0, cancel)
         return
       }
       if (!current.routine.next().done) {
@@ -195,7 +196,7 @@ export class PlayerRoutine extends RoutineBase {
           this.updateAction(this.reserved ?? pressed)
           const ctx = this.active?.context
           if (ctx && ctx.slideSpeed > 0 && getStage().hitStopFrame === 0) {
-            // 走りながら横や後ろへ攻撃しても、慣性は元の進行方向に残す
+            // 滑る向きはキャンセル成立時に確定し、その後の入力では曲げない
             this.actor.move(...calcMoveXY(ctx.momentum?.direction ?? this.dir8State.direction, ctx.slideSpeed))
             ctx.slideSpeed *= SLIDE_DECAY
             if (ctx.slideSpeed < SLIDE_MIN_SPEED) ctx.slideSpeed = 0

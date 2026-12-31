@@ -67,7 +67,7 @@
       <div class="stage-buttons" role="group" aria-label="デバッグ操作">
         <button :disabled="!ready || ended" @click="onClear">クリア</button>
         <button :disabled="!ready || ended" @click="onGameOver">ゲームオーバー</button>
-        <button :disabled="!ready || ended" @click="onRetry">リトライ</button>
+        <button :disabled="!ready || ended" title="リトライ (F5)" aria-keyshortcuts="F5" @click="onRetry">リトライ</button>
       </div>
     </HudFrame>
     <HudFrame>
@@ -100,7 +100,7 @@ export default defineComponent({
     const ready = ref(false)
     const ended = ref(false)
     // キー入力の登録と解除は Vue のライフサイクルに合わせるため View 側で作る
-    const inputManager = useInputManager()
+    const inputManager = useInputManager(() => onRetry())
     let stage: Stage | null = null
     // アンマウント時に Pixi アプリを片付ける。
     // init や読み込みの完了前に離れた場合に備え、フラグで後続処理を止める。

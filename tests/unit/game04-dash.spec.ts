@@ -1,6 +1,6 @@
 import './game04-stage-mocks'
 import type { Application } from 'pixi.js'
-import { actionResources, assignAction, equipActions, initialLoadout } from '@/game/04/action/Loadout'
+import { ACTION_CATALOG, actionResources, assignAction, equipActions, initialLoadout } from '@/game/04/action/Loadout'
 import { Actor } from '@/game/04/actor/Actor'
 import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
 import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
@@ -10,7 +10,7 @@ import { DamagedRoutine } from '@/game/04/routine/interrupt/DamagedRoutine'
 import { Field } from '@/game/04/stage/Field'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
 import {
-  KEY_CODE_A, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP, KEY_CODE_X,
+  KEY_CODE_A, KEY_CODE_B, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP, KEY_CODE_X,
   KEY_CODE_Y, SPECIAL_COOLDOWN_FRAMES, Stage
 } from '@/game/04/stage/Stage'
 import type { Dir8State } from '@/game/04/Util'
@@ -81,6 +81,7 @@ describe('ダッシュと衝撃波', () => {
     advance(7, KEY_CODE_Y, KEY_CODE_RIGHT)
     advance(1, KEY_CODE_A, KEY_CODE_DOWN)
     expect(state.dash).toBeUndefined()
+    expect(player.invincible).toBe(false)
     expect(state.direction).toBe(2)
     expect(player.x).toBe(105)
     expect(player.y).toBe(120)
@@ -154,6 +155,170 @@ describe('ダッシュと衝撃波', () => {
     expect(player.x).toBe(132)
     expect(enemy.status?.hp).toBe(5)
     expect(shots()).toHaveLength(0)
+  })
+
+  it.each(['longSword', 'knife', 'spear', 'largeSword', 'fireball', 'thunderbolt'] as const)(
+    '空振り中の SP ダッシュから %s を出すと無敵のまま攻撃方向に滑る', id => {
+      stage.actions.A = ACTION_CATALOG[id].build(1)
+      advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+      const [wave] = shots()
+      advance(1, KEY_CODE_A, KEY_CODE_DOWN)
+      expect(wave.exists).toBe(false)
+      expect(player.passThroughActors).toBe(false)
+      expect(player.invincible).toBe(true)
+      expect(state.specialChargeFrames).toBe(0)
+      expect(state.dash).toBeUndefined()
+      expect(state.direction).toBe(2)
+      expect(player.x).toBe(120)
+      expect(player.y).toBe(126)
+      expect(stage.battle.cooldowns.A).toBe(0)
+      expect(stage.battle.cooldowns.Y).toBe(SPECIAL_COOLDOWN_FRAMES - 24)
+      if (id === 'fireball' || id === 'thunderbolt') advance(7)
+      expect(shots()).toHaveLength(1)
+      advance(32)
+      expect(player.invincible).toBe(false)
+    })
+
+  it('SP ダッシュから斜め後ろへ滑る向きは攻撃開始時に決まり、無敵は初撃の硬直終了まで続く', () => {
+    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_B, KEY_CODE_LEFT, KEY_CODE_UP)
+    expect(state.direction).toBe(7)
+    expect(player.x).toBeCloseTo(115.8)
+    expect(player.y).toBeCloseTo(115.8)
+    advance(1, undefined, KEY_CODE_DOWN)
+    expect(player.x).toBeCloseTo(115.8 - 4.2 * 0.85)
+    expect(player.y).toBeCloseTo(player.x)
+    advance(15)
+    expect(player.invincible).toBe(true)
+    advance(1)
+    expect(player.invincible).toBe(false)
+  })
+
+  it('ヒットストップ中の先行入力でも初撃だけが無敵になり、敵の体当たり判定は残る', () => {
+    stage.actions.B = ACTION_CATALOG.knife.build(2)
+    const enemy = enemyAt(138)
+    const body = new Actor(new EmptyAppearance(), new BodyAttackRoutine(enemy))
+    stage.addActor(body, 'enemyShot')
+    advance(21, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    expect(enemy.status?.hp).toBe(2)
+    expect(stage.hitStopFrame).toBe(4)
+    advance(4, KEY_CODE_B)
+    expect(state.dash).toBe('run')
+    advance(1)
+    expect(state.dash).toBeUndefined()
+    expect(state.attacking).toBe(true)
+    expect(player.invincible).toBe(true)
+    expect(player.passThroughActors).toBe(false)
+    expect(player.x).toBe(108)
+    expect(enemy.isInterruptedBy(DamagedRoutine)).toBe(true)
+    expect(body.hitCircles).toHaveLength(1)
+    advance(6)
+    expect(player.status?.hp).toBe(10)
+    expect(enemy.status?.hp).toBe(1)
+    advance(8, KEY_CODE_B)
+    expect(player.invincible).toBe(true)
+    advance(1, undefined, KEY_CODE_LEFT)
+    expect(state.direction).toBe(4)
+    expect(state.attacking).toBe(true)
+    expect(player.invincible).toBe(false)
+  })
+
+  it('SP ダッシュの硬直が明けてから出す通常攻撃に無敵や慣性は付かない', () => {
+    advance(44, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_B, KEY_CODE_LEFT)
+    expect(state.attacking).toBe(true)
+    expect(state.direction).toBe(4)
+    expect(player.invincible).toBe(false)
+    expect(player.x).toBe(204)
+  })
+
+  it('SP ダッシュから出した通常攻撃が壁に弾かれた瞬間に無敵が解ける', () => {
+    stage.field.walls.push({ x: 144, y: 80, width: 16, height: 80 })
+    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    advance(6, KEY_CODE_B)
+    expect(player.invincible).toBe(true)
+    advance(1)
+    expect(player.invincible).toBe(false)
+    expect(shots()).toHaveLength(0)
+  })
+
+  it.each([false, true])('通常攻撃への移行後も穴に落ち、元の無敵状態（%s）に戻す', invincible => {
+    player.invincible = invincible
+    stage.field.isPit = ({ y }) => y > 128
+    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_A, KEY_CODE_DOWN)
+    expect(player.invincible).toBe(true)
+    advance(1)
+    expect(player.hitCircles).toHaveLength(0)
+    expect(player.invincible).toBe(invincible)
+    expect(shots()).toHaveLength(0)
+  })
+
+  it('空振り中の SP ダッシュからジャンプすると、着地まで無敵が続く', () => {
+    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_X, KEY_CODE_DOWN)
+    expect(state.jumpHeight).toBe(4)
+    expect(player.x).toBe(120)
+    expect(player.y).toBe(126)
+    expect(player.passThroughActors).toBe(false)
+    expect(shots()).toHaveLength(0)
+    expect(player.invincible).toBe(true)
+    advance(20)
+    expect(state.jumpHeight).toBeGreaterThan(0)
+    expect(player.invincible).toBe(true)
+    advance(10)
+    expect(state.jumpHeight).toBe(0)
+    expect(player.invincible).toBe(false)
+  })
+
+  it('空振り中の SP ダッシュからバックステップすると、向きを保ち 8F 無敵で後退する', () => {
+    stage.actions.B = ACTION_CATALOG.backStep.build(1)
+    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_B, KEY_CODE_DOWN)
+    expect(state.direction).toBe(6)
+    expect(player.x).toBe(116)
+    expect(player.passThroughActors).toBe(false)
+    expect(shots()).toHaveLength(0)
+    expect(player.invincible).toBe(true)
+    advance(7)
+    expect(player.x).toBe(88)
+    expect(player.invincible).toBe(true)
+    advance(1)
+    expect(player.invincible).toBe(false)
+  })
+
+  it('SP ダッシュが空振りでも他の必殺技を発動でき、両方の再使用待ちが残る', () => {
+    stage.actions.A = ACTION_CATALOG.longSword.build(3)
+    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_A, KEY_CODE_SPECIAL, KEY_CODE_DOWN)
+    expect(state.dash).toBeUndefined()
+    expect(state.specialChargeFrames).toBe(20)
+    expect(player.passThroughActors).toBe(false)
+    expect(player.invincible).toBe(true)
+    expect(shots()).toHaveLength(0)
+    expect(stage.battle.cooldowns.A).toBe(SPECIAL_COOLDOWN_FRAMES)
+    expect(stage.battle.cooldowns.Y).toBe(SPECIAL_COOLDOWN_FRAMES - 24)
+    advance(20)
+    expect(player.y).toBe(128)
+    expect(shots()).toHaveLength(1)
+  })
+
+  it('SP ダッシュから通常ダッシュにはキャンセルできない', () => {
+    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
+    const [wave] = shots()
+    advance(1, KEY_CODE_Y, KEY_CODE_DOWN)
+    expect(state.dash).toBe('run')
+    expect(shots()[0]).toBe(wave)
+    expect(player.x).toBe(126)
+    expect(player.passThroughActors).toBe(true)
+  })
+
+  it('通常ダッシュから SP ダッシュにもキャンセルできない', () => {
+    advance(7, KEY_CODE_Y, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_DOWN)
+    expect(state.dash).toBe('run')
+    expect(player.x).toBe(105)
+    expect(stage.battle.cooldowns.Y).toBe(0)
   })
 
   it('突進中に穴へ落ちたら、すり抜け・無敵・衝撃波を即座に解除する', () => {

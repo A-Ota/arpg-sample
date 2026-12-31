@@ -4,15 +4,34 @@ import * as gamepads from '@/game/04/GamepadSettings'
 import { KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_UP } from '@/game/04/stage/Stage'
 import useInputManager, { InputManager } from '@/game/04/useInputManager'
 
-describe('左スティックの移動入力', () => {
-  afterEach(() => jest.restoreAllMocks())
+afterEach(() => jest.restoreAllMocks())
 
+it('ステージ中の F5 は再読み込みを止め、長押しでも一度だけリトライする', () => {
+  jest.spyOn(vue, 'onMounted').mockImplementation(mount => mount())
+  const unmount = jest.spyOn(vue, 'onUnmounted').mockImplementation(jest.fn())
+  const retry = jest.fn()
+  useInputManager(retry)
+  const pressF5 = (options: KeyboardEventInit = {}) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'F5', cancelable: true, ...options }))
+  try {
+    expect(pressF5()).toBe(false)
+    expect(pressF5({ repeat: true })).toBe(false)
+    expect(pressF5({ shiftKey: true })).toBe(true)
+    expect(retry).toHaveBeenCalledTimes(1)
+  } finally {
+    unmount.mock.calls[0][0]()
+  }
+  expect(pressF5()).toBe(true)
+  expect(retry).toHaveBeenCalledTimes(1)
+})
+
+describe('左スティックの移動入力', () => {
   function connect (axes: number[], mapping: GamepadMappingType = 'standard'): InputManager {
     const pad: Partial<Gamepad> = { id: 'Pad', index: 0, mapping, axes, buttons: [] }
     jest.spyOn(vue, 'onMounted').mockImplementation(jest.fn())
     jest.spyOn(vue, 'onUnmounted').mockImplementation(jest.fn())
     jest.spyOn(gamepads, 'readGamepads').mockReturnValue([pad as Gamepad])
-    return useInputManager()
+    return useInputManager(jest.fn())
   }
 
   it('AXIS 0 を左右、AXIS 1 を上下に変換し、斜めとニュートラルも扱う', () => {

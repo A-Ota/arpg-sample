@@ -2,6 +2,13 @@ import type { Actor } from '../actor/Actor'
 import type { ActionButton } from '../GamepadSettings'
 import { calcMoveXY, Dir8State } from '../Util'
 
+// 移動をキャンセルして直接出す行動だけに適用する。facing はその行動の開始時の向き
+export type MovementCancel = {
+  direction: number | 'facing'
+  nextSpeed: () => number
+  invincible?: boolean
+}
+
 // 行動ごとに作る。飛び道具の命中通知も、発射したときの context だけに届く
 export type ActionContext = {
   actor: Actor
@@ -10,8 +17,8 @@ export type ActionContext = {
   addMeleeWeapon: (weapon: Actor) => void
   hit: boolean
   cancelable: boolean
-  // 他の行動へ自由に移れる間は慣性を引き継げる
-  interruptible?: boolean
+  // キャンセルを受け付ける間だけ設定する。受け取った慣性は momentum に保持する
+  movementCancel?: MovementCancel
   momentum?: { direction: number, nextSpeed: () => number }
   slideSpeed: number
   ignoreInput?: boolean
