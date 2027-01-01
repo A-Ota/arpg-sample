@@ -96,25 +96,13 @@ export class ChasePath {
       Math.abs(Math.floor(current / this.stride) - Math.floor(goal / this.stride)) <= 1
   }
 
-  waypoint (actor: Actor, target: PointData, obstacles: readonly Actor[]): PointData | null {
-    this.parent.set(this.terrain)
-    this.avoidActors(actor, obstacles)
-    const start = this.index(actor.x, actor.y)
-    const goal = this.index(target.x, target.y)
-    this.parent[start] = start
-    if (this.canWalk(actor, target)) return target
-
+  private search (start: number, goal: number): number | null {
     const offsets = [-1, 1, -this.stride, this.stride]
     this.queue[0] = start
     let count = 1
     for (let head = 0; head < count; head++) {
       const current = this.queue[head]
-      if (this.isGoal(current, goal)) {
-        // ゴール側からたどり、直進できる一番先の地点を狙う
-        let next = current
-        while (next !== start && !this.canWalk(actor, this.center(next))) next = this.parent[next]
-        return next === start ? null : this.center(next)
-      }
+      if (this.isGoal(current, goal)) return current
       for (const offset of offsets) {
         const next = current + offset
         if (this.parent[next] !== 0) continue
@@ -123,5 +111,40 @@ export class ChasePath {
       }
     }
     return null
+  }
+
+  // 追跡とは違い、候補そのものが歩いて戻れる地面にあることを要求する
+  firstReachable (actor: Actor, candidates: Iterable<PointData>): PointData | null {
+    this.parent.set(this.terrain)
+    const start = this.index(actor.x, actor.y)
+    this.parent[start] = start
+    let searched = false
+    for (const point of candidates) {
+      const goal = this.index(point.x, point.y)
+      if (this.terrain[goal] === BLOCKED) continue
+      if (!searched) {
+        if (this.canWalk(actor, point)) return point
+        // 最初の候補に届かなければ、行けるマスはすべて探索済み。以降の候補も同じ結果で判定できる
+        this.search(start, goal)
+        searched = true
+      }
+      if (this.parent[goal] > 0) return point
+    }
+    return null
+  }
+
+  waypoint (actor: Actor, target: PointData, obstacles: readonly Actor[]): PointData | null {
+    this.parent.set(this.terrain)
+    this.avoidActors(actor, obstacles)
+    const start = this.index(actor.x, actor.y)
+    const goal = this.index(target.x, target.y)
+    this.parent[start] = start
+    if (this.canWalk(actor, target)) return target
+
+    // ゴール側からたどり、直進できる一番先の地点を狙う
+    let next = this.search(start, goal)
+    if (next === null) return null
+    while (next !== start && !this.canWalk(actor, this.center(next))) next = this.parent[next]
+    return next === start ? null : this.center(next)
   }
 }

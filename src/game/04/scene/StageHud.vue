@@ -67,7 +67,7 @@
       </div>
       <div class="life">
         <div class="readout">
-          <b>{{ target ? enemyNames[target.enemy] : '—' }}</b>
+          <b>{{ target ? enemyNames[target.enemy] : '—' }}<template v-if="target && target.level"> Lv.{{ target.level }}</template></b>
           <span v-if="target">{{ target.hp }} <small>/ {{ target.maxHp }}</small></span>
         </div>
         <div v-if="target" class="meter" role="meter" aria-label="敵のHP"

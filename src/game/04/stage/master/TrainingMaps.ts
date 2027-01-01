@@ -1,4 +1,4 @@
-import type { EnemyType } from './StageMasterBase'
+import type { EnemySpec } from './StageMasterBase'
 
 // 全トレーニングマップで生き残るカウント数
 export const SURVIVAL_COUNT = 60
@@ -12,14 +12,14 @@ export type TrainingMap = {
   name: string
   hint: string
   entrances: Entrance[]
-  initial: { enemy: EnemyType; x: number; y: number }[]
-  reinforcements: EnemyType[]
+  initial: (EnemySpec & { x: number; y: number })[]
+  reinforcements: EnemySpec[]
 }
 
 const detour: Pick<TrainingMap, 'entrances' | 'initial' | 'reinforcements'> = {
   entrances: [{ side: 'left', tile: 9 }, { side: 'right', tile: 19 }],
   initial: [],
-  reinforcements: ['slime', 'bat']
+  reinforcements: [{ enemy: 'slime' }, { enemy: 'bat' }]
 }
 
 export const TRAINING_MAPS: TrainingMap[] = [
@@ -27,7 +27,7 @@ export const TRAINING_MAPS: TrainingMap[] = [
     id: 7, no: '00', name: '基本', hint: '右と上から交互に',
     entrances: [{ side: 'right', tile: 14 }, { side: 'top', tile: 15 }],
     initial: [],
-    reinforcements: ['slime']
+    reinforcements: [{ enemy: 'slime' }]
   },
   { id: 8, no: '01', name: '壁', hint: '左右から壁を迂回', ...detour },
   { id: 9, no: '02', name: '穴', hint: '左右から穴を迂回', ...detour },
@@ -39,10 +39,10 @@ export const TRAINING_MAPS: TrainingMap[] = [
       { side: 'left', tile: 14 }, { side: 'right', tile: 14 }
     ],
     initial: [
-      { enemy: 'witch', x: 60, y: 240 },
+      { enemy: 'witch', level: 3, x: 60, y: 240 },
       { enemy: 'student', x: 280, y: 220 },
       { enemy: 'slime', x: 216, y: 380 }
     ],
-    reinforcements: ['slime', 'slime', 'witch']
+    reinforcements: [{ enemy: 'slime' }, { enemy: 'slime' }, { enemy: 'witch', level: 3 }]
   }
 ]

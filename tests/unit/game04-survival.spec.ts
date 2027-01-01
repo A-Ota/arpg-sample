@@ -41,6 +41,14 @@ describe('トレーニングの生存時間と増援', () => {
     advance(59)
   }
 
+  it('03 のウィッチはマップの定義どおり初期配置も増援も Lv.3 になる', () => {
+    const levels = () => enemies().filter(enemy => enemy.status?.enemy === 'witch').map(enemy => enemy.status?.level)
+    expect(levels()).toEqual([3])
+    for (let i = 0; i < 3 * SPAWN_INTERVAL; i++) stage.master.update()
+    expect(levels()).toEqual([3, 3])
+    expect(enemies().filter(enemy => enemy.status?.level != null)).toHaveLength(2)
+  })
+
   it('一時停止とヒットストップを除いた 60 フレームごとに 1 カウント減る', () => {
     expect(stage.battle.survivalCount).toBe(60)
     advance(59)

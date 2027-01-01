@@ -55,8 +55,8 @@ export class StageMasterSurvival extends StageMasterBase {
       // 初期配置の敵がいないマップでは、左右の赤線が両方見える位置から始める
       if (!this.training.initial.length) stage.field.follow(player, true)
     }
-    for (const { enemy, x, y } of this.training.initial) {
-      this.spawnEnemy(stage, enemy, x, y)
+    for (const spawn of this.training.initial) {
+      this.spawnEnemy(stage, spawn)
     }
   }
   protected *generateUpdate (stage: Stage): Generator<void, void, unknown> {
@@ -95,7 +95,7 @@ export class StageMasterSurvival extends StageMasterBase {
           next = (next + 1) % entrances.length
           const circles = CHARACTER_HIT_CIRCLES.map(c => ({ x: x + c.x, y: y + c.y, radius: c.radius }))
           if (enemies.some(enemy => circlesOverlap(circles, enemy.worldHitCircles()))) continue
-          this.spawnEnemy(stage, reinforcements[wave], x, y)
+          this.spawnEnemy(stage, { ...reinforcements[wave], x, y })
           wave = (wave + 1) % reinforcements.length
           break
         }

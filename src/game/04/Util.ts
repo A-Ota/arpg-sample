@@ -1,9 +1,14 @@
+// 敵味方で共通の必殺技の発動演出（フレーム）
+export const SPECIAL_CHARGE_FRAMES = 20
+
 export type Dir8State = {
   direction: number,
   attacking?: boolean
   dash?: 'ready' | 'run'
-  // 必殺技の発動演出中だけ、ヒットストップの総フレーム数を持つ
+  // 必殺技の発動演出の残りフレーム数。時間を止めるかは術者が決める
   specialChargeFrames?: number
+  // ワープで姿が消えるまでの進み具合（0 で通常、1 で消失）。出現時は逆にたどる
+  warpProgress?: number
   // ジャンプで地面から浮いている高さ（ピクセル）。見た目だけに使い、体の絵をこの分だけ上にずらす（影と当たり判定は地面に残る）
   jumpHeight?: number
 }

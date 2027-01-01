@@ -61,14 +61,15 @@ export class StageMasterEliminate extends StageMasterBase {
       else player.position.set(290, 200)
       stage.addActor(player, 'player')
     }
-    // 下水道では幕が開く前に撃ち始めないよう、壁に当たらずに間合いを取れる位置に置く
-    if (sewers) this.spawnEnemy(stage, 'witch', 288, 168)
-    else this.spawnEnemy(stage, 'witch', 240, 180)
-    this.spawnEnemy(stage, 'student', 260, 120)
-    this.spawnEnemy(stage, 'slime', 280, 140)
+    // 下水道では開幕に少し歩いて間合いを取り、左右の火柱も通る通路から撃つ
+    if (sewers) this.spawnEnemy(stage, { enemy: 'witch', level: 2, x: 304, y: 144 })
+    else this.spawnEnemy(stage, { enemy: 'witch', level: 1, x: 240, y: 180 })
+    this.spawnEnemy(stage, { enemy: 'student', x: 260, y: 120 })
+    if (sewers) this.spawnEnemy(stage, { enemy: 'slime', x: 288, y: 104 })
+    else this.spawnEnemy(stage, { enemy: 'slime', x: 280, y: 140 })
     // 水面を横切ってプレイヤーに近づく位置から飛ばす
-    if (sewers) this.spawnEnemy(stage, 'bat', 256, 88)
-    else this.spawnEnemy(stage, 'bat', 296, 320)
+    if (sewers) this.spawnEnemy(stage, { enemy: 'bat', x: 256, y: 88 })
+    else this.spawnEnemy(stage, { enemy: 'bat', x: 296, y: 320 })
   }
   isClear (stage: Stage): boolean {
     return stage.actorsMap.get('enemy')?.length === 0

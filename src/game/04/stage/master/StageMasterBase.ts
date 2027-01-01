@@ -6,7 +6,7 @@ import { BatRoutine } from "../../routine/actor/BatRoutine"
 import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
 import { UroUroRoutine } from "../../routine/actor/UroUroRoutine"
 import { WitchRoutine } from "../../routine/actor/WitchRoutine"
-import { FIREBALL } from "../../routine/attack/FireballRoutine"
+import { FIREBALL, FIREWALL } from "../../routine/attack/FireballRoutine"
 import { step } from "../../Util"
 import type { Stage } from "../Stage"
 
@@ -19,6 +19,9 @@ const enemies = {
   bat: { animation: 'flap', routine: BatRoutine }
 } as const
 export type EnemyType = keyof typeof enemies
+export type EnemySpec =
+  | { enemy: 'witch'; level: 1 | 2 | 3 }
+  | { enemy: Exclude<EnemyType, 'witch'>; level?: never }
 
 // witch と alre などで同名のコマが Cache に登録されるため、シートごとに接頭辞を付ける
 export const spritesheet = (url: string): PIXI.UnresolvedAsset => ({ alias: url, src: url, data: { cachePrefix: `${url}#` } })
@@ -34,15 +37,16 @@ export abstract class StageMasterBase {
   }
   // ステージ開始前に PIXI.Assets.load() で読み込むもの
   abstract resourceUrls (): (string | PIXI.UnresolvedAsset)[]
-  // プレイヤーの装備にかかわらず、ウィッチの杖と火球も読み込む
+  // プレイヤーの装備にかかわらず、ウィッチの杖・火球・火柱も読み込む
   protected enemyResources (): PIXI.UnresolvedAsset[] {
-    return [...Object.keys(enemies).map(name => ACTOR_DIR + name + '.json'), RodAppearance.URL, FIREBALL.url].map(spritesheet)
+    return [...Object.keys(enemies).map(name => ACTOR_DIR + name + '.json'), RodAppearance.URL, FIREBALL.url, FIREWALL.url].map(spritesheet)
   }
-  protected spawnEnemy (stage: Stage, name: EnemyType, x: number, y: number): void {
+  protected spawnEnemy (stage: Stage, spec: EnemySpec & PIXI.PointData): void {
+    const { enemy: name, level, x, y } = spec
     const { animation, routine: Routine } = enemies[name]
     const state = { direction: 2 }
     const appearance = new Dir8Appearance(ACTOR_DIR + name + '.json', state, animation)
-    const enemy = new Actor(appearance, new Routine(state), CHARACTER_HIT_CIRCLES, { hp: ENEMY_HP, maxHp: ENEMY_HP, enemy: name })
+    const enemy = new Actor(appearance, new Routine(state), CHARACTER_HIT_CIRCLES, { hp: ENEMY_HP, maxHp: ENEMY_HP, enemy: name, level })
     enemy.position.set(x, y)
     stage.addActor(enemy, 'enemy')
   }

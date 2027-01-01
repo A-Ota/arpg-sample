@@ -18,21 +18,25 @@ export const FIREBALL = {
   anchorY: 11 / 32, radius: 8, speed: 4, flight: 40, hold: 0, damage: 2,
   decelerate: false, maxHits: 1
 }
-// ウィッチの火球は弾速を 2/3 にする。
-const WITCH_FIREBALL = { ...FIREBALL, speed: FIREBALL.speed * 2 / 3, flight: 48 }
 export const FIREWALL = {
   url: '/arpg-sample/images/game/04/attack/firewall.json',
   anchorY: 48 / 64, radius: 12, speed: 4, flight: 12, hold: 120, damage: 1,
   decelerate: true, maxHits: 2
 }
+// ウィッチは離れて撃つので、火柱も通常弾と同じく杖先から 128px 先まで飛ばす
+const WITCH_FLIGHT = { speed: FIREBALL.speed * 2 / 3, flight: 48 }
+const WITCH_FIREBALL = { ...FIREBALL, ...WITCH_FLIGHT }
+const WITCH_FIREWALL = { ...FIREWALL, ...WITCH_FLIGHT }
 
 type FireCast =
   | { group: 'playerShot', origin: PointData, wall: boolean, onHit: () => void }
-  | { group: 'enemyShot', origin: PointData }
+  | { group: 'enemyShot', origin: PointData, wall: boolean }
 
 export function shootFire (caster: Actor, [dx, dy]: [number, number], cast: FireCast): void {
-  const wall = cast.group === 'playerShot' && cast.wall
-  const spec = cast.group === 'enemyShot' ? WITCH_FIREBALL : wall ? FIREWALL : FIREBALL
+  const { wall } = cast
+  const spec = cast.group === 'enemyShot'
+    ? (wall ? WITCH_FIREWALL : WITCH_FIREBALL)
+    : (wall ? FIREWALL : FIREBALL)
   // 隣り合う火柱に同時に触れても、同じ敵への命中間隔は 3 本で共有する
   const nextHit = wall ? new WeakMap<Actor, number>() : undefined
   for (const offset of wall ? [-WALL_SPACING, 0, WALL_SPACING] : [0]) {

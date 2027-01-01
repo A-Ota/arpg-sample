@@ -1,6 +1,6 @@
 import * as PIXI from "pixi.js"
 import { getStage } from "../stage/Stage"
-import type { EnemyType } from "../stage/master/StageMasterBase"
+import type { EnemySpec, EnemyType } from "../stage/master/StageMasterBase"
 import { AppearanceBase } from "../appearance/ApppearanceBase"
 import { RoutineBase } from "../routine/RoutineBase"
 import { CircleLike, sweepCircle, sweepRect } from "../Util"
@@ -14,6 +14,7 @@ export type Status = {
   hp: number
   maxHp: number
   enemy?: EnemyType
+  level?: EnemySpec['level']
 }
 
 export class Actor extends PIXI.Container {
@@ -127,13 +128,13 @@ export class Actor extends PIXI.Container {
     }
     return moved
   }
-  // hitCircles をゲーム内の座標に変換して返す（オフセットを rotation で回転させ、Actor の位置を足す）
-  worldHitCircles (): CircleLike[] {
+  // 移動先の重なりも、実際に Actor を動かさず現在と同じ円で調べられる
+  worldHitCircles (origin: PIXI.PointData = this): CircleLike[] {
     const cos = Math.cos(this.rotation)
     const sin = Math.sin(this.rotation)
     return this.hitCircles.map(({ x, y, radius }) => ({
-      x: this.x + x * cos - y * sin,
-      y: this.y + x * sin + y * cos,
+      x: origin.x + x * cos - y * sin,
+      y: origin.y + x * sin + y * cos,
       radius
     }))
   }

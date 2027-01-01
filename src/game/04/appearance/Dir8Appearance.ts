@@ -1,6 +1,6 @@
 import * as PIXI from "pixi.js"
 import { AppearanceBase } from "./ApppearanceBase"
-import { Dir8State } from "../Util"
+import { Dir8State, SPECIAL_CHARGE_FRAMES } from "../Util"
 import { getStage } from "../stage/Stage"
 import { CharacterEffect } from "./CharacterEffect"
 
@@ -11,12 +11,17 @@ const ANIMATIONS = {
   flap: { steps: [0, 1, 2, 1], interval: 6 }
 }
 const DASH_INTERVAL = 4 // 走行中は歩行と同じコマを 4 フレームごとに進める
+const SHADOW_ALPHA = 0.5
+// ワープで上へ分かれる残像。奥から順に最大移動量（ピクセル）と最大不透明度
+const WARP_IMAGES = [{ rise: 44, alpha: 0.45 }, { rise: 22, alpha: 0.65 }]
 // 影の画像（この画像の一部を切り出して使う）。stage/Stage.ts の RESOURCE_URLS で事前に読み込む
 export const SHADOW_TEXTURE_URL = '/arpg-sample/images/stages/007/all.png'
 
 // 8 方向のキャラクターの見た目。スプライトシートの character-{方向}-{コマ} を使う
 export class Dir8Appearance extends AppearanceBase {
   private body!: PIXI.Sprite
+  private shadow!: PIXI.Sprite
+  private warpImages?: PIXI.Sprite[]
   private effect?: CharacterEffect
   private sheet!: PIXI.Spritesheet
   private animationFrame = 0
@@ -37,7 +42,8 @@ export class Dir8Appearance extends AppearanceBase {
     // 影（足元＝Actor の位置に置く）。Actor や壁より奥に描くため、描画順だけ Stage の影レイヤーに任せる
     const shadowTexture = PIXI.Assets.get<PIXI.Texture>(SHADOW_TEXTURE_URL)
     const shadow = new PIXI.Sprite(new PIXI.Texture({ source: shadowTexture.source, frame: new PIXI.Rectangle(0, 224, 32, 32) }))
-    shadow.alpha = 0.5
+    this.shadow = shadow
+    shadow.alpha = SHADOW_ALPHA
     shadow.anchor.set(0.5, 0.5)
     shadow.scale.set(0.7)
     shadow.position.set(0, 2)
@@ -49,19 +55,43 @@ export class Dir8Appearance extends AppearanceBase {
     this.body.y = 8
     this.actor.addChild(shadow, this.body)
   }
-  // 移動アニメはヒットストップで止め、発動演出だけ残りフレーム数に合わせて進める
+  // 発動演出は各キャラの残りフレーム数に合わせて進める
   update (): void {
     super.update()
-    const duration = this.state.specialChargeFrames
-    if (duration) {
+    // 中断されたときはヒットストップ中でも本体と影を元に戻す
+    if (this.state.warpProgress != null || this.warpImages?.[0].visible) {
+      this.drawWarp(this.state.warpProgress ?? 0)
+    }
+    const remaining = this.state.specialChargeFrames
+    if (remaining) {
       // 歩行アニメが停止中でも、キャンセルで変えた向きを発動演出の最初から反映する
       this.body.texture = this.currentTexture()
-      this.prepareEffect().drawCharge(duration - getStage().hitStopFrame, duration)
+      this.prepareEffect().drawCharge(SPECIAL_CHARGE_FRAMES - remaining, SPECIAL_CHARGE_FRAMES)
     } else if (this.actor.flashColor != null) {
       this.prepareEffect().drawFlash(this.actor.flashColor)
     } else if (this.effect) {
       this.effect.visible = false
     }
+  }
+  private drawWarp (progress: number): void {
+    // 体と同じコマを背後に重ねる。影やデバッグ用の判定は複製しない
+    this.warpImages ??= WARP_IMAGES.map(() => {
+      const image = new PIXI.Sprite(this.body.texture)
+      image.anchor.copyFrom(this.body.anchor)
+      return this.actor.addChildAt(image, this.actor.getChildIndex(this.body))
+    })
+    const opacity = 1 - progress
+    this.body.alpha = opacity
+    this.shadow.alpha = SHADOW_ALPHA * opacity
+    // 残像は離れ始めに速く浮き上がり、中間で最もはっきり見える
+    const rise = 1 - opacity * opacity
+    const strength = 4 * progress * opacity
+    this.warpImages.forEach((image, i) => {
+      image.visible = progress > 0
+      image.texture = this.body.texture
+      image.y = this.body.y - Math.round(WARP_IMAGES[i].rise * rise)
+      image.alpha = WARP_IMAGES[i].alpha * strength
+    })
   }
   // 体のすぐ手前に重ね、デバッグ用の当たり判定は隠さない
   private prepareEffect (): CharacterEffect {
@@ -73,7 +103,7 @@ export class Dir8Appearance extends AppearanceBase {
   protected *generateUpdate (): Generator {
     while (true) {
       const ready = this.state.dash === 'ready'
-      if (!this.actor.pauseAnimation && !ready) {
+      if (!this.actor.pauseAnimation && !ready && !this.state.specialChargeFrames && this.state.warpProgress == null) {
         const interval = this.state.dash === 'run' ? DASH_INTERVAL : this.animation.interval
         if (++this.animationFrame >= interval) {
           this.animationFrame = 0

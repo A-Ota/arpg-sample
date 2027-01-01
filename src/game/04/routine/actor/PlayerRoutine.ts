@@ -4,16 +4,15 @@ import { ActionContext, ActionMove, EquippedActions, MovementCancel, PlayerActio
 import { Actor } from '../../actor/Actor'
 import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from '../../GamepadSettings'
 import { getStage, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP, SPECIAL_COOLDOWN_FRAMES } from '../../stage/Stage'
-import { calcMoveXY, Dir8State } from '../../Util'
+import { calcMoveXY, Dir8State, SPECIAL_CHARGE_FRAMES } from '../../Util'
 import { RoutineBase } from '../RoutineBase'
 import { spawnHitMarkAt } from '../Util'
 import { DamagedRoutine } from '../interrupt/DamagedRoutine'
 import { PitFallRoutine } from '../interrupt/PitFallRoutine'
 import { WeaponRecoilRoutine } from '../interrupt/WeaponRecoilRoutine'
 
-// ヒット前の先行入力の有効期間と必殺技の発動停止（フレーム）
+// ヒット前の先行入力の有効期間（フレーム）
 const RESERVE_FRAMES_BEFORE_HIT = 4
-const SPECIAL_CHARGE_FRAMES = 20
 // 慣性を引き継いだ攻撃の毎フレームの減速率と停止速度（ピクセル/フレーム）
 const SLIDE_DECAY = 0.85
 const SLIDE_MIN_SPEED = 0.5
@@ -200,6 +199,10 @@ export class PlayerRoutine extends RoutineBase {
         if (pressed?.special || pressed?.action.bufferable) {
           this.reserved = pressed
           this.reservedFrames = RESERVE_FRAMES_BEFORE_HIT
+        }
+        if (this.dir8State.specialChargeFrames) {
+          // プレイヤーの発動演出は全体停止に合わせて進める
+          this.dir8State.specialChargeFrames = getStage().hitStopFrame
         }
         if (getStage().hitStopFrame === 0) {
           this.updateAction(this.reserved ?? pressed)
