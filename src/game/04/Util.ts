@@ -1,5 +1,7 @@
 // 敵味方で共通の必殺技の発動演出（フレーム）
 export const SPECIAL_CHARGE_FRAMES = 20
+// プレイヤーと地上の敵の足元。円全体が穴に入ると落下する（px）
+export const PIT_FALL_RADIUS = 5
 
 export type Dir8State = {
   direction: number,
@@ -66,6 +68,14 @@ export interface CircleLike {
 
 // 浮動小数点の誤差で「ぴったり接している」状態を重なりと判定しないための許容量
 export const EPSILON = 1e-6
+
+// 矩形の左上を原点とする足元の座標。半径 0 は中心点、円は接するだけなら重なりに含めない
+export function footOverlapsRect (x: number, y: number, width: number, height: number, radius: number): boolean {
+  if (radius === 0) return x >= 0 && x < width && y >= 0 && y < height
+  const dx = Math.max(0, -x, x - width)
+  const dy = Math.max(0, -y, y - height)
+  return dx * dx + dy * dy < radius * radius - EPSILON
+}
 
 // 円の一覧 a と b から、重なっている組（接しているだけは除く）を 1 つ探して返す。なければ null
 export function findOverlap (a: readonly CircleLike[], b: readonly CircleLike[]): [CircleLike, CircleLike] | null {

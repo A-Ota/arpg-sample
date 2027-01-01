@@ -1,7 +1,7 @@
 import * as PIXI from "pixi.js"
 import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
-import { RectLike } from "../Util"
+import { footOverlapsRect, RectLike } from "../Util"
 import { MovingFloor } from './MovingFloor'
 
 // キャンバスの表示サイズと、カメラが映すマップ上の範囲
@@ -134,7 +134,7 @@ export class Field extends PIXI.Container {
   public playBounds?: { left: number; top: number; right: number; bottom: number }
   // 当たり判定の壁
   public walls: RectLike[] = []
-  // 穴。壁と違って移動は妨げず、中心点が入ったキャラを落とす（Stage.dropIntoPits）
+  // 穴は Tiled のタイル単位で保持する。移動は妨げず、落下は Stage.dropIntoPits で判定する
   public pits: RectLike[] = []
   // object レイヤーの配置順。地面より手前、キャラの影より奥に描画する
   public readonly floors: MovingFloor[] = []
@@ -312,9 +312,23 @@ export class Field extends PIXI.Container {
       this.sortedLayer.addChild(sprite)
     }
   }
-  // 点が穴のタイルの中にあるか。タイルの境目ちょうどは右・下のタイルに属する
-  public isPit (point: PIXI.PointData): boolean {
-    return this.pits.some(pit => pit.x <= point.x && point.x < pit.x + pit.width && pit.y <= point.y && point.y < pit.y + pit.height)
+  // 復帰地点の記録は中心点、落下は足元の円全体で判定する
+  public isPit ({ x, y }: PIXI.PointData, radius = 0): boolean {
+    const center = this.pits.find(pit => footOverlapsRect(x - pit.x, y - pit.y, pit.width, pit.height, 0))
+    if (!center || radius === 0) return !!center
+
+    // 円が重なるタイルがすべて穴なら、継ぎ目や 4 枚の交点でも落ちる。斜めの岸は角までの距離で判定する
+    const { width, height } = center
+    const left = center.x + Math.floor((x - center.x - radius) / width) * width
+    const top = center.y + Math.floor((y - center.y - radius) / height) * height
+    for (let ty = top; ty < y + radius; ty += height) {
+      for (let tx = left; tx < x + radius; tx += width) {
+        if (tx === center.x && ty === center.y) continue
+        if (!footOverlapsRect(x - tx, y - ty, width, height, radius)) continue
+        if (!this.pits.some(pit => pit.x === tx && pit.y === ty)) return false
+      }
+    }
+    return true
   }
   // Actor を壁などと zIndex で前後関係を持つレイヤーに置く
   public addActor (actor: Actor) {

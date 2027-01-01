@@ -10,7 +10,7 @@ import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
 import { Field, FIELD_SCALE, loadTiledMapAssets } from "./Field"
 import { HitSound, loadStageSounds, playStageSound } from "./StageSounds"
-import { circlesOverlap, findWallContact } from "../Util"
+import { circlesOverlap, findWallContact, PIT_FALL_RADIUS } from "../Util"
 import { InputManager } from "../useInputManager"
 import { StageMasterBase } from "./master/StageMasterBase"
 import { StageMasterEliminate } from "./master/StageMasterEliminate"
@@ -285,11 +285,11 @@ export class Stage {
     // 重なっている場合は手前に描画する床が優先
     for (let i = floors.length - 1; i >= 0; i--) floors[i].update(grounded)
   }
-  // 中心点が穴に入ったキャラ（プレイヤーと敵）を落とす。ノックバック中やジャンプ中など、落下を保留しているキャラは穴の上にいても落ちない
+  // 足元の円全体が穴に入り、移動床にもかかっていなければ落下する
   private dropIntoPits () {
     CHARACTER_GROUPS.forEach(group => this.actorsMap.get(group)?.forEach(actor => {
-      if (!actor.exists || actor.holdsPitFall() || !this.field.isPit(actor)) return
-      if (!this.field.floors.some(floor => floor.covers(actor))) actor.fallIntoPit()
+      if (!actor.exists || actor.holdsPitFall() || !this.field.isPit(actor, PIT_FALL_RADIUS)) return
+      if (!this.field.floors.some(floor => floor.covers(actor, PIT_FALL_RADIUS))) actor.fallIntoPit()
     }))
   }
   // 攻撃側グループと受ける側グループの衝突判定。重なっていれば両方の hit を呼ぶ。このフレームで消えた Actor は判定しない

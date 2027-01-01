@@ -168,7 +168,7 @@ export class Actor extends PIXI.Container {
   holdsPitFall (): boolean {
     return this.routine.holdsPitFall() || this.interrupters.some(interrupter => interrupter.holdsPitFall())
   }
-  // 中心点が穴に入ったことを知らせる。どう落ちるかはルーチンが決める
+  // 足元の円全体が穴に入ったことを知らせる。どう落ちるかはルーチンが決める
   fallIntoPit (): void {
     this.routine.onFallIntoPit()
   }

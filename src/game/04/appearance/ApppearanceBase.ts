@@ -1,6 +1,6 @@
 import * as PIXI from "pixi.js"
 import type { Actor } from "../actor/Actor";
-import { step } from "../Util";
+import { PIT_FALL_RADIUS, step } from "../Util";
 
 // Actor の見た目。派生クラスは setup で表示物を作り、generateUpdate で毎フレームの変化を書く。
 // 当たり判定の表示（デバッグ表示が ON のときだけ）はこのクラスが毎フレーム描き直すので、派生クラスは気にしなくてよい
@@ -50,7 +50,7 @@ export abstract class AppearanceBase {
       this.drawHitDebug()
     }
   }
-  // 円はやられ判定が緑、攻撃判定が赤。壁判定は青い正方形、中心は緑の点。
+  // 円はやられ判定が緑、攻撃判定が赤、落下判定が黄。壁判定は青い正方形、中心は緑の点。
   // hitCircles や hitSize は生成後に変わることがあるので毎フレーム呼ぶ
   private drawHitDebug (): void {
     const actor = this.actor
@@ -61,6 +61,9 @@ export abstract class AppearanceBase {
       this.hitDebug.circle(x, y, radius - 1).stroke({ width: 2, color: circleColor, alpha: 1 })
     })
     this.hitDebug.rect(-half, -half, actor.hitSize, actor.hitSize).stroke({ width: 2, color: 0x5555FF, alpha: 1 })
+    if (actor.isCharacter && !actor.holdsPitFall()) {
+      this.hitDebug.circle(0, 0, PIT_FALL_RADIUS).stroke({ width: 1, color: 0xFFDD55 })
+    }
     this.hitDebug.circle(0, 0, 2).fill({ color: 0x55FF55, alpha: 1 })
   }
 }

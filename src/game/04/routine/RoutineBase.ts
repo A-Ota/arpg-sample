@@ -29,7 +29,7 @@ export abstract class RoutineBase {
   holdsPitFall (): boolean {
     return false
   }
-  // 中心点が穴に入ったときに Stage から呼ばれる（generateUpdate の外）。落ち方はルーチンが決め、既定では落ちない
+  // 足元の円全体が穴に入ったときに Stage から呼ばれる（generateUpdate の外）。落ち方はルーチンが決め、既定では落ちない
   onFallIntoPit (): void {
   }
   // generateUpdate を終わらせる（finally が実行される）

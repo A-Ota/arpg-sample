@@ -1,6 +1,6 @@
 import * as PIXI from 'pixi.js'
 import type { Actor } from '../actor/Actor'
-import { EPSILON, RectLike } from '../Util'
+import { EPSILON, footOverlapsRect, RectLike } from '../Util'
 
 // 画像の上下のレールは固定し、この間のベルトだけを流す（ピクセル）
 const RAIL_HEIGHT = 7
@@ -45,13 +45,14 @@ export class MovingFloor extends PIXI.Container {
     }
   }
 
-  // 足元の中心を回転前の座標に戻す。穴と同じく左・上の境界を含み、右・下は含まない
-  covers (point: PIXI.PointData): boolean {
+  // 床に乗って運ばれるかは中心点、落下を防ぐかは足元の円との重なりで決める
+  covers (point: PIXI.PointData, radius = 0): boolean {
     const dx = point.x - this.x
     const dy = point.y - this.y
     const x = dx * this.axis.x + dy * this.axis.y
     const y = dy * this.axis.x - dx * this.axis.y
-    return x >= 0 && x < this.placement.width && y >= -this.placement.height && y < 0
+    const { width, height } = this.placement
+    return footOverlapsRect(x, y + height, width, height, radius)
   }
 
   // 1F 分だけ進める。端までの残りが速度に満たないときは、乗員もその分だけ動かす

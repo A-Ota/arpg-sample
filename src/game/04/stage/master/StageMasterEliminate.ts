@@ -66,10 +66,10 @@ export class StageMasterEliminate extends StageMasterBase {
       this.spawnEnemy(stage, { enemy: 'slime', x: 424, y: 96 })
       this.spawnEnemy(stage, { enemy: 'bat', x: 464, y: 88 })
     } else {
-      this.spawnEnemy(stage, { enemy: 'witch', level: 1, x: 240, y: 180 })
+      // this.spawnEnemy(stage, { enemy: 'witch', level: 1, x: 240, y: 180 })
       this.spawnEnemy(stage, { enemy: 'student', x: 260, y: 120 })
-      this.spawnEnemy(stage, { enemy: 'slime', x: 280, y: 140 })
-      this.spawnEnemy(stage, { enemy: 'bat', x: 296, y: 320 })
+      // this.spawnEnemy(stage, { enemy: 'slime', x: 280, y: 140 })
+      // this.spawnEnemy(stage, { enemy: 'bat', x: 296, y: 320 })
     }
   }
   isClear (stage: Stage): boolean {

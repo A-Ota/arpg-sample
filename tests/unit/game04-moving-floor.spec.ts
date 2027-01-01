@@ -107,14 +107,44 @@ describe('下水道のベルトコンベアーと移動床', () => {
     expect(player.x).toBe(148)
   })
 
-  it('床から水面に踏み出すと落下し、移動床が離れても最後の岸に復帰する', () => {
+  it('岸を 5px 越えるまでは踏みとどまり、落下後は中心が岸にあった位置に復帰する', () => {
+    load([])
+    // 水路は x = 160〜240。タイルの継ぎ目に沿って歩く
+    player.position.set(159, 96)
+    advance(1)
+    player.position.set(164.9, 96)
+    advance(2)
+    expect(stage.field.isPit(player)).toBe(true)
+    expect(player.isInterruptedBy(PitFallRoutine)).toBe(false)
+    player.position.set(165, 96)
+    advance(1)
+    expect(player.isInterruptedBy(PitFallRoutine)).toBe(true)
+    advance(61)
+    expect(player.x).toBe(159)
+    expect(player.status?.hp).toBe(8)
+  })
+
+  it('穴の継ぎ目は足場にならず、斜めの岸は角までの距離で判定する', () => {
+    load([])
+    const falls = (x: number, y: number) => stage.field.isPit({ x, y }, 5)
+    expect(falls(176, 96)).toBe(true) // 4 枚の交点
+    expect(falls(235, 96)).toBe(true)
+    expect(falls(235.1, 96)).toBe(false)
+    // (272, 256) の右下だけが岸。中心から角まで 5px でちょうど接する
+    expect(falls(269, 253)).toBe(false)
+    expect(falls(269, 252)).toBe(true)
+    expect(falls(268, 252)).toBe(true)
+  })
+
+  it('足元の円が移動床から完全に離れると落下し、最後の岸に復帰する', () => {
     load()
     advance(90 + 56)
     stage.input.isPressing = key => key === KEY_CODE_UP
-    advance(16)
-    expect(player.y).toBe(80)
+    advance(19)
+    expect(player.y).toBe(75.5) // 床の上端 y = 80 に 0.5px 残る
     expect(player.isInterruptedBy(PitFallRoutine)).toBe(false)
     advance(1)
+    expect(player.y).toBe(74)
     expect(player.isInterruptedBy(PitFallRoutine)).toBe(true)
     stage.input.isPressing = () => false
     advance(61)
