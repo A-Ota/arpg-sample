@@ -52,7 +52,10 @@ export class Actor extends PIXI.Container {
   // 追加したフレームに update が回らない場合も、所属グループに応じた色で描く
   onAddedToStage (isCharacter: boolean): void {
     this.isCharacter = isCharacter
-    this.appearance.refreshHitDebug()
+    this.refreshHitDebug()
+  }
+  refreshHitDebug (): void {
+    this.appearance.refreshHitDebug(getStage().debug)
   }
   update (): void {
     if (!this.exists) {
@@ -74,7 +77,9 @@ export class Actor extends PIXI.Container {
         this.routine.update()
       }
     }
-    this.appearance.update()
+    // 行動中に必殺技の発動停止が始まることがあるため、見た目の更新直前に読み直す
+    const stage = getStage()
+    this.appearance.update(stage.hitStopFrame > 0, stage.debug)
     this.updateZIndex()
   }
   // 足元が下にあるものほど手前に描く（同じ値なら後から追加した Actor が手前）

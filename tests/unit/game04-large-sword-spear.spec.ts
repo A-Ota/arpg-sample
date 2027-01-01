@@ -3,6 +3,7 @@ import type { Application } from 'pixi.js'
 import { assignAction, buyAction, equipActions, initialLoadout, maxOutActions } from '@/game/04/action/Loadout'
 import { Actor } from '@/game/04/actor/Actor'
 import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
+import { SlimeRoutine } from '@/game/04/routine/actor/SlimeRoutine'
 import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { Field } from '@/game/04/stage/Field'
@@ -84,7 +85,7 @@ describe('ラージソードとスピア', () => {
         frame()
         const index = Math.floor(i / 2)
         const [weapon] = weapons()
-        expect(weapon).toMatchObject({ routine: { frame: 'idx_' + String(index).padStart(3, '0') } })
+        expect(stage.actionLog?.snapshot().sprite).toBe('idx_' + String(index).padStart(3, '0'))
         expect(weapon.hitCircles).toHaveLength(counts[index])
         if (index === 5) expect(weapon.hitCircles[0].x).toBe(second ? 24 : -24)
         if (index === 10) expect(weapon.hitCircles[2].x).toBe(second ? -32 : 32)
@@ -142,6 +143,33 @@ describe('ラージソードとスピア', () => {
     frame(key)
     advance(50)
     expect(enemy.status?.hp).toBe(20 - 2 * damage)
+  })
+
+  it('一列に追うスライムは接近するまで横に広がらず、密集した 4 体を回転斬りで倒せる', () => {
+    player.invincible = true
+    player.position.set(60, 120)
+    state.direction = 6
+    const slimes = [130, 162, 194, 226].map(x => {
+      const slime = new Actor(new EmptyAppearance(), new SlimeRoutine({ direction: 4 }), CHARACTER_HIT_CIRCLES,
+        { hp: 5, maxHp: 5, enemy: 'slime' })
+      slime.position.set(x, 120)
+      stage.addActor(slime, 'enemy')
+      return slime
+    })
+    advance(60)
+    for (const slime of slimes) expect(slime.y).toBeCloseTo(120)
+    for (let i = 0; i < 150; i++) {
+      frame()
+      for (const [index, slime] of slimes.entries()) {
+        expect(Math.abs(slime.y - 120)).toBeLessThan(32)
+        for (const other of slimes.slice(index + 1)) {
+          expect(Math.hypot(other.x - slime.x, other.y - slime.y)).toBeGreaterThanOrEqual(24 - 1e-6)
+        }
+      }
+    }
+    special(KEY_CODE_A)
+    advance(180)
+    expect(slimes.map(slime => slime.status?.hp)).toEqual([0, 0, 0, 0])
   })
 
   it('回転斬りは後ろの敵にも 1 周につき 1 回当たり、入力中だけ移動する', () => {

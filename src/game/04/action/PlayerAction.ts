@@ -15,6 +15,9 @@ export type ActionContext = {
   state: Dir8State
   readDirection: () => number | null
   addMeleeWeapon: (weapon: Actor) => void
+  // フレーム表示用。長さが入力や移動先で変わる行動では総数を省く
+  motionFrames?: number
+  weaponFrame?: string
   hit: boolean
   cancelable: boolean
   // キャンセルを受け付ける間だけ設定する。受け取った慣性は momentum に保持する
@@ -50,9 +53,8 @@ export type ActionDefinition = {
 }
 
 export const WALK_SPEED = 1.5
-export const STEP_IN_FRAMES = 4
 
-export function* stepIn ({ actor, state }: ActionContext, speed: number, frames = STEP_IN_FRAMES): Generator<void, void, unknown> {
+export function* stepIn ({ actor, state }: ActionContext, speed: number, frames: number): Generator<void, void, unknown> {
   for (let i = 0; i < frames; i++) {
     actor.move(...calcMoveXY(state.direction, speed))
     yield

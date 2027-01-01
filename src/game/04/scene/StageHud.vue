@@ -20,8 +20,9 @@
       <div class="portrait alre" aria-hidden="true"></div>
     </section>
 
-    <h2>EQUIPMENT</h2>
-    <section class="equipment" aria-label="装備と必殺技">
+    <h2>{{ battle.frameInfo ? 'FRAME DATA' : 'EQUIPMENT' }}</h2>
+    <FrameHud v-if="battle.frameInfo" :info="battle.frameInfo" />
+    <section v-else class="equipment" aria-label="装備と必殺技">
       <svg class="compass" viewBox="0 0 340 340" aria-hidden="true">
         <g fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="170" cy="170" r="156"/>
@@ -87,11 +88,12 @@ import { ACTION_BUTTONS } from '../GamepadSettings'
 import { BattleStatus, SPECIAL_COOLDOWN_FRAMES } from '../stage/Stage'
 import type { EnemyType } from '../stage/master/StageMasterBase'
 import ActionIcon from './ActionIcon.vue'
+import FrameHud from './FrameHud.vue'
 
 const enemyNames: Record<EnemyType, string> = { witch: 'ウィッチ', student: '学生', slime: 'スライム', bat: 'コウモリ' }
 
 export default defineComponent({
-  components: { ActionIcon },
+  components: { ActionIcon, FrameHud },
   props: {
     battle: { type: Object as PropType<BattleStatus>, required: true },
     loadout: { type: Object as PropType<Loadout>, required: true }

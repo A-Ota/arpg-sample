@@ -56,8 +56,8 @@ export class Dir8Appearance extends AppearanceBase {
     this.actor.addChild(shadow, this.body)
   }
   // 発動演出は各キャラの残りフレーム数に合わせて進める
-  update (): void {
-    super.update()
+  update (hitStopping: boolean, debug: boolean): void {
+    super.update(hitStopping, debug)
     // 中断されたときはヒットストップ中でも本体と影を元に戻す
     if (this.state.warpProgress != null || this.warpImages?.[0].visible) {
       this.drawWarp(this.state.warpProgress ?? 0)

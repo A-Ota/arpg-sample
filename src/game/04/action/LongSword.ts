@@ -1,34 +1,12 @@
-import { Actor } from '../actor/Actor'
-import { FrameSelectAppearance } from '../appearance/FrameSelectAppearance'
 import { LongSwordSpecialAppearance } from '../appearance/LongSwordSpecialAppearance'
-import { MeleeWeaponRoutine, MeleeWeaponSpec } from '../routine/attack/MeleeWeaponRoutine'
-import { wait } from '../routine/Util'
-import type { CircleLike } from '../Util'
-import { ActionContext, ActionDefinition, stepIn } from './PlayerAction'
+import type { MeleeWeaponSpec } from '../routine/attack/MeleeWeaponRoutine'
+import { MeleeFrame, MeleeMove, playMelee } from './MeleeAttack'
+import type { ActionDefinition } from './PlayerAction'
 
 const SWORD_URL = '/arpg-sample/images/game/04/attack/long-sword.json'
 const SPECIAL_URL = '/arpg-sample/images/game/04/attack/long-sword-sp.json'
 const SWORD: MeleeWeaponSpec = {
   forwardOffset: 6, damage: 2, damageType: 'normal', knockBack: 'normal', hitStop: 6, sound: 'slash'
-}
-
-// 1 行が同じ絵・判定・動きを保つ区間。指定のない判定や姿勢は前の行から引き継がない
-type SwordFrame = {
-  duration: number // フレーム数
-  sprite: number // idx_ の番号
-  speed?: number // 踏み込み（px/フレーム）
-  attacking?: boolean
-  hits?: CircleLike[]
-  cancelable?: boolean
-  waves?: number // 表示する斬撃波の枚数
-  resetHits?: boolean // 区間の先頭で同じ敵に再び当てられるようにする
-}
-
-type SwordMove = {
-  frames: SwordFrame[]
-  recovery: number // 武器が消えてからの硬直（フレーム）
-  mirrored?: boolean
-  special?: boolean
 }
 
 // 上向き時の手元からの相対座標（px）。返し斬りは絵と判定を一緒に左右反転する
@@ -40,7 +18,7 @@ const CENTER = [
 ]
 const RIGHT = [{ x: 18, y: -16, radius: 6 }]
 
-function slashFrames (speed: number): SwordFrame[] {
+function slashFrames (speed: number): MeleeFrame[] {
   return [
     { duration: 2, sprite: 0, speed },
     { duration: 2, sprite: 2, speed },
@@ -55,8 +33,8 @@ function slashFrames (speed: number): SwordFrame[] {
   ]
 }
 
-const FIRST: SwordMove = { frames: slashFrames(0), recovery: 9 }
-const SECOND: SwordMove = { frames: slashFrames(5), mirrored: true, recovery: 14 }
+const FIRST: MeleeMove = { sheet: SWORD_URL, weapon: SWORD, frames: slashFrames(0), recovery: 9 }
+const SECOND: MeleeMove = { sheet: SWORD_URL, weapon: SWORD, frames: slashFrames(5), mirrored: true, recovery: 14 }
 
 const WAVE = [
   { x: -22, y: -14, radius: 5 },
@@ -66,8 +44,11 @@ const WAVE = [
   { x: 22, y: -14, radius: 5 }
 ]
 const RUSH_SPEED = 8
-const RUSH: SwordMove = {
-  special: true,
+const RUSH: MeleeMove = {
+  sheet: SPECIAL_URL,
+  weapon: SWORD,
+  appearance: pose => new LongSwordSpecialAppearance(SPECIAL_URL, pose),
+  stopSlide: true,
   recovery: 17,
   frames: [
     // 発動停止明けの 1〜10F で踏み込み、剣先まで判定を広げる
@@ -93,38 +74,9 @@ export const longSword: ActionDefinition = {
   build: level => ({
     bufferable: true,
     slide: true,
-    run: ctx => swing(ctx, FIRST),
-    followUps: level >= 2 ? [ctx => swing(ctx, SECOND)] : [],
-    special: level >= 3 ? ctx => swing(ctx, RUSH) : undefined,
+    run: ctx => playMelee(ctx, FIRST),
+    followUps: level >= 2 ? [ctx => playMelee(ctx, SECOND)] : [],
+    special: level >= 3 ? ctx => playMelee(ctx, RUSH) : undefined,
     sheets: level >= 3 ? [SWORD_URL, SPECIAL_URL] : [SWORD_URL]
   })
-}
-
-function* swing (ctx: ActionContext, move: SwordMove): Generator<void, void, unknown> {
-  if (move.special) ctx.slideSpeed = 0
-  const pose = { frame: 'idx_000', waves: 0 }
-  const appearance = move.special
-    ? new LongSwordSpecialAppearance(SPECIAL_URL, pose)
-    : new FrameSelectAppearance(SWORD_URL, pose, 0.8, move.mirrored)
-  const routine = new MeleeWeaponRoutine(ctx, SWORD)
-  const weapon = new Actor(appearance, routine)
-  ctx.addMeleeWeapon(weapon)
-  try {
-    for (const frame of move.frames) {
-      pose.frame = 'idx_' + String(frame.sprite).padStart(3, '0')
-      pose.waves = frame.waves ?? 0
-      ctx.state.attacking = !!frame.attacking
-      ctx.cancelable = !!frame.cancelable
-      if (frame.resetHits) routine.resetHits()
-      const hits = frame.hits ?? []
-      weapon.hitCircles = move.mirrored ? hits.map(c => ({ ...c, x: -c.x })) : hits
-      if (frame.speed) yield* stepIn(ctx, frame.speed, frame.duration)
-      else yield* wait(frame.duration)
-    }
-  } finally {
-    weapon.kill()
-    ctx.state.attacking = false
-  }
-  // 硬直中も最終コマのキャンセル可否を保つ
-  yield* wait(move.recovery)
 }

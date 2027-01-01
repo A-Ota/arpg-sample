@@ -1,14 +1,56 @@
-import { LargeSwordRoutine } from '../routine/attack/LargeSwordRoutine'
+import type { MeleeWeaponSpec } from '../routine/attack/MeleeWeaponRoutine'
 import { wait } from '../routine/Util'
 import { calcMoveXY, direction8 } from '../Util'
-import { ActionContext, ActionDefinition, stepIn, STEP_IN_FRAMES } from './PlayerAction'
+import { equipMelee, MeleeFrame, MeleeMove, playMelee } from './MeleeAttack'
+import type { ActionContext, ActionDefinition } from './PlayerAction'
 
 const SHEET = '/arpg-sample/images/game/04/attack/large-sword.json'
-const SWING_FRAMES = 16
-const STEP_SPEED = 3 // ピクセル/フレーム
+const SWORD: MeleeWeaponSpec = {
+  signedRotation: true, forwardOffset: 6, followRotation: true, damage: 3, damageType: 'strong',
+  knockBack: 'weak', hitStop: 9, sound: 'slash'
+}
+
+const LEFT = [{ x: -24, y: -18, radius: 12 }, { x: -6, y: -30, radius: 12 }]
+const RIGHT = [
+  { x: -6, y: -30, radius: 12 },
+  { x: 16, y: -26, radius: 12 },
+  { x: 32, y: -10, radius: 12 }
+]
+
+// 4F 構えてから 2F ずつ振る。最後の絵はさらに 4F 残す
+function swingFrames (speed: number): MeleeFrame[] {
+  return [
+    { duration: 4, sprite: 0 },
+    { duration: 2, sprite: 0, speed },
+    { duration: 2, sprite: 1, speed },
+    { duration: 2, sprite: 2 },
+    { duration: 2, sprite: 3, attacking: true },
+    { duration: 2, sprite: 4, attacking: true },
+    { duration: 2, sprite: 5, attacking: true, hits: LEFT },
+    { duration: 2, sprite: 6, attacking: true, hits: LEFT },
+    { duration: 2, sprite: 7, attacking: true, hits: LEFT },
+    { duration: 2, sprite: 8, attacking: true, hits: LEFT },
+    { duration: 2, sprite: 9, attacking: true, hits: LEFT },
+    { duration: 2, sprite: 10, attacking: true, hits: RIGHT },
+    { duration: 2, sprite: 11, attacking: true, hits: RIGHT, cancelable: true },
+    { duration: 2, sprite: 12, attacking: true, hits: RIGHT, cancelable: true },
+    { duration: 2, sprite: 13, attacking: true, hits: RIGHT, cancelable: true },
+    { duration: 2, sprite: 14, attacking: true, cancelable: true },
+    { duration: 6, sprite: 15, attacking: true, cancelable: true }
+  ]
+}
+
+const FIRST: MeleeMove = { sheet: SHEET, weapon: SWORD, frames: swingFrames(0), recovery: 15 }
+const SECOND: MeleeMove = {
+  sheet: SHEET, weapon: { ...SWORD, knockBack: 'normal' }, mirrored: true, frames: swingFrames(3), recovery: 20
+}
+
+// 回転中は方向入力で移動でき、最後の 1 周だけ吹き飛ばす
+const SPIN_WEAPON = { ...SWORD, damage: 2, knockBack: null }
 const SPIN_TURNS = 3
-const FRAMES_PER_TURN = 16
-const SPIN_SPEED = 0.9 // ピクセル/フレーム
+const TURN: MeleeFrame = { duration: 16, sprite: 7, attacking: true, hits: LEFT, resetHits: true }
+const SPIN_SPEED = 0.9 // px/フレーム
+const SPIN_RECOVERY = 18
 
 export const largeSword: ActionDefinition = {
   name: 'ラージソード',
@@ -17,45 +59,25 @@ export const largeSword: ActionDefinition = {
   build: level => ({
     bufferable: true,
     slide: true,
-    run: ctx => swing(ctx, false),
-    followUps: level >= 2 ? [ctx => swing(ctx, true)] : [],
+    run: ctx => playMelee(ctx, FIRST),
+    followUps: level >= 2 ? [ctx => playMelee(ctx, SECOND)] : [],
     special: level >= 3 ? spin : undefined,
     sheets: [SHEET]
   })
 }
 
-function* swing (ctx: ActionContext, second: boolean): Generator<void, void, unknown> {
-  const routine = new LargeSwordRoutine(ctx, second ? 'second' : 'first')
-  const weapon = routine.equip(SHEET)
-  try {
-    yield* wait(4)
-    // 返し斬りの踏み込み中も毎フレーム 1 コマずつ進める
-    for (let index = 0; index < SWING_FRAMES * 2; index++) {
-      routine.swing(Math.floor(index / 2))
-      if (second && index < STEP_IN_FRAMES) yield* stepIn(ctx, STEP_SPEED, 1)
-      else yield
-    }
-    yield* wait(4)
-  } finally {
-    weapon.kill()
-    ctx.state.attacking = false
-  }
-  yield* wait(second ? 20 : 15)
-}
-
 function* spin (ctx: ActionContext): Generator<void, void, unknown> {
   ctx.slideSpeed = 0
-  const routine = new LargeSwordRoutine(ctx, 'spin')
-  const weapon = routine.equip(SHEET)
-  const start = weapon.rotation
+  ctx.motionFrames = SPIN_TURNS * TURN.duration + SPIN_RECOVERY
+  const melee = equipMelee(ctx, { sheet: SHEET, weapon: SPIN_WEAPON })
+  const start = melee.weapon.rotation
   const facing = ctx.state.direction
   try {
-    ctx.state.attacking = true
     for (let turn = 1; turn <= SPIN_TURNS; turn++) {
-      routine.beginTurn(turn === SPIN_TURNS)
-      for (let i = 0; i < FRAMES_PER_TURN; i++) {
-        const angle = start + 2 * Math.PI * i / FRAMES_PER_TURN
-        weapon.rotation = angle
+      melee.setFrame(turn === SPIN_TURNS ? { ...TURN, knockBack: 'normal' } : TURN)
+      for (let i = 0; i < TURN.duration; i++) {
+        const angle = start + 2 * Math.PI * i / TURN.duration
+        melee.weapon.rotation = angle
         ctx.state.direction = direction8(Math.sin(angle), -Math.cos(angle))
         const direction = ctx.readDirection()
         if (direction != null) ctx.actor.move(...calcMoveXY(direction, SPIN_SPEED))
@@ -63,10 +85,9 @@ function* spin (ctx: ActionContext): Generator<void, void, unknown> {
       }
     }
   } finally {
-    weapon.kill()
+    melee.remove()
     ctx.state.direction = facing
-    ctx.state.attacking = false
   }
   ctx.cancelable = true
-  yield* wait(18)
+  yield* wait(SPIN_RECOVERY)
 }

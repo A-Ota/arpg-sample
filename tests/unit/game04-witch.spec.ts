@@ -6,12 +6,11 @@ import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
 import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { WitchRoutine } from '@/game/04/routine/actor/WitchRoutine'
 import { FIREWALL } from '@/game/04/routine/attack/FireballRoutine'
-import { KnifeRoutine } from '@/game/04/routine/attack/KnifeRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { DamagedRoutine } from '@/game/04/routine/interrupt/DamagedRoutine'
 import { Field } from '@/game/04/stage/Field'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
-import { KEY_CODE_A, KEY_CODE_SPECIAL, Stage } from '@/game/04/stage/Stage'
+import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_SPECIAL, KEY_CODE_UP, Stage } from '@/game/04/stage/Stage'
 import { circlesOverlap, Dir8State } from '@/game/04/Util'
 
 describe('ウィッチの強さ', () => {
@@ -183,9 +182,12 @@ describe('ウィッチの強さ', () => {
     advance(25 + 13)
     // ナイフの判定開始（7F 目）をワープの 20F 目に合わせる
     player.position.set(witch.x, witch.y + 24)
-    const knife = new Actor(new EmptyAppearance(), new KnifeRoutine(player, { direction: 8 }))
-    stage.addActor(knife, 'playerShot')
-    advance(7)
+    stage.input.isPressed = key => key === KEY_CODE_B
+    stage.input.isPressing = key => key === KEY_CODE_UP
+    stage.update()
+    stage.input.isPressed = stage.input.isPressing = () => false
+    const [knife] = stage.actorsMap.get('playerShot') ?? []
+    advance(6)
     expect(circlesOverlap(knife.worldHitCircles(), witch.worldHitCircles())).toBe(true)
     expect(witch.blocksMovementOf(player)).toBe(true)
     expect(witch.status?.hp).toBe(4)

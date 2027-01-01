@@ -2,10 +2,10 @@ import './game04-stage-mocks'
 import type { Application } from 'pixi.js'
 import { Actor } from '@/game/04/actor/Actor'
 import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
-import { KnifeRoutine } from '@/game/04/routine/attack/KnifeRoutine'
+import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { KnockBackRoutine } from '@/game/04/routine/interrupt/KnockBackRoutine'
-import { Stage } from '@/game/04/stage/Stage'
+import { KEY_CODE_B, Stage } from '@/game/04/stage/Stage'
 import { Field } from '@/game/04/stage/Field'
 import type { InputManager } from '@/game/04/useInputManager'
 
@@ -13,7 +13,8 @@ describe('壁際のノックバック', () => {
   let stage: Stage
   let player: Actor
   function add (group: 'player' | 'enemy', x: number, y = 50): Actor {
-    const actor = new Actor(new EmptyAppearance(), new EmptyRoutine(), [{ x: 0, y: 0, radius: 12 }])
+    const routine = group === 'player' ? new PlayerRoutine({ direction: 6 }) : new EmptyRoutine()
+    const actor = new Actor(new EmptyAppearance(), routine, [{ x: 0, y: 0, radius: 12 }])
     actor.x = x
     actor.y = y
     stage.addActor(actor, group)
@@ -87,9 +88,11 @@ describe('壁際のノックバック', () => {
   it('反動でプレイヤーが動いたフレームに武器も追従する', () => {
     const enemy = add('enemy', 88)
     enemy.interrupt(new KnockBackRoutine(player))
-    const knife = new Actor(new EmptyAppearance(), new KnifeRoutine(player, { direction: 6 }))
-    stage.addActor(knife, 'playerShot')
-    advance(5)
+    stage.input.isPressed = key => key === KEY_CODE_B
+    stage.update()
+    stage.input.isPressed = stage.input.isPressing = () => false
+    const [knife] = stage.actorsMap.get('playerShot') ?? []
+    advance(4)
     const offset = knife.x - player.x
     advance(1)
     expect(player.x).toBe(46)

@@ -1,5 +1,6 @@
 import * as PIXI from "pixi.js"
 import { actionResources, equipActions, initialLoadout } from "../action/Loadout"
+import type { ActionFrameInfo, ActionFrameLog } from "../action/ActionFrameLog"
 import type { EquippedActions } from "../action/PlayerAction"
 import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from "../GamepadSettings"
 import { Actor, Status } from "../actor/Actor"
@@ -23,7 +24,15 @@ const ACTOR_GROUPS = [...CHARACTER_GROUPS, ...OTHER_GROUPS] as const
 type ActorGroup = typeof ACTOR_GROUPS[number]
 
 // Vue と共有するのは数値やステータスだけ。Actor や Pixi のオブジェクトは持たせない。
+export type FrameInfo = {
+  frame: number
+  paused: boolean
+  slow: boolean
+  hitStop: number
+  action?: ActionFrameInfo
+}
 export type BattleStatus = {
+  frameInfo: FrameInfo | null
   player: Status | null
   targets: Status[]
   cooldowns: Record<ActionButton, number>
@@ -44,6 +53,7 @@ export const KEY_CODE_SPECIAL = 32 // Space（押しながら行動すると必�
 export const KEY_CODE_DEBUG = 112 // F1
 export const KEY_CODE_SLOW = 113 // F2
 export const KEY_CODE_PAUSE = 114 // F3
+export const KEY_CODE_STEP = 115 // F4
 
 // 内部処理は 60FPS（1フレーム 1000/60 ms）固定。
 // モニタのリフレッシュレートに関わらず、経過時間を貯めて必要な回数だけ更新する。
@@ -64,7 +74,7 @@ export const getStage = (): Stage => {
 
 export class Stage {
   public readonly battle: BattleStatus = {
-    player: null, targets: [], cooldowns: { A: 0, B: 0, X: 0, Y: 0 }, survivalCount: null
+    player: null, targets: [], cooldowns: { A: 0, B: 0, X: 0, Y: 0 }, survivalCount: null, frameInfo: null
   }
   // デバッグ表示（当たり判定など）。F1 で切り替える
   public debug = false
@@ -72,6 +82,8 @@ export class Stage {
   public slow = false
   // F3 の一時停止はこのステージだけ。再開後も F2 の速度を維持する
   public paused = false
+  public actionLog?: ActionFrameLog
+  private frame = 0
   // ヒットストップの残りフレーム数。0 より大きい間、ルーチン・割り込み・見た目のうち updateDuringHitstop でないものは進まない。
   // 書き込みは hitStop() から行う
   public hitStopFrame = 0
@@ -139,8 +151,8 @@ export class Stage {
     while (this.accumulator >= STEP_MS) {
       this.accumulator -= STEP_MS
       this.input.enterUpdate()
-      this.update()
-      this.input.leaveUpdate()
+      const advanced = this.update()
+      this.input.leaveUpdate(advanced)
       if (this.paused) break
     }
   }
@@ -189,12 +201,35 @@ export class Stage {
     this.cleared = true
     playStageSound('stage-clear')
   }
-  update (): void {
-    if (this.input.isPressed(KEY_CODE_PAUSE)) {
-      this.paused = !this.paused
-      return
+  // 戻り値はゲームが 1F 進んだかどうか。停止中の描画更新では行動入力を消費しない
+  update (): boolean {
+    const pausePressed = this.input.isPressed(KEY_CODE_PAUSE)
+    const debugPressed = this.input.isPressed(KEY_CODE_DEBUG)
+    const slowPressed = this.input.isPressed(KEY_CODE_SLOW)
+    if (pausePressed) this.paused = !this.paused
+    const advanced = !pausePressed && (!this.paused || this.input.isPressed(KEY_CODE_STEP))
+    if (!advanced && !pausePressed && !debugPressed && !slowPressed) return false
+    if (debugPressed) {
+      this.debug = !this.debug
+      if (!advanced) this.actorsMap.forEach(group => group.forEach(actor => actor.refreshHitDebug()))
     }
-    if (this.paused) return
+    if (slowPressed) this.slow = !this.slow
+    if (debugPressed || slowPressed) this.saveLocalStorage()
+    if (advanced) {
+      this.frame++
+      this.advanceFrame()
+    }
+    if (this.debug || this.paused) {
+      this.battle.frameInfo = {
+        frame: this.frame, paused: this.paused, slow: this.slow,
+        hitStop: this.hitStopFrame, action: this.actionLog?.snapshot()
+      }
+    } else if (this.battle.frameInfo) {
+      this.battle.frameInfo = null
+    }
+    return advanced
+  }
+  private advanceFrame (): void {
     // ステージ中の装備は固定。発動したボタンだけを更新し、ヒットストップ中も時間を進める。
     for (const button of ACTION_BUTTONS) {
       if (this.battle.cooldowns[button] > 0) this.battle.cooldowns[button]--
@@ -209,14 +244,6 @@ export class Stage {
       this.updateActors(['ui'])
       this.sweep()
       return
-    }
-    if (this.input.isPressed(KEY_CODE_DEBUG)) {
-      this.debug = !this.debug
-      this.saveLocalStorage()
-    }
-    if (this.input.isPressed(KEY_CODE_SLOW)) {
-      this.slow = !this.slow
-      this.saveLocalStorage()
     }
     // ヒットストップ中は増援の待ち時間も止める。生成したキャラはこのフレームから動く
     if (!this.cleared && this.hitStopFrame === 0) {

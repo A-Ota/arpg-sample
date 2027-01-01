@@ -18,8 +18,14 @@ function moveToward (actor: Actor, state: Dir8State, target: PointData, speed: n
   return !blocked && distance > speed
 }
 
+type ChaseOptions = {
+  destination?: PointData
+  avoidEnemy?: (enemy: Actor) => boolean
+}
+
 // 追跡するフレームだけ進める。見通せるときと、迂回中の曲がり角に着いたときはすぐに進路を選び直す
-export function* chaseTarget (actor: Actor, state: Dir8State, speed: number, destination?: PointData): Generator<void, void, unknown> {
+export function* chaseTarget (actor: Actor, state: Dir8State, speed: number,
+  { destination, avoidEnemy }: ChaseOptions = {}): Generator<void, void, unknown> {
   const stage = getStage()
   const path = new ChasePath(stage.field, actor)
   let target: PointData | null = null
@@ -32,7 +38,8 @@ export function* chaseTarget (actor: Actor, state: Dir8State, speed: number, des
       continue
     }
     if (remaining === 0) {
-      const enemies = stage.actorsMap.get('enemy') ?? []
+      const all = stage.actorsMap.get('enemy') ?? []
+      const enemies = avoidEnemy ? all.filter(avoidEnemy) : all
       // 入場中は目的地までの経路上にいるプレイヤーも迂回する
       const goal = destination ?? player
       const obstacles = destination ? [...enemies, player] : enemies

@@ -116,7 +116,7 @@ export class WitchRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
     const bounds = getStage().field.playBounds
     let enter = bounds && !this.insidePlayArea(this.actor) ? chaseTarget(this.actor, this.dir8State, WALK_SPEED, {
-      x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2
+      destination: { x: (bounds.left + bounds.right) / 2, y: (bounds.top + bounds.bottom) / 2 }
     }) : null
     this.actor.stayInPlayBounds = !!bounds && !enter
     const chase = chaseTarget(this.actor, this.dir8State, WALK_SPEED)

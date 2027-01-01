@@ -9,6 +9,8 @@ import { chaseTarget } from "./Chase"
 const CHASE_SPEED = 0.6 // ピクセル/フレーム
 
 export abstract class ContactChaseRoutine extends RoutineBase {
+  protected readonly avoidEnemy?: (enemy: Actor) => boolean
+
   constructor (protected dir8State: Dir8State) {
     super()
   }
@@ -19,7 +21,7 @@ export abstract class ContactChaseRoutine extends RoutineBase {
     bodyAttack.position.set(this.actor.x, this.actor.y)
     getStage().addActor(bodyAttack, 'enemyShot')
     try {
-      yield* chaseTarget(this.actor, this.dir8State, CHASE_SPEED)
+      yield* chaseTarget(this.actor, this.dir8State, CHASE_SPEED, { avoidEnemy: this.avoidEnemy })
     } finally {
       bodyAttack.kill()
     }

@@ -1,7 +1,6 @@
 import * as PIXI from "pixi.js"
-import { Actor } from "../actor/Actor";
+import type { Actor } from "../actor/Actor";
 import { step } from "../Util";
-import { getStage } from "../stage/Stage";
 
 // Actor の見た目。派生クラスは setup で表示物を作り、generateUpdate で毎フレームの変化を書く。
 // 当たり判定の表示（デバッグ表示が ON のときだけ）はこのクラスが毎フレーム描き直すので、派生クラスは気にしなくてよい
@@ -32,11 +31,11 @@ export abstract class AppearanceBase {
     this.updater = this.generateUpdate()
   }
   // Actor.update から毎フレーム呼ぶ。generateUpdate が終わった後も当たり判定の表示は更新し続ける
-  update (): void {
-    if (this.updateDuringHitstop || getStage().hitStopFrame === 0) {
+  update (hitStopping: boolean, debug: boolean): void {
+    if (this.updateDuringHitstop || !hitStopping) {
       this.updater = step(this.updater)
     }
-    this.refreshHitDebug()
+    this.refreshHitDebug(debug)
   }
   // Actor.finalize から呼ぶ。generateUpdate を終わらせる（finally が実行される）
   finalize (): void {
@@ -45,8 +44,8 @@ export abstract class AppearanceBase {
     updater?.return(undefined)
   }
   // デバッグ表示の ON/OFF に合わせて当たり判定の表示を切り替え、ON なら描き直す。
-  public refreshHitDebug (): void {
-    this.hitDebug.visible = this.showHitDebug && getStage().debug
+  public refreshHitDebug (debug: boolean): void {
+    this.hitDebug.visible = this.showHitDebug && debug
     if (this.hitDebug.visible) {
       this.drawHitDebug()
     }

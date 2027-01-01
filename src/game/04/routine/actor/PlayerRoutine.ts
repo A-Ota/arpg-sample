@@ -23,7 +23,7 @@ type ActiveAction = Command & {
   context: ActionContext
   comboIndex: number
   routine: Generator<void, void, unknown>
-  log?: ActionFrameLog
+  log: ActionFrameLog
 }
 
 export class PlayerRoutine extends RoutineBase {
@@ -66,7 +66,7 @@ export class PlayerRoutine extends RoutineBase {
   }
 
   private cancelAction (reason: Exclude<ActionEnd, '完了'>): void {
-    this.active?.log?.finish(reason)
+    this.active?.log.finish(reason)
     this.active?.routine.return()
     this.active = null
     this.reserved = null
@@ -88,7 +88,7 @@ export class PlayerRoutine extends RoutineBase {
   }
 
   private addMeleeWeapon (weapon: Actor): void {
-    if (this.active?.log) this.active.log.weapon = weapon
+    if (this.active) this.active.log.weapon = weapon
     weapon.position.set(this.actor.x, this.actor.y)
     weapon.onShotHitWall = point => {
       spawnHitMarkAt(point)
@@ -116,8 +116,9 @@ export class PlayerRoutine extends RoutineBase {
         this.dir8State.specialChargeFrames = 0
       }
       yield* move(ctx)
-      this.active?.log?.finish('完了')
+      this.active?.log.finish('完了')
     } finally {
+      getStage().actionLog = undefined
       // 連撃への移行、壁反動、穴への落下でもこの技が付けた無敵だけを解除する
       if (invincible) this.actor.invincible = wasInvincible
       if (special) this.dir8State.specialChargeFrames = 0
@@ -146,9 +147,8 @@ export class PlayerRoutine extends RoutineBase {
       slideSpeed: command.action.slide && momentum ? momentum.nextSpeed() : 0
     }
     const invincible = command.special || !!cancel?.invincible
-    const log = process.env.NODE_ENV === 'development'
-      ? new ActionFrameLog(command.button, command.action, command.special, comboIndex)
-      : undefined
+    const log = new ActionFrameLog(command.button, command.action, command.special, comboIndex, context)
+    getStage().actionLog = log
     this.active = { ...command, context, comboIndex, routine: this.execute(command, context, invincible), log }
     if (this.active.routine.next().done) this.active = null
   }
@@ -156,7 +156,7 @@ export class PlayerRoutine extends RoutineBase {
   private updateAction (next: Command | null): void {
     const current = this.active
     if (current) {
-      current.log?.sampleWeapon()
+      current.log.sampleWeapon()
       const followUp = next && this.followUp(current, next)
       if (next && followUp && current.context.hit && current.context.cancelable) {
         this.cancelAction('キャンセル')
@@ -215,7 +215,7 @@ export class PlayerRoutine extends RoutineBase {
             if (ctx.slideSpeed < SLIDE_MIN_SPEED) ctx.slideSpeed = 0
           }
         }
-        this.active?.log?.count(!!this.dir8State.specialChargeFrames, getStage().hitStopFrame > 0)
+        this.active?.log.count(!!this.dir8State.specialChargeFrames, getStage().hitStopFrame > 0)
         yield
       }
     } finally {

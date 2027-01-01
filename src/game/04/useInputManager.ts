@@ -1,10 +1,10 @@
 import { onMounted, onUnmounted } from '@vue/composition-api'
 import { ACTIONS, DPAD, buttonsFor, findController, loadGamepadSettings, readGamepads } from './GamepadSettings'
-import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_DEBUG, KEY_CODE_PAUSE, KEY_CODE_UP, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT } from './stage/Stage'
+import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_X, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_DEBUG, KEY_CODE_SLOW, KEY_CODE_PAUSE, KEY_CODE_STEP, KEY_CODE_UP, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT } from './stage/Stage'
 
 export type InputManager = {
   enterUpdate: () => void;
-  leaveUpdate: () => void;
+  leaveUpdate: (advanced?: boolean) => void;
   isPressing: (keyCode: number) => boolean;
   isPressed: (keyCode: number) => boolean;
   isReleased: (keyCode: number) => boolean;
@@ -37,8 +37,8 @@ export default (onRetry: () => void): InputManager => {
   const keyboard = new Set<number>()
   let previous = new Set<number>()
   let current = new Set<number>()
-  // F2 のスロー中に短く押しても、次の更新まで F3 の押下を保持する
-  let pausePressed = false
+  // スロー中の短押しも次の更新で 1 回だけ処理する。長押しのキーリピートは無視する
+  const debugKeys = new Set<number>()
   const onKeyDown = (e: KeyboardEvent) => {
     // リトライはステージの作り直しなので、一時停止中も更新を待たずに受け付ける
     if (e.key === 'F5' && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey) {
@@ -46,15 +46,13 @@ export default (onRetry: () => void): InputManager => {
       if (!e.repeat) onRetry()
       return
     }
-    if (e.keyCode === KEY_CODE_PAUSE) {
-      e.preventDefault() // ブラウザのページ内検索を止める
-      if (!e.repeat) pausePressed = true
+    if ([KEY_CODE_DEBUG, KEY_CODE_SLOW, KEY_CODE_PAUSE, KEY_CODE_STEP].includes(e.keyCode)) {
+      if (e.ctrlKey || e.altKey || e.metaKey) return
+      e.preventDefault()
+      if (!e.repeat) debugKeys.add(e.keyCode)
       return
     }
-    // プレイ中は F1 のヘルプと Space のスクロールを止める
-    if (e.keyCode === KEY_CODE_DEBUG || e.keyCode === KEY_CODE_SPECIAL) {
-      e.preventDefault()
-    }
+    if (e.keyCode === KEY_CODE_SPECIAL) e.preventDefault()
     keyboard.add(e.keyCode)
   }
   const onKeyUp = (e: KeyboardEvent) => {
@@ -62,7 +60,7 @@ export default (onRetry: () => void): InputManager => {
   }
   // フォーカスが外れると keyup を受け取れず押しっぱなしになるので、入力をすべて離した状態に戻す
   const reset = () => {
-    pausePressed = false
+    debugKeys.clear()
     keyboard.clear()
     previous.clear()
     current.clear()
@@ -119,12 +117,13 @@ export default (onRetry: () => void): InputManager => {
       if (y <= -STICK_THRESHOLD) current.add(KEY_CODE_UP)
       if (y >= STICK_THRESHOLD) current.add(KEY_CODE_DOWN)
     },
-    leaveUpdate: () => {
-      pausePressed = false
-      previous = current
+    leaveUpdate: (advanced = true) => {
+      debugKeys.clear()
+      // 停止中に押し始めた行動ボタンは、F4 で実際に進むフレームまで消費しない
+      if (advanced) previous = current
     },
     isPressing: key => current.has(key),
-    isPressed: key => key === KEY_CODE_PAUSE ? pausePressed : current.has(key) && !previous.has(key),
+    isPressed: key => debugKeys.has(key) || (current.has(key) && !previous.has(key)),
     isReleased: key => !current.has(key) && previous.has(key),
     reset
   }

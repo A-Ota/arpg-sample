@@ -4,9 +4,9 @@ import { Actor } from '@/game/04/actor/Actor'
 import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { BodyAttackRoutine } from '@/game/04/routine/attack/BodyAttackRoutine'
-import { KnifeRoutine } from '@/game/04/routine/attack/KnifeRoutine'
+import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { Field } from '@/game/04/stage/Field'
-import { Stage } from '@/game/04/stage/Stage'
+import { KEY_CODE_B, Stage } from '@/game/04/stage/Stage'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
 
 describe('Actor の無敵とすり抜け', () => {
@@ -15,7 +15,8 @@ describe('Actor の無敵とすり抜け', () => {
   let enemy: Actor
 
   function addCharacter (group: 'player' | 'enemy', x: number): Actor {
-    const actor = new Actor(new EmptyAppearance(), new EmptyRoutine(), CHARACTER_HIT_CIRCLES, { hp: 10, maxHp: 10 })
+    const routine = group === 'player' ? new PlayerRoutine({ direction: 8 }) : new EmptyRoutine()
+    const actor = new Actor(new EmptyAppearance(), routine, CHARACTER_HIT_CIRCLES, { hp: 10, maxHp: 10 })
     actor.position.set(x, 100)
     stage.addActor(actor, group)
     return actor
@@ -52,10 +53,12 @@ describe('Actor の無敵とすり抜け', () => {
     player.invincible = true
     enemy.invincible = true
     enemy.position.set(50, 76)
-    const knife = new Actor(new EmptyAppearance(), new KnifeRoutine(player, { direction: 8 }))
-    stage.addActor(knife, 'playerShot')
+    stage.input.isPressed = key => key === KEY_CODE_B
+    stage.update()
+    stage.input.isPressed = stage.input.isPressing = () => false
+    const [knife] = stage.actorsMap.get('playerShot') ?? []
     const onHit = jest.spyOn(enemy, 'hit')
-    for (let i = 0; i < 7; i++) stage.update()
+    for (let i = 1; i < 7; i++) stage.update()
     expect(knife.hitCircles).toHaveLength(1)
     expect(onHit).not.toHaveBeenCalled()
     expect(enemy.status?.hp).toBe(10)
