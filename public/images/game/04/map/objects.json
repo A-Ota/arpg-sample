@@ -9,7 +9,7 @@
  "name":"objects",
  "objectalignment":"bottomleft",
  "spacing":0,
- "tilecount":7,
+ "tilecount":8,
  "tiledversion":"1.12.2",
  "tileheight":160,
  "tiles":[
@@ -109,6 +109,33 @@
                  "value":90
                 }],
          "type":"movingPlatform"
+        },
+        {
+         "height":32,
+         "id":8,
+         "image":"mapchip.png",
+         "imageheight":1024,
+         "imagewidth":1024,
+         "properties":[
+                {
+                 "name":"distance",
+                 "type":"int",
+                 "value":112
+                },
+                {
+                 "name":"speed",
+                 "type":"float",
+                 "value":1
+                },
+                {
+                 "name":"waitFrames",
+                 "type":"int",
+                 "value":90
+                }],
+         "type":"movingPlatform",
+         "width":32,
+         "x":256,
+         "y":256
         }],
  "tilewidth":160,
  "type":"tileset",
