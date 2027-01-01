@@ -29,18 +29,18 @@ describe('武装の所持と割り当て', () => {
   it('未入手の武装は選べず、購入後は交換・取り外し・空き枠への装備ができる', () => {
     const loadout = initialLoadout()
     const run = { gold: 100, loadout }
-    assignAction(loadout, 'A', 'backStep')
+    assignAction(loadout, 'A', 'spear')
     expect(loadout.slots.A).toBe('longSword')
-    expect(buyAction(run, 'backStep')).toBe(true)
+    expect(buyAction(run, 'spear')).toBe(true)
     expect(run.gold).toBe(0)
-    assignAction(loadout, 'A', 'backStep')
-    assignAction(loadout, 'X', 'backStep')
-    expect(loadout.slots).toEqual({ A: 'jump', B: 'knife', X: 'backStep', Y: 'dash' })
+    assignAction(loadout, 'A', 'spear')
+    assignAction(loadout, 'X', 'spear')
+    expect(loadout.slots).toEqual({ A: 'jump', B: 'knife', X: 'spear', Y: 'dash' })
     assignAction(loadout, 'X', null)
     expect(equipActions(loadout).X).toBeNull()
     assignAction(loadout, 'X', 'longSword')
     expect(loadout.slots.X).toBe('longSword')
-    expect(initialLoadout().levels.backStep).toBeUndefined()
+    expect(initialLoadout().levels.spear).toBeUndefined()
   })
 
   it('残金不足と最大レベルでは購入できず、未装備・未解放の素材は読み込まない', () => {

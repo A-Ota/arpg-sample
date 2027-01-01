@@ -32,8 +32,6 @@ export type ActionMove = (context: ActionContext) => Generator<void, void, unkno
 export type PlayerAction = {
   name?: string
   run: ActionMove
-  // バックステップのように、方向入力があっても振り向かずに始める行動
-  keepFacing?: boolean
   bufferable?: boolean
   slide?: boolean
   followUps?: ActionMove[]

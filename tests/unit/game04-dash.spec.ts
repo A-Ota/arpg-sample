@@ -271,22 +271,6 @@ describe('ダッシュと衝撃波', () => {
     expect(player.invincible).toBe(false)
   })
 
-  it('空振り中の SP ダッシュからバックステップすると、向きを保ち 8F 無敵で後退する', () => {
-    stage.actions.B = ACTION_CATALOG.backStep.build(1)
-    advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
-    advance(1, KEY_CODE_B, KEY_CODE_DOWN)
-    expect(state.direction).toBe(6)
-    expect(player.x).toBe(116)
-    expect(player.passThroughActors).toBe(false)
-    expect(shots()).toHaveLength(0)
-    expect(player.invincible).toBe(true)
-    advance(7)
-    expect(player.x).toBe(88)
-    expect(player.invincible).toBe(true)
-    advance(1)
-    expect(player.invincible).toBe(false)
-  })
-
   it('SP ダッシュが空振りでも他の必殺技を発動でき、両方の再使用待ちが残る', () => {
     stage.actions.A = ACTION_CATALOG.longSword.build(3)
     advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)

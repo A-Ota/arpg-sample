@@ -128,7 +128,7 @@ export class PlayerRoutine extends RoutineBase {
   private start (command: Command, comboIndex = 0, cancel?: MovementCancel): void {
     this.reserved = null
     // 初撃も連撃も技が成立したときの入力で振り向く。必殺技の発動停止中にキーを離しても向きを保つ
-    if (!command.action.keepFacing) this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
+    this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
     const momentum = cancel && {
       direction: cancel.direction === 'facing' ? this.dir8State.direction : cancel.direction,
       nextSpeed: cancel.nextSpeed

@@ -263,7 +263,7 @@ h2 {
   50% { opacity: .17; }
 }
 .icon { margin-top: 6px; width: 64px; height: 64px; filter: drop-shadow(2px 4px 0 #070922); }
-.dash, .backStep { margin-top: 3px; }
+.dash { margin-top: 3px; }
 .level {
   color: #ffdf8c;
   position: absolute;

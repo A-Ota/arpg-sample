@@ -43,13 +43,6 @@ export const jump: ActionDefinition = {
   build: level => ({ run: ctx => leap(ctx, JUMP_APEX_FRAMES + 2 * (level - 1)) })
 }
 
-export const backStep: ActionDefinition = {
-  name: 'バックステップ',
-  price: 100,
-  levels: ['向きを保って後退'],
-  build: () => ({ keepFacing: true, run: ctx => stepIn(ctx, -4, 8) })
-}
-
 // 発動時の方向を保つ。途中で別の行動に移ったら、同じ時点から慣性を引き継ぐ
 function* run (ctx: ActionContext, fullFrames: number): Generator<void, void, unknown> {
   const { actor, state } = ctx

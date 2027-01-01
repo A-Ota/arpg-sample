@@ -52,7 +52,7 @@
       <path fill="#e78a31" d="M1 21L14 9l-3 5-9 9H1z"/>
       <path fill="#ffec80" d="M1 20L15 8l-4 5-9 9H1z"/>
     </g>
-    <g v-else-if="action === 'dash' || action === 'backStep'" :transform="action === 'backStep' ? 'translate(24 0) scale(-1 1)' : ''">
+    <g v-else-if="action === 'dash'">
       <path fill="#70ccfd" d="M2 9h9v1H2zM0 13h8v1H0zm2 4h4v1H2z"/>
       <path fill="#974132" d="M7 6h10l-2 7 2 2h4v2h2v4H5v-5l4-5z"/>
       <path fill="#da6434" d="M9 7h7l-2 6 3 2h4v2h1v1H6l5-7z"/>
