@@ -20,7 +20,7 @@ const PLAYER_HP = 10
 export class StageMasterEliminate extends StageMasterBase {
   // 旧ステージの URL から開いた場合は森から開始する
   private readonly mapName = (STAGES.find(stage => stage.id === Number(this.stageId)) ?? STAGES[0]).map
-  private readonly mapUrl = MAP_DIR + this.mapName + '.json'
+  readonly mapUrl = MAP_DIR + this.mapName + '.json'
   resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
     return [
       ...this.enemyResources(),
@@ -29,10 +29,8 @@ export class StageMasterEliminate extends StageMasterBase {
       spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
       spritesheet(SPIKES_URL),
-      this.mapUrl,
       MAP_CHIP_URL,
       MAP_DIR + 'mapchip.json',
-      MAP_DIR + 'objects.json',
       SHADOW_TEXTURE_URL
     ]
   }
@@ -61,15 +59,18 @@ export class StageMasterEliminate extends StageMasterBase {
       else player.position.set(290, 200)
       stage.addActor(player, 'player')
     }
-    // 下水道では開幕に少し歩いて間合いを取り、左右の火柱も通る通路から撃つ
-    if (sewers) this.spawnEnemy(stage, { enemy: 'witch', level: 2, x: 304, y: 144 })
-    else this.spawnEnemy(stage, { enemy: 'witch', level: 1, x: 240, y: 180 })
-    this.spawnEnemy(stage, { enemy: 'student', x: 260, y: 120 })
-    if (sewers) this.spawnEnemy(stage, { enemy: 'slime', x: 288, y: 104 })
-    else this.spawnEnemy(stage, { enemy: 'slime', x: 280, y: 140 })
-    // 水面を横切ってプレイヤーに近づく位置から飛ばす
-    if (sewers) this.spawnEnemy(stage, { enemy: 'bat', x: 256, y: 88 })
-    else this.spawnEnemy(stage, { enemy: 'bat', x: 296, y: 320 })
+    if (sewers) {
+      // 開幕に移動床で水路を渡れるように、敵は対岸の通路の奥から近づく
+      this.spawnEnemy(stage, { enemy: 'witch', level: 2, x: 432, y: 144 })
+      this.spawnEnemy(stage, { enemy: 'student', x: 360, y: 80 })
+      this.spawnEnemy(stage, { enemy: 'slime', x: 424, y: 96 })
+      this.spawnEnemy(stage, { enemy: 'bat', x: 464, y: 88 })
+    } else {
+      this.spawnEnemy(stage, { enemy: 'witch', level: 1, x: 240, y: 180 })
+      this.spawnEnemy(stage, { enemy: 'student', x: 260, y: 120 })
+      this.spawnEnemy(stage, { enemy: 'slime', x: 280, y: 140 })
+      this.spawnEnemy(stage, { enemy: 'bat', x: 296, y: 320 })
+    }
   }
   isClear (stage: Stage): boolean {
     return stage.actorsMap.get('enemy')?.length === 0

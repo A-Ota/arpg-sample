@@ -175,7 +175,32 @@
       "draworder": "topdown",
       "id": 7,
       "name": "object",
-      "objects": [],
+      "objects": [
+        {
+          "gid": 4119,
+          "height": 32,
+          "id": 1,
+          "name": "ベルトコンベアー",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 96,
+          "x": 160,
+          "y": 176
+        },
+        {
+          "gid": 4120,
+          "height": 48,
+          "id": 2,
+          "name": "移動床",
+          "rotation": 0,
+          "type": "",
+          "visible": true,
+          "width": 64,
+          "x": 112,
+          "y": 128
+        }
+      ],
       "opacity": 1,
       "type": "objectgroup",
       "visible": true,
@@ -296,7 +321,7 @@
     }
   ],
   "nextlayerid": 8,
-  "nextobjectid": 1,
+  "nextobjectid": 3,
   "orientation": "orthogonal",
   "renderorder": "right-down",
   "tiledversion": "1.12.2",

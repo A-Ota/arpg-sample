@@ -192,6 +192,7 @@ export class PlayerRoutine extends RoutineBase {
   protected *generateUpdate (): Generator<void, void, unknown> {
     try {
       while (true) {
+        // 復帰時には移動床が離れていることがあるので、穴の上では復帰地点を更新しない
         if (!getStage().field.isPit(this.actor)) {
           this.groundPosition = { x: this.actor.x, y: this.actor.y }
         }

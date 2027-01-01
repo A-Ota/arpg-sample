@@ -7,7 +7,7 @@ import { TextAppearance } from "../appearance/TextAppearance"
 import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
 import { ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
-import { Field, FIELD_SCALE } from "./Field"
+import { Field, FIELD_SCALE, loadTiledMapAssets } from "./Field"
 import { HitSound, loadStageSounds, playStageSound } from "./StageSounds"
 import { circlesOverlap, findWallContact } from "../Util"
 import { InputManager } from "../useInputManager"
@@ -108,6 +108,7 @@ export class Stage {
   // 画像と効果音を読み込んでから、マップとキャラを配置してメインループを始める
   async start (): Promise<void> {
     await Promise.all([
+      loadTiledMapAssets(this.master.mapUrl),
       PIXI.Assets.load([...this.master.resourceUrls(), ...actionResources(this.actions)]),
       loadStageSounds()
     ])
@@ -224,6 +225,7 @@ export class Stage {
     this.field.updateTileAnimation()
     this.updateActors(CHARACTER_GROUPS)
     this.knockBackSystem.resolve()
+    this.updateFloors()
     this.updateActors(OTHER_GROUPS)
     // 全員が動いた後の位置で穴に落とす。落下の割り込みは次のフレームの update から進む
     this.dropIntoPits()
@@ -243,12 +245,24 @@ export class Stage {
   private updateActors (groups: readonly ActorGroup[]): void {
     groups.forEach(group => this.actorsMap.get(group)?.forEach(actor => actor.update()))
   }
+  // ジャンプや着地が確定してから床で運び、その後に武器や体当たり判定を追従させる
+  private updateFloors (): void {
+    const { floors } = this.field
+    if (this.hitStopFrame > 0 || floors.length === 0) return
+    const grounded = new Set<Actor>()
+    for (const group of CHARACTER_GROUPS) {
+      for (const actor of this.actorsMap.get(group) ?? []) {
+        if (actor.exists && actor.hitCircles.length > 0 && !actor.holdsPitFall()) grounded.add(actor)
+      }
+    }
+    // 重なっている場合は手前に描画する床が優先
+    for (let i = floors.length - 1; i >= 0; i--) floors[i].update(grounded)
+  }
   // 中心点が穴に入ったキャラ（プレイヤーと敵）を落とす。ノックバック中やジャンプ中など、落下を保留しているキャラは穴の上にいても落ちない
   private dropIntoPits () {
     CHARACTER_GROUPS.forEach(group => this.actorsMap.get(group)?.forEach(actor => {
-      if (actor.exists && this.field.isPit(actor) && !actor.holdsPitFall()) {
-        actor.fallIntoPit()
-      }
+      if (!actor.exists || actor.holdsPitFall() || !this.field.isPit(actor)) return
+      if (!this.field.floors.some(floor => floor.covers(actor))) actor.fallIntoPit()
     }))
   }
   // 攻撃側グループと受ける側グループの衝突判定。重なっていれば両方の hit を呼ぶ。このフレームで消えた Actor は判定しない

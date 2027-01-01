@@ -10,11 +10,15 @@ jest.doMock('pixi.js', () => ({
       set: (x: number, y: number) => {
         this.x = x
         this.y = y
+      },
+      copyFrom: ({ x, y }: { x: number; y: number }) => {
+        this.x = x
+        this.y = y
       }
     }
     rotation = 0
     scale = { set: jest.fn() }
-    addChild = jest.fn()
+    addChild = jest.fn((child: unknown) => child)
     removeFromParent = jest.fn()
     destroy = jest.fn()
   },
@@ -25,6 +29,22 @@ jest.doMock('pixi.js', () => ({
     static from () { return new this() }
     anchor = { set: jest.fn() }
     scale = { set: jest.fn() }
+  },
+  Rectangle: class {
+    constructor (public x: number, public y: number, public width: number, public height: number) {}
+  },
+  Texture: class {
+    width: number
+    constructor ({ frame }: { frame: { width: number } }) {
+      this.width = frame.width
+    }
+  },
+  TilingSprite: class {
+    tilePosition = { x: 0, y: 0 }
+    width: number
+    constructor ({ texture }: { texture: { width: number } }) {
+      this.width = texture.width
+    }
   },
   Graphics: class {}
 }))
@@ -39,6 +59,7 @@ jest.doMock('@/game/04/stage/Field', () => ({
     mapHeight = 240
     walls = []
     pits = []
+    floors = []
     addActor = jest.fn()
     updateTileAnimation = jest.fn()
     isPit = () => false

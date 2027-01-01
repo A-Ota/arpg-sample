@@ -31,6 +31,7 @@ export const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
 
 // ステージごとのマップ・キャラ配置・ルールを決める。ルール（敵全滅、ゴール到達など）ごとに派生クラスを作る
 export abstract class StageMasterBase {
+  abstract readonly mapUrl: string
   private updater: Generator | null = null
 
   constructor (public stageId: string) {

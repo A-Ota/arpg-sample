@@ -25,6 +25,7 @@
 | `scene/` | Vue のシーン、`Scene.ts`（遷移・`session`・ステージ/ショップのマスタ）、`Transition.ts`（幕） |
 | `stage/Stage.ts` | メインループ、Actor グループ、衝突判定、ヒットストップ、デバッグ切り替え。`getStage()` で取得 |
 | `stage/Field.ts` | Tiled マップと壁・穴、カメラ追従 |
+| `stage/MovingFloor.ts` | Tiled のベルトコンベアー・往復する移動床と、乗ったキャラの移動 |
 | `stage/master/` | ステージごとの素材・配置・クリア条件。ルールごとに `StageMasterBase` の派生を作る |
 | `system/` | 複数の Actor の処理結果を集計して反映する。`KnockBackSystem` は壁際の反動を担当 |
 | `actor/Actor.ts` | 全オブジェクト共通の器。見た目（Appearance）と振る舞い（Routine）を受け取る |
@@ -37,7 +38,7 @@
 | `Util.ts` / `routine/Util.ts` | 共通関数（幾何・ジェネレーター操作 / `wait`・`spawnHitMark`） |
 | `useInputManager.ts` | キーボードとゲームパッド。押下・押した瞬間・離した瞬間 |
 
-素材は `public/images/game/04/{actor,attack,effect,gimik,map}/`。URL は `/arpg-sample/images/game/04/...`。ステージ専用素材は `StageMaster*.resourceUrls()`、プレイヤーの行動専用素材は `PlayerAction` の `sheets` / `textures` に指定する。
+素材は `public/images/game/04/{actor,attack,effect,gimik,map}/`。URL は `/arpg-sample/images/game/04/...`。マップと配置したタイルオブジェクトの画像は `StageMasterBase.mapUrl` から読み込む。ほかのステージ専用素材は `StageMaster*.resourceUrls()`、プレイヤーの行動専用素材は `PlayerAction` の `sheets` / `textures` に指定する。
 
 ## コアの仕組み（変えるときは影響範囲を確認する）
 
@@ -45,7 +46,7 @@
 
 - `Stage.tick` が経過時間を貯め、1/60 秒ごとに `input.enterUpdate()` → `stage.update()` → `input.leaveUpdate()` を回す。
 - **ゲームロジックはすべて「1 フレーム = 1 update」の整数フレームで書く**。`ticker.deltaTime` や ms を戦闘ロジックに持ち込まない（スロー再生 F2 やリフレッシュレートの違いでフレームデータが崩れる）。
-- 1 フレーム内では、クリア判定 → デバッグキー → `master.update()` → タイルアニメ → プレイヤーと敵の更新 → `knockBackSystem.resolve()` → 武器・敵の攻撃・演出・UI の更新 → 穴の判定（`dropIntoPits`）→ `hitStopFrame` を 1 減らす → 衝突判定（`playerShot`×`enemy`、`enemyShot`×`player`）→ `sweep`（消えた Actor の後始末）→ カメラの順に進める。
+- 1 フレーム内では、クリア判定 → デバッグキー → `master.update()` → タイルアニメ → プレイヤーと敵の更新 → `knockBackSystem.resolve()` → 床と乗ったキャラの移動 → 武器・敵の攻撃・演出・UI の更新 → 穴の判定（`dropIntoPits`）→ `hitStopFrame` を 1 減らす → 衝突判定（`playerShot`×`enemy`、`enemyShot`×`player`）→ `sweep`（消えた Actor の後始末）→ カメラの順に進める。
 - 増援など、時間経過に応じた処理が必要なステージでは `StageMasterBase` の派生クラスで `*generateUpdate(stage)` を実装する。基底クラスが初期配置後に生成し、ヒットストップ中とクリア後を除いて毎フレーム進める。ステージを離れるときに終了する。
 - 衝突は全 Actor が動いた後に判定するので、`onHit` での処理は次フレームの `update` から効く。
 

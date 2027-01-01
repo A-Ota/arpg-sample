@@ -23,7 +23,7 @@ const MAX_ENEMIES = 12
 
 // トレーニング。各マップの通路から敵が順に入ってくる
 export class StageMasterSurvival extends StageMasterBase {
-  private readonly mapUrl: string
+  readonly mapUrl: string
 
   constructor (private readonly training: TrainingMap) {
     super(String(training.id))
@@ -37,7 +37,6 @@ export class StageMasterSurvival extends StageMasterBase {
       spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
       spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
       spritesheet(SPIKES_URL),
-      this.mapUrl,
       MAP_CHIP_URL,
       MAP_DIR + 'mapchip.json',
       SHADOW_TEXTURE_URL

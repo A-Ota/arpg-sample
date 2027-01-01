@@ -2,6 +2,7 @@ import * as PIXI from "pixi.js"
 import { CompositeTilemap } from '@pixi/tilemap'
 import { Actor } from "../actor/Actor"
 import { RectLike } from "../Util"
+import { MovingFloor } from './MovingFloor'
 
 // キャンバスの表示サイズと、カメラが映すマップ上の範囲
 export const FIELD_WIDTH = 760
@@ -42,13 +43,10 @@ interface TiledProperty {
   name: string
   value: unknown
 }
-function readZOffset (properties?: TiledProperty[]): number | undefined {
-  const value = properties?.find(property => property.name === 'zOffset')?.value
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
-}
 interface ObjectTile {
   texture: PIXI.Texture
-  zOffset: number
+  type?: string
+  properties?: TiledProperty[]
 }
 interface TiledObjectLayer {
   name: string
@@ -73,12 +71,13 @@ interface TiledObjectLayer {
 interface ObjectTileset {
   tiles: {
     id: number
+    type?: string
     properties?: TiledProperty[]
     image: string
     x?: number
     y?: number
-    width: number
-    height: number
+    width?: number
+    height?: number
   }[]
 }
 interface TiledMap {
@@ -88,6 +87,33 @@ interface TiledMap {
   tileheight: number
   tilesets: TiledTileset[]
   layers: (TiledLayer | TiledObjectLayer)[]
+}
+
+// トレーニングでは ../objects.json を参照する。画像の相対パスの基準はタイルセット側
+function objectSet (mapUrl: string, map: TiledMap) {
+  const ref = map.tilesets.find(set => 'source' in set && set.source.split('/').pop() === 'objects.json')
+  if (!ref || !('source' in ref)) return
+  const layers = map.layers.filter((layer): layer is TiledObjectLayer =>
+    layer.type === 'objectgroup' && layer.name === 'object' && layer.visible !== false)
+  const ids = new Set<number>()
+  for (const layer of layers) {
+    for (const obj of layer.objects) {
+      if (obj.gid && obj.visible !== false) ids.add((obj.gid & 0x0fffffff) - ref.firstgid)
+    }
+  }
+  if (!ids.size) return
+  const url = new URL(ref.source, new URL(mapUrl, document.baseURI)).pathname
+  return { url, directory: url.slice(0, url.lastIndexOf('/') + 1), layers, firstgid: ref.firstgid, ids }
+}
+
+// Tiled の配置から使う画像を決める。ステージごとの素材一覧に床の PNG を重ねて登録する必要はない
+export async function loadTiledMapAssets (mapUrl: string): Promise<void> {
+  const map = await PIXI.Assets.load<TiledMap>(mapUrl)
+  const objects = objectSet(mapUrl, map)
+  if (!objects) return
+  const collection = await PIXI.Assets.load<ObjectTileset>(objects.url)
+  const images = new Set(collection.tiles.filter(tile => objects.ids.has(tile.id)).map(tile => objects.directory + tile.image))
+  await PIXI.Assets.load([...images])
 }
 
 // マップと Actor をまとめたもの。カメラに合わせて位置をずらす
@@ -110,6 +136,8 @@ export class Field extends PIXI.Container {
   public walls: RectLike[] = []
   // 穴。壁と違って移動は妨げず、中心点が入ったキャラを落とす（Stage.dropIntoPits）
   public pits: RectLike[] = []
+  // object レイヤーの配置順。地面より手前、キャラの影より奥に描画する
+  public readonly floors: MovingFloor[] = []
   constructor () {
     super()
     this.sortedLayer.sortableChildren = true
@@ -191,25 +219,26 @@ export class Field extends PIXI.Container {
         }
       })
     })
-    const objects = map.tilesets.find(set => 'source' in set && set.source === 'objects.json')
-    if (objects && 'source' in objects) {
-      const url = directory + objects.source
-      const collection = PIXI.Assets.get<ObjectTileset>(url)
+    const objects = objectSet(mapUrl, map)
+    if (objects) {
+      const collection = PIXI.Assets.get<ObjectTileset>(objects.url)
       // タイルを削除すると ID が欠番になるので、配列の添字は使わない
       const tiles = new Map<number, ObjectTile>()
       for (const tile of collection.tiles) {
-        if (tile.image !== 'mapchip.png') throw new Error('Unsupported object image: ' + tile.image)
-        const frame = new PIXI.Rectangle(tile.x ?? 0, tile.y ?? 0, tile.width, tile.height)
+        if (!objects.ids.has(tile.id)) continue
+        // 装飾はマップチップの一部、床はタイルセットの単体画像を使う
+        const image = PIXI.Assets.get<PIXI.Texture>(objects.directory + tile.image)
+        if (!image) throw new Error('Object image not loaded: ' + tile.image)
+        const frame = tile.width && tile.height
+          ? new PIXI.Rectangle(tile.x ?? 0, tile.y ?? 0, tile.width, tile.height)
+          : null
         tiles.set(objects.firstgid + tile.id, {
-          texture: new PIXI.Texture({ source: texture.source, frame }),
-          zOffset: readZOffset(tile.properties) ?? 0
+          texture: frame ? new PIXI.Texture({ source: image.source, frame }) : image,
+          type: tile.type,
+          properties: tile.properties
         })
       }
-      for (const layer of map.layers) {
-        if (layer.type === 'objectgroup' && layer.name === 'object' && layer.visible !== false) {
-          this.addMapObjects(layer, tiles)
-        }
-      }
+      for (const layer of objects.layers) this.addMapObjects(layer, tiles)
     }
     this.mapWidth = map.width * map.tilewidth
     this.mapHeight = map.height * map.tileheight
@@ -246,17 +275,37 @@ export class Field extends PIXI.Container {
       // GID の上位 4 ビットは反転・回転フラグ
       const tile = tiles.get(obj.gid & 0x0fffffff)
       if (!tile) continue
+      // Tiled の配置ごとの指定（0 を含む）をタイルの既定値より優先する
+      const property = (name: string): number => {
+        const value = (obj.properties?.find(p => p.name === name) ?? tile.properties?.find(p => p.name === name))?.value
+        return typeof value === 'number' && Number.isFinite(value) ? value : 0
+      }
+      const x = obj.x + (layer.offsetx ?? 0)
+      const y = obj.y + (layer.offsety ?? 0)
+      const alpha = (layer.opacity ?? 1) * (obj.opacity ?? 1)
+      const flipX = !!(obj.gid & 0x80000000)
+      const flipY = !!(obj.gid & 0x40000000)
+      if (tile.type === 'conveyor' || tile.type === 'movingPlatform') {
+        const speed = property('speed')
+        const floor = new MovingFloor(tile.texture, {
+          x, y, width: obj.width, height: obj.height, rotation: obj.rotation, flipX, flipY
+        }, tile.type === 'conveyor'
+          ? { type: tile.type, speed }
+          : { type: tile.type, speed, distance: property('distance'), waitFrames: property('waitFrames') })
+        floor.label = obj.name
+        floor.alpha = alpha
+        this.floors.push(floor)
+        this.backgroundLayer.addChild(floor)
+        continue
+      }
       const sprite = new PIXI.Sprite(tile.texture)
       sprite.label = obj.name
       // Tiled の左下基準を維持し、足元の Y で Actor と一緒に並べる
-      sprite.position.set(obj.x + (layer.offsetx ?? 0), obj.y + (layer.offsety ?? 0))
-      // 配置ごとの指定（0 を含む）を優先し、表示位置は変えずに描画順だけ補正する
-      sprite.zIndex = sprite.y + (readZOffset(obj.properties) ?? tile.zOffset)
-      sprite.alpha = (layer.opacity ?? 1) * (obj.opacity ?? 1)
+      sprite.position.set(x, y)
+      sprite.zIndex = sprite.y + property('zOffset')
+      sprite.alpha = alpha
       sprite.angle = obj.rotation
       sprite.setSize(obj.width, obj.height)
-      const flipX = !!(obj.gid & 0x80000000)
-      const flipY = !!(obj.gid & 0x40000000)
       sprite.anchor.set(flipX ? 1 : 0, flipY ? 0 : 1)
       if (flipX) sprite.scale.x *= -1
       if (flipY) sprite.scale.y *= -1
