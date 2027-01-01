@@ -11,10 +11,6 @@ import { spawnHitMark } from '../Util'
 const FORWARD_OFFSET = 6
 // idx_003〜013 の刃に沿って手元と剣先に判定を置く。座標は手元からの相対位置。
 const SWEEP_START = 3
-const SWEEP = [
-  [-32, -17], [-26, -25], [-19, -31], [-11, -35], [-2, -37], [8, -36],
-  [17, -33], [26, -27], [32, -19], [36, -11], [37, -2]
-].map(([x, y]) => [{ x: x / 2, y: y / 2, radius: 9 }, { x, y, radius: 9 }])
 
 export class LargeSwordRoutine extends RoutineBase {
   public frame = 'idx_000'
@@ -35,14 +31,29 @@ export class LargeSwordRoutine extends RoutineBase {
 
   private pose (index: number): void {
     this.frame = 'idx_' + String(index).padStart(3, '0')
-    const circles = SWEEP[index - SWEEP_START] ?? []
-    this.actor.hitCircles = this.move === 'second' ? circles.map(c => ({ ...c, x: -c.x })) : circles
+    if (this.move === 'second') {
+      if (index >= 5 && index < 10) {
+        this.actor.hitCircles = [{ x: 24, y: -18, radius: 12 }, { x: 6, y: -30, radius: 12 }]
+      } else if (index >= 10 && index < 14) {
+        this.actor.hitCircles = [{ x: 6, y: -30, radius: 12 }, { x: -16, y: -26, radius: 12 }, { x: -32, y: -10, radius: 12 }]
+      } else {
+        this.actor.hitCircles = []
+      }
+    } else {
+      if (index >= 5 && index < 10) {
+        this.actor.hitCircles = [{ x: -24, y: -18, radius: 12 }, { x: -6, y: -30, radius: 12 }]
+      } else if (index >= 10 && index < 14) {
+        this.actor.hitCircles = [{ x: -6, y: -30, radius: 12 }, { x: 16, y: -26, radius: 12 }, { x: 32, y: -10, radius: 12 }]
+      } else {
+        this.actor.hitCircles = []
+      }
+    }
   }
 
   swing (index: number): void {
     this.pose(index)
     this.ctx.state.attacking = index >= SWEEP_START
-    this.ctx.cancelable = index >= SWEEP_START + SWEEP.length
+    this.ctx.cancelable = index >= SWEEP_START + 8
   }
 
   // 真上に振った絵と判定を一緒に回す。最後の 1 周だけ吹き飛ばす

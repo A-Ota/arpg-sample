@@ -5,10 +5,10 @@ import { calcMoveXY } from '../../Util'
 import { DamagedRoutine } from '../interrupt/DamagedRoutine'
 import { KnockBackRoutine } from '../interrupt/KnockBackRoutine'
 import { RoutineBase } from '../RoutineBase'
-import { spawnHitMark } from '../Util'
+import { spawnHitMark, wait } from '../Util'
 
 // 構えから突き終わりまで手元をプレイヤーの前に置く（ピクセル）
-const FORWARD_OFFSET = 5
+const FORWARD_OFFSET = 8
 // 穂先から手元まで連続した細い判定。敵に当たっても奥の判定を残す
 const THRUST = [46, 36, 26, 16, 6].map(distance => ({ x: 0, y: -distance, radius: 5 }))
 

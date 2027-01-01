@@ -35,6 +35,7 @@ function* swing (ctx: ActionContext, second: boolean): Generator<void, void, unk
       if (second && index < STEP_IN_FRAMES) yield* stepIn(ctx, STEP_SPEED, 1)
       else yield
     }
+    yield* wait(4)
   } finally {
     weapon.kill()
     ctx.state.attacking = false

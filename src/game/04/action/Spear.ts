@@ -29,6 +29,7 @@ function* thrust (ctx: ActionContext, move: 'first' | 'second' | 'triple'): Gene
   if (triple) ctx.slideSpeed = 0
   const routine = new SpearRoutine(ctx)
   const weapon = new Actor(new FrameSelectAppearance(SHEET, routine, 0.8, move === 'second'), routine)
+  yield* wait(6)
   ctx.addMeleeWeapon(weapon)
   const strikes = triple ? [QUICK_WINDUP, RETRACT, RETRACT] : [WINDUP]
   try {

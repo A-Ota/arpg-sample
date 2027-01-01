@@ -94,6 +94,7 @@ export class StageMasterSurvival extends StageMasterBase {
           next = (next + 1) % entrances.length
           const circles = CHARACTER_HIT_CIRCLES.map(c => ({ x: x + c.x, y: y + c.y, radius: c.radius }))
           if (enemies.some(enemy => circlesOverlap(circles, enemy.worldHitCircles()))) continue
+          if (!reinforcements[wave]) continue
           this.spawnEnemy(stage, { ...reinforcements[wave], x, y })
           wave = (wave + 1) % reinforcements.length
           break
