@@ -20,6 +20,14 @@ export function direction8 (dx: number, dy: number): number {
   return DIRECTIONS[(sector + 8) % 8]
 }
 
+// 上向きの絵と判定をテンキーの 8 方向へ回す角度（ラジアン）
+const DIRECTION_DEGREES: Record<number, number> = {
+  8: 0, 9: 45, 6: 90, 3: 135, 2: 180, 1: 225, 4: 270, 7: 315
+}
+export function directionRotation (direction: number): number {
+  return DIRECTION_DEGREES[direction] * Math.PI / 180
+}
+
 export function calcMoveXY (direction: number, speed: number): [number, number] {
   const slantSpeed = speed * 0.7
   switch (direction) {

@@ -2,7 +2,7 @@ import { Actor } from "../../actor/Actor"
 import { RoutineBase } from "../RoutineBase"
 import { DeadRoutine } from "./DeadRoutine"
 
-type DamageType = 'weak' | 'normal' | 'strong'
+export type DamageType = 'weak' | 'normal' | 'strong'
 
 // 被弾の点滅が続くフレーム数
 const DAMAGED_PARAMS: Record<DamageType, { frames: number }> = {

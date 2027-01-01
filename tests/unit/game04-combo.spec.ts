@@ -3,8 +3,7 @@ import { Application, Text } from 'pixi.js'
 import { Actor } from '@/game/04/actor/Actor'
 import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
-import { KnifeRoutine } from '@/game/04/routine/attack/KnifeRoutine'
-import { LongSwordRoutine } from '@/game/04/routine/attack/LongSwordRoutine'
+import { ACTION_CATALOG } from '@/game/04/action/Loadout'
 import { Field } from '@/game/04/stage/Field'
 import { Stage } from '@/game/04/stage/Stage'
 
@@ -34,15 +33,20 @@ describe('敵の頭上の連続ヒット数', () => {
   })
   afterEach(() => stage.dispose())
 
-  function hit (target: Actor, weapon: 'sword' | 'knife' = 'sword'): void {
-    const routine = weapon === 'sword'
-      ? new LongSwordRoutine(player, { direction: 6 }, false, jest.fn())
-      : new KnifeRoutine(player, { direction: 6 })
-    const shot = new Actor(new EmptyAppearance(), routine, [{ x: 0, y: 0, radius: 6 }])
+  function hit (target: Actor, weapon: 'longSword' | 'knife' = 'longSword'): void {
+    let shot!: Actor
+    const action = ACTION_CATALOG[weapon].build(1).run({
+      actor: player, state: { direction: 6 }, readDirection: () => null,
+      addMeleeWeapon: actor => { shot = actor },
+      hit: false, cancelable: false, slideSpeed: 0
+    })
+    action.next()
+    shot.hitCircles = [{ x: 0, y: 0, radius: 6 }]
     shot.position.set(target.x - 12, target.y)
     // 同じ一振りの判定が残っていても、1 回だけ数える
     shot.hit(target)
     shot.hit(target)
+    action.return()
   }
 
   function advance (frames: number): void {

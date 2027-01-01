@@ -3,7 +3,7 @@ import { Actor } from "../../actor/Actor"
 import { getStage } from "../../stage/Stage"
 import { RoutineBase } from "../RoutineBase"
 
-type KnockBackType = 'weak' | 'normal'
+export type KnockBackType = 'weak' | 'normal'
 
 // frames ノックバックするフレーム数
 // speed ノックバックの初速（1 フレームあたりのピクセル数）と、毎フレーム掛ける減衰率。合計でおよそ 初速 / (1 - 減衰率) ピクセル動く

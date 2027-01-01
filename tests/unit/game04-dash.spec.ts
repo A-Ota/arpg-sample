@@ -173,9 +173,13 @@ describe('ダッシュと衝撃波', () => {
       expect(player.y).toBe(126)
       expect(stage.battle.cooldowns.A).toBe(0)
       expect(stage.battle.cooldowns.Y).toBe(SPECIAL_COOLDOWN_FRAMES - 24)
-      if (id === 'fireball' || id === 'thunderbolt') advance(7)
+      const startup = { longSword: 0, knife: 0, spear: 6, largeSword: 0, fireball: 7, thunderbolt: 7 }
+      const motion = { longSword: 25, knife: 17, spear: 31, largeSword: 55, fireball: 30, thunderbolt: 30 }
+      advance(startup[id])
       expect(shots()).toHaveLength(1)
-      advance(32)
+      advance(motion[id] - startup[id] - 1)
+      expect(player.invincible).toBe(true)
+      advance(1)
       expect(player.invincible).toBe(false)
     })
 

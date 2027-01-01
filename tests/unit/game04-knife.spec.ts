@@ -119,7 +119,7 @@ describe('長剣とナイフの連撃・必殺技', () => {
     directions = [KEY_CODE_RIGHT]
     frame()
     expect(state.direction).toBe(6)
-    expect(player.x).toBe(key === KEY_CODE_A ? 165 : 162)
+    expect(player.x).toBe(key === KEY_CODE_A ? 165 : 161)
     expect(player.y).toBe(160)
     expect(shots()[0].rotation).toBeCloseTo(Math.PI / 2)
   })
@@ -133,7 +133,7 @@ describe('長剣とナイフの連撃・必殺技', () => {
     directions = []
     advance(8)
     expect(state.direction).toBe(8)
-    expect(player.y).toBe(158)
+    expect(player.y).toBe(159)
   })
 
   it('ナイフから長剣の必殺技へ斜めに振り向き、発動演出中にキーを離しても同じ向きに踏み込む', () => {
@@ -175,7 +175,7 @@ describe('長剣とナイフの連撃・必殺技', () => {
     advance(7)
     expect(player.y).toBe(160)
     frame()
-    expect(player.y).toBe(158)
+    expect(player.y).toBe(159)
     advance(6)
     expect(enemy.status?.hp).toBe(3)
     frame(KEY_CODE_B, true)

@@ -18,7 +18,11 @@ jest.doMock('pixi.js', () => ({
     }
     rotation = 0
     scale = { set: jest.fn() }
-    addChild = jest.fn((child: unknown) => child)
+    children: unknown[] = []
+    addChild = jest.fn((child: unknown) => {
+      this.children.push(child)
+      return child
+    })
     removeFromParent = jest.fn()
     destroy = jest.fn()
   },
@@ -26,9 +30,10 @@ jest.doMock('pixi.js', () => ({
   Assets: { get: () => ({ textures: { idx_000: {} } }) },
   Text: jest.fn().mockImplementation(() => ({ anchor: { set: jest.fn() } })),
   Sprite: class {
+    constructor (public texture?: unknown) {}
     static from () { return new this() }
     anchor = { set: jest.fn() }
-    scale = { set: jest.fn() }
+    scale = { x: 1, y: 1, set: jest.fn() }
   },
   Rectangle: class {
     constructor (public x: number, public y: number, public width: number, public height: number) {}
