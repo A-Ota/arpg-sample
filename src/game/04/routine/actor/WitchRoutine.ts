@@ -88,7 +88,10 @@ export class WitchRoutine extends RoutineBase {
     const path = new ChasePath(getStage().field, this.actor)
     const findDestination = () => path.firstReachable(this.actor, this.warpCandidates(player))
     if (!findDestination()) return
+    const wasInvincible = this.actor.invincible
     try {
+      // 消え始めから再出現の最終フレームまで無敵。押し合い判定は残す
+      this.actor.invincible = true
       for (let frame = 1; frame <= WARP_FADE_FRAMES; frame++) {
         this.dir8State.warpProgress = frame / WARP_FADE_FRAMES
         yield
@@ -105,6 +108,7 @@ export class WitchRoutine extends RoutineBase {
         yield
       }
     } finally {
+      this.actor.invincible = wasInvincible
       this.dir8State.warpProgress = undefined
     }
   }

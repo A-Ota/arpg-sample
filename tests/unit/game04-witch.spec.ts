@@ -6,6 +6,7 @@ import { EmptyAppearance } from '@/game/04/appearance/EmptyAppearance'
 import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { WitchRoutine } from '@/game/04/routine/actor/WitchRoutine'
 import { FIREWALL } from '@/game/04/routine/attack/FireballRoutine'
+import { KnifeRoutine } from '@/game/04/routine/attack/KnifeRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { DamagedRoutine } from '@/game/04/routine/interrupt/DamagedRoutine'
 import { Field } from '@/game/04/stage/Field'
@@ -52,8 +53,8 @@ describe('ウィッチの強さ', () => {
     stage.update()
     stage.input.isPressed = stage.input.isPressing = () => false
   }
-  function damage (amount = 1): void {
-    witch.interrupt(new DamagedRoutine(amount))
+  function damage (): void {
+    witch.interrupt(new DamagedRoutine(1))
     witch.hit(player)
   }
 
@@ -151,15 +152,18 @@ describe('ウィッチの強さ', () => {
     expect(witch.isInterruptedBy(DamagedRoutine)).toBe(false)
     expect(witch.x).toBe(before)
     expect(state.warpProgress).toBeUndefined()
+    expect(witch.invincible).toBe(false)
     // 元の位置で 10F かけて消え、完全に消えたところで 1 回だけ位置を変える
     for (let frame = 1; frame <= 10; frame++) {
       advance(1)
       expect(witch.x).toBe(before)
+      expect(witch.invincible).toBe(true)
       expect(state.warpProgress).toBe(frame / 10)
     }
     for (let frame = 10; frame >= 1; frame--) {
       advance(1)
       expect(witch.x).toBe(player.x + 140)
+      expect(witch.invincible).toBe(true)
       expect(state.warpProgress).toBe(frame / 10)
     }
     expect(witch.y).toBeCloseTo(180)
@@ -167,23 +171,42 @@ describe('ウィッチの強さ', () => {
     expect(state.specialChargeFrames).toBeFalsy()
     advance(1)
     expect(state.warpProgress).toBeUndefined()
+    expect(witch.invincible).toBe(false)
     expect(state.specialChargeFrames).toBe(20)
   })
 
-  it.each([[5, 200], [16, 480]])('SP を中断した後、ワープの %iF 目に被弾したらその場で演出を終える', (frame, x) => {
+  it('ワープの 20F 目に重なったナイフは、無敵が解ける 21F 目に当たる', () => {
     spawn(3)
     advance(10)
     damage()
     expect(state.specialChargeFrames).toBeFalsy()
-    advance(25 + frame)
+    advance(25 + 13)
+    // ナイフの判定開始（7F 目）をワープの 20F 目に合わせる
+    player.position.set(witch.x, witch.y + 24)
+    const knife = new Actor(new EmptyAppearance(), new KnifeRoutine(player, { direction: 8 }))
+    stage.addActor(knife, 'playerShot')
+    advance(7)
+    expect(circlesOverlap(knife.worldHitCircles(), witch.worldHitCircles())).toBe(true)
+    expect(witch.blocksMovementOf(player)).toBe(true)
+    expect(witch.status?.hp).toBe(4)
+    expect(stage.hitStopFrame).toBe(0)
+    expect(state.warpProgress).toBe(0.1)
     expect(shots()).toHaveLength(0)
-    expect(witch.x).toBe(x)
-    expect(state.warpProgress).toBe(0.5)
-    damage(4)
+    advance(1)
     expect(state.warpProgress).toBeUndefined()
-    advance(41)
-    expect(witch.exists).toBe(false)
-    expect(witch.x).toBe(x)
+    expect(witch.status?.hp).toBe(3)
+    expect(stage.hitStopFrame).toBe(6)
+  })
+
+  it.each([false, true])('ワープ中に落下したら残像を消し、発動前の無敵状態（%s）に戻す', invincible => {
+    spawn(3)
+    damage()
+    witch.invincible = invincible
+    advance(25 + 5)
+    expect(witch.invincible).toBe(true)
+    witch.fallIntoPit()
+    expect(witch.invincible).toBe(invincible)
+    expect(state.warpProgress).toBeUndefined()
   })
 
   it('消失中のヒットストップと一時停止では残像も止まる', () => {
@@ -195,6 +218,7 @@ describe('ウィッチの強さ', () => {
     stage.paused = true
     advance(10)
     expect(state.warpProgress).toBe(0.4)
+    expect(witch.invincible).toBe(true)
     stage.paused = false
     advance(1)
     expect(state.warpProgress).toBe(0.5)
@@ -248,6 +272,7 @@ describe('ウィッチの強さ', () => {
     advance(26)
     expect(witch.x).toBe(200)
     expect(state.warpProgress).toBeUndefined()
+    expect(witch.invincible).toBe(false)
     expect(state.specialChargeFrames).toBe(20)
   })
 
@@ -259,8 +284,10 @@ describe('ウィッチの強さ', () => {
     advance(6)
     expect(witch.x).toBe(200)
     expect(state.warpProgress).toBe(0.5)
+    expect(witch.invincible).toBe(true)
     advance(5)
     expect(state.warpProgress).toBeUndefined()
+    expect(witch.invincible).toBe(false)
   })
 
   it('増援の入場中に被弾しても、のけぞり直後にワープを始めて通路には戻らない', () => {

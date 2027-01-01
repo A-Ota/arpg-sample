@@ -27,7 +27,10 @@ export const TRAINING_MAPS: TrainingMap[] = [
     id: 7, no: '00', name: '基本', hint: '右と上から交互に',
     entrances: [{ side: 'right', tile: 14 }, { side: 'top', tile: 15 }],
     initial: [],
-    reinforcements: [{ enemy: 'slime' }]
+    reinforcements: [
+      { enemy: 'slime' },
+      { enemy: 'witch', level: 3 }
+    ]
   },
   { id: 8, no: '01', name: '壁', hint: '左右から壁を迂回', ...detour },
   { id: 9, no: '02', name: '穴', hint: '左右から穴を迂回', ...detour },
