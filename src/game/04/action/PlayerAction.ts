@@ -15,6 +15,7 @@ export type ActionContext = {
   state: Dir8State
   readDirection: () => number | null
   addMeleeWeapon: (weapon: Actor) => void
+  specialButton?: ActionButton
   // フレーム表示用。長さが入力や移動先で変わる行動では総数を省く
   motionFrames?: number
   weaponFrame?: string
@@ -35,6 +36,7 @@ export type ActionMove = (context: ActionContext) => Generator<void, void, unkno
 export type PlayerAction = {
   name?: string
   run: ActionMove
+  movement?: boolean // 通常技がダッシュやジャンプなどの移動技
   bufferable?: boolean
   slide?: boolean
   followUps?: ActionMove[]

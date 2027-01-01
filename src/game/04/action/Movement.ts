@@ -30,6 +30,7 @@ export const dash: ActionDefinition = {
   price: 100,
   levels: ['前方へ走る', '走行時間 +2F', '走行時間 +4F・必殺技「衝撃波」'],
   build: level => ({
+    movement: true,
     run: ctx => run(ctx, DASH_FULL_FRAMES + 2 * (level - 1)),
     special: level >= 3 ? rush : undefined,
     textures: level >= 3 ? [DashAppearance.URL] : []
@@ -40,7 +41,7 @@ export const jump: ActionDefinition = {
   name: 'ジャンプ',
   price: 100,
   levels: ['穴を飛び越える', '滞空時間 +2F', '滞空時間 +4F'],
-  build: level => ({ run: ctx => leap(ctx, JUMP_APEX_FRAMES + 2 * (level - 1)) })
+  build: level => ({ movement: true, run: ctx => leap(ctx, JUMP_APEX_FRAMES + 2 * (level - 1)) })
 }
 
 // 発動時の方向を保つ。途中で別の行動に移ったら、同じ時点から慣性を引き継ぐ

@@ -2,12 +2,13 @@ import * as PIXI from "pixi.js"
 import { actionResources, equipActions, initialLoadout } from "../action/Loadout"
 import type { ActionFrameInfo, ActionFrameLog } from "../action/ActionFrameLog"
 import type { EquippedActions } from "../action/PlayerAction"
-import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from "../GamepadSettings"
+import { BUTTON_CODES } from "../GamepadSettings"
 import { Actor, Status } from "../actor/Actor"
 import { TextAppearance } from "../appearance/TextAppearance"
 import { StageClearRoutine } from "../routine/effect/StageClearRoutine"
-import { ComboSystem } from "../system/ComboSystem"
+import { ComboStatus, ComboSystem } from "../system/ComboSystem"
 import { KnockBackSystem } from "../system/KnockBackSystem"
+import { MAX_STAMINA, recoverStamina, Stamina } from "../system/Stamina"
 import { Field, FIELD_SCALE, loadTiledMapAssets } from "./Field"
 import { HitSound, loadStageSounds, playStageSound } from "./StageSounds"
 import { circlesOverlap, findWallContact, PIT_FALL_RADIUS } from "../Util"
@@ -35,10 +36,10 @@ export type BattleStatus = {
   frameInfo: FrameInfo | null
   player: Status | null
   targets: Status[]
-  cooldowns: Record<ActionButton, number>
+  stamina: Stamina
+  combo: ComboStatus
   survivalCount: number | null
 }
-export const SPECIAL_COOLDOWN_FRAMES = 60 * 3
 
 export const KEY_CODE_UP = 73 // I
 export const KEY_CODE_DOWN = 75 // K
@@ -73,8 +74,10 @@ export const getStage = (): Stage => {
 }
 
 export class Stage {
+  public readonly comboSystem = new ComboSystem()
   public readonly battle: BattleStatus = {
-    player: null, targets: [], cooldowns: { A: 0, B: 0, X: 0, Y: 0 }, survivalCount: null, frameInfo: null
+    player: null, targets: [], stamina: { points: MAX_STAMINA, burnout: false },
+    combo: this.comboSystem.status, survivalCount: null, frameInfo: null
   }
   // デバッグ表示（当たり判定など）。F1 で切り替える
   public debug = false
@@ -87,7 +90,6 @@ export class Stage {
   // ヒットストップの残りフレーム数。0 より大きい間、ルーチン・割り込み・見た目のうち updateDuringHitstop でないものは進まない。
   // 書き込みは hitStop() から行う
   public hitStopFrame = 0
-  public readonly comboSystem = new ComboSystem()
   public readonly knockBackSystem = new KnockBackSystem(() => this.player)
   // 同じフレームに複数の敵に当たっても、同じ音は 1 回だけ鳴らす
   public readonly hitSounds = new Set<HitSound>()
@@ -220,9 +222,11 @@ export class Stage {
       this.advanceFrame()
     }
     if (this.debug || this.paused) {
+      const action = this.actionLog?.snapshot()
+      if (action && this.battle.stamina.burnout) action.cancelable = false
       this.battle.frameInfo = {
         frame: this.frame, paused: this.paused, slow: this.slow,
-        hitStop: this.hitStopFrame, action: this.actionLog?.snapshot()
+        hitStop: this.hitStopFrame, action
       }
     } else if (this.battle.frameInfo) {
       this.battle.frameInfo = null
@@ -230,10 +234,8 @@ export class Stage {
     return advanced
   }
   private advanceFrame (): void {
-    // ステージ中の装備は固定。発動したボタンだけを更新し、ヒットストップ中も時間を進める。
-    for (const button of ACTION_BUTTONS) {
-      if (this.battle.cooldowns[button] > 0) this.battle.cooldowns[button]--
-    }
+    // 最後の敵ののけぞりが切れた次のフレームから、通常時と同じ速度で回復する
+    if (!this.battle.combo.active) recoverStamina(this.battle.stamina)
     // ステージクリア判定。クリアした最初のフレームだけ「ステージクリア」を表示する
     if (!this.cleared && this.master.isClear(this)) {
       this.markCleared()
@@ -256,6 +258,7 @@ export class Stage {
     this.updateActors(OTHER_GROUPS)
     // 全員が動いた後の位置で穴に落とす。落下の割り込みは次のフレームの update から進む
     this.dropIntoPits()
+    this.comboSystem.expire()
     // このフレームの停止を消化してから衝突判定する。判定で hitStop(N) されると、次のフレームから N フレーム止まる
     this.hitStopFrame = Math.max(0, this.hitStopFrame - 1)
     this.collide('playerShot', 'enemy')

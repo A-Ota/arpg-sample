@@ -63,7 +63,7 @@ function* throwKnives (ctx: ActionContext): Generator<void, void, unknown> {
     const [dx, dy] = calcMoveXY(ctx.state.direction, 1)
     const shot = new Actor(
       new SimpleAppearance(THROW_URL, 51 / 96, 31 / 64),
-      new ThrownKnifeRoutine(dx * THROW_SPEED, dy * THROW_SPEED, THROW_FRAMES, KNIFE, () => { ctx.hit = true }),
+      new ThrownKnifeRoutine(dx * THROW_SPEED, dy * THROW_SPEED, THROW_FRAMES, KNIFE, ctx),
       [{ x: 0, y: 0, radius: THROW_RADIUS }]
     )
     shot.position.set(ctx.actor.x - dy * offset, ctx.actor.y + dx * offset)

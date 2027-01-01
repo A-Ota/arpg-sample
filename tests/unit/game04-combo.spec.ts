@@ -92,4 +92,19 @@ describe('敵の頭上の連続ヒット数', () => {
     hit(enemy)
     expect(Text).not.toHaveBeenCalled()
   })
+
+  it('複数の敵を攻撃すると最後の敵ののけぞりが解けるまでスタミナ回復を止める', () => {
+    const { stamina, combo } = stage.battle
+    stamina.points = 100
+    hit(enemy, 'knife')
+    hit(addEnemy(200))
+    advance(6 + 18 + 1)
+    expect(combo.active).toBe(true)
+    expect(stamina.points).toBe(100)
+    advance(6)
+    expect(combo.active).toBe(false)
+    expect(stamina.points).toBe(100)
+    advance(1)
+    expect(stamina.points).toBe(101)
+  })
 })

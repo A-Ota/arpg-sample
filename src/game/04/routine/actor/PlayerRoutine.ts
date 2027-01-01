@@ -3,7 +3,8 @@ import { ActionEnd, ActionFrameLog } from '../../action/ActionFrameLog'
 import { ActionContext, ActionMove, EquippedActions, MovementCancel, PlayerAction, WALK_SPEED } from '../../action/PlayerAction'
 import { Actor } from '../../actor/Actor'
 import { ACTION_BUTTONS, ActionButton, BUTTON_CODES } from '../../GamepadSettings'
-import { getStage, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP, SPECIAL_COOLDOWN_FRAMES } from '../../stage/Stage'
+import { getStage, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP } from '../../stage/Stage'
+import { spendStamina } from '../../system/Stamina'
 import { calcMoveXY, Dir8State, SPECIAL_CHARGE_FRAMES } from '../../Util'
 import { RoutineBase } from '../RoutineBase'
 import { spawnHitMarkAt } from '../Util'
@@ -57,7 +58,7 @@ export class PlayerRoutine extends RoutineBase {
       const action = this.actions[button]
       if (!action || !input.isPressed(BUTTON_CODES[button])) continue
       const special = input.isPressing(KEY_CODE_SPECIAL) ? action.special : undefined
-      if (special && getStage().battle.cooldowns[button] > 0) continue
+      if (special && getStage().comboSystem.usedSpecial(button)) continue
       const command = { button, action, move: special ?? action.run, special: !!special }
       if (special || action.bufferable) return command
       pressed ??= command
@@ -127,17 +128,25 @@ export class PlayerRoutine extends RoutineBase {
   }
 
   private start (command: Command, comboIndex = 0, cancel?: MovementCancel): void {
+    // 先行入力の時点では消費しない。攻撃・ダッシュのどちらからでもキャンセル SP は半額
+    const canceling = this.active != null
+    if (canceling) this.cancelAction('キャンセル')
     this.reserved = null
+    // 通常・SP ダッシュの走行を直接キャンセルした通常攻撃は追加消費なし
+    const freeAttack = cancel && !command.special && !command.action.movement
+    if (comboIndex === 0 && !freeAttack) {
+      spendStamina(getStage().battle.stamina, canceling && command.special ? 0.5 : 1)
+    }
+    if (command.special) getStage().comboSystem.recordSpecial(command.button)
     // 初撃も連撃も技が成立したときの入力で振り向く。必殺技の発動停止中にキーを離しても向きを保つ
     this.dir8State.direction = this.readDirection() ?? this.dir8State.direction
     const momentum = cancel && {
       direction: cancel.direction === 'facing' ? this.dir8State.direction : cancel.direction,
       nextSpeed: cancel.nextSpeed
     }
-    // 先行入力を受けた時点ではなく、実際に必殺技が始まった時点から計る
-    if (command.special) getStage().battle.cooldowns[command.button] = SPECIAL_COOLDOWN_FRAMES
     const context: ActionContext = {
       actor: this.actor,
+      specialButton: command.special ? command.button : undefined,
       state: this.dir8State,
       readDirection: () => this.readDirection(),
       addMeleeWeapon: weapon => this.addMeleeWeapon(weapon),
@@ -159,13 +168,11 @@ export class PlayerRoutine extends RoutineBase {
       current.log.sampleWeapon()
       const followUp = next && this.followUp(current, next)
       if (next && followUp && current.context.hit && current.context.cancelable) {
-        this.cancelAction('キャンセル')
         this.start({ ...next, move: followUp }, next.special ? 0 : current.comboIndex + 1)
         return
       }
       const cancel = current.context.movementCancel
       if (cancel && next && next.action !== current.action) {
-        this.cancelAction('キャンセル')
         this.start(next, 0, cancel)
         return
       }
@@ -196,7 +203,10 @@ export class PlayerRoutine extends RoutineBase {
         if (!getStage().field.isPit(this.actor)) {
           this.groundPosition = { x: this.actor.x, y: this.actor.y }
         }
-        const pressed = this.active?.context.ignoreInput ? null : this.readCommand()
+        // 先行入力の後に同じ SP の弾が命中した場合は、予約を次のコンボへ持ち越さない
+        if (this.reserved?.special && getStage().comboSystem.usedSpecial(this.reserved.button)) this.reserved = null
+        // 使い切った技は最後まで進める。満タンに戻るまで歩行以外の入力は予約もしない
+        const pressed = getStage().battle.stamina.burnout || this.active?.context.ignoreInput ? null : this.readCommand()
         if (pressed?.special || pressed?.action.bufferable) {
           this.reserved = pressed
           this.reservedFrames = RESERVE_FRAMES_BEFORE_HIT

@@ -27,9 +27,8 @@ export class DashAttackRoutine extends RoutineBase {
     // 敵を通り抜ける間に重なり続けても、1 回の突進で各敵に 1 回だけ当てる
     if (this.hitActors.has(other)) return
     this.hitActors.add(other)
-    this.ctx.hit = true
     spawnHitMark(this.actor, other)
-    getStage().comboSystem.recordHit(other)
+    getStage().comboSystem.recordHit(other, this.ctx)
     other.interrupt(new DamagedRoutine(DAMAGE))
     other.interrupt(new KnockBackRoutine(this.ctx.actor))
     getStage().hitStop(HIT_STOP)

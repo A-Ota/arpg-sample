@@ -151,6 +151,23 @@ describe('ファイヤーボール', () => {
     expect(shots()).toHaveLength(0)
   })
 
+  it('硬直後に火柱が当たっても発射元の SP を記録し、同じ杖の通常攻撃は使える', () => {
+    frame(KEY_CODE_X, true)
+    advance(55)
+    expect(stage.actionLog).toBeUndefined()
+    expect(stage.battle.combo.active).toBe(false)
+    target(160, 102)
+    frame()
+    expect(stage.battle.combo).toEqual({ active: true, usedSpecials: ['X'] })
+    const points = stage.battle.stamina.points
+    frame(KEY_CODE_X, true)
+    advance(6)
+    expect(stage.battle.stamina.points).toBe(points)
+    expect(stage.actionLog).toBeUndefined()
+    frame(KEY_CODE_X)
+    expect(stage.actionLog?.snapshot()).toMatchObject({ motion: 1, charging: false })
+  })
+
   it('飛行中と停止後に別々の敵に当たると、2 回命中した中央の火柱だけが消える', () => {
     const first = target(160, 128)
     frame(KEY_CODE_X, true)

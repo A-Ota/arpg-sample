@@ -28,11 +28,11 @@ type ThunderCast = {
   center: PointData
   origin: PointData
   special: boolean
-  onHit: () => void
+  onHit: (enemy: Actor) => void
   hitActors: Set<Actor>
 }
 
-export function strikeThunderbolt (center: PointData, origin: PointData, special: boolean, onHit: () => void): void {
+export function strikeThunderbolt (center: PointData, origin: PointData, special: boolean, onHit: (enemy: Actor) => void): void {
   // 杖先から飛ばさず、壁の向こうでも指定した位置に直接落とす
   if (!isInPlayArea(center)) return
   const cast = { center, origin, special, onHit, hitActors: new Set<Actor>() }
@@ -90,8 +90,7 @@ class ThunderboltRoutine extends RoutineBase {
     if (this.cast.hitActors.has(other)) return
     this.cast.hitActors.add(other)
     spawnHitMark(this.actor, other)
-    this.cast.onHit()
-    getStage().comboSystem.recordHit(other)
+    this.cast.onHit(other)
     other.interrupt(new DamagedRoutine(DAMAGE))
     other.interrupt(new KnockBackRoutine(this.actor, 'normal', this.cast.origin))
     getStage().hitStop(HIT_STOP_FRAMES)

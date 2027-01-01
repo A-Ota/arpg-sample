@@ -16,13 +16,14 @@
              :aria-valuenow="battle.player.hp" :aria-valuemax="battle.player.maxHp">
           <i v-for="n in battle.player.maxHp" :key="n" :class="{ full: n <= battle.player.hp }"></i>
         </div>
+        <StaminaGauge :stamina="battle.stamina" :locked="battle.combo.active" />
       </div>
       <div class="portrait alre" aria-hidden="true"></div>
     </section>
 
     <h2>{{ battle.frameInfo ? 'FRAME DATA' : 'EQUIPMENT' }}</h2>
     <FrameHud v-if="battle.frameInfo" :info="battle.frameInfo" />
-    <section v-else class="equipment" aria-label="装備と必殺技">
+    <section v-else class="equipment" :class="{ burnout: battle.stamina.burnout }" aria-label="装備と必殺技">
       <svg class="compass" viewBox="0 0 340 340" aria-hidden="true">
         <g fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="170" cy="170" r="156"/>
@@ -36,18 +37,14 @@
         <path fill="#7ffbff" d="M165 170l5-6 5 6-5 4z"/>
       </svg>
       <div v-for="slot in slots" :key="slot.button" class="slot" :class="slot.button">
-        <div class="item" :class="{ ready: slot.unlocked && battle.cooldowns[slot.button] === 0 }">
+        <div class="item">
           <strong>{{ slot.button }}</strong>
           <ActionIcon class="icon" :class="slot.id" :action="slot.id" />
           <span v-if="slot.level" class="level">Lv.{{ slot.level }}</span>
           <div class="name">{{ slot.name }}</div>
         </div>
-        <div v-if="slot.unlocked" class="special" role="meter"
-             :aria-label="slot.name + 'の必殺技'" :aria-valuemax="cooldown"
-             :aria-valuenow="cooldown - battle.cooldowns[slot.button]">
-          <span>SP</span>
-          <div class="track"><i :style="{ width: (1 - battle.cooldowns[slot.button] / cooldown) * 100 + '%' }"></i></div>
-        </div>
+        <div v-if="battle.combo.usedSpecials.includes(slot.button)" class="special used">SP 使用済み</div>
+        <div v-else-if="slot.unlocked" class="special">SP 解放済み</div>
         <div v-else-if="slot.specialLevel" class="locked">
           <svg width="12" height="14" viewBox="0 0 6 7" fill="currentColor" aria-hidden="true">
             <path d="M1 1h1V0h2v1h1v2h1v4H0V3h1zm1 0v2h2V1z" fill-rule="evenodd"/>
@@ -85,15 +82,16 @@
 import { computed, defineComponent, PropType } from '@vue/composition-api'
 import { ACTION_CATALOG, Loadout } from '../action/Loadout'
 import { ACTION_BUTTONS } from '../GamepadSettings'
-import { BattleStatus, SPECIAL_COOLDOWN_FRAMES } from '../stage/Stage'
+import type { BattleStatus } from '../stage/Stage'
 import type { EnemyType } from '../stage/master/StageMasterBase'
 import ActionIcon from './ActionIcon.vue'
 import FrameHud from './FrameHud.vue'
+import StaminaGauge from './StaminaGauge.vue'
 
 const enemyNames: Record<EnemyType, string> = { witch: 'ウィッチ', student: '学生', slime: 'スライム', bat: 'コウモリ' }
 
 export default defineComponent({
-  components: { ActionIcon, FrameHud },
+  components: { ActionIcon, FrameHud, StaminaGauge },
   props: {
     battle: { type: Object as PropType<BattleStatus>, required: true },
     loadout: { type: Object as PropType<Loadout>, required: true }
@@ -109,7 +107,7 @@ export default defineComponent({
         specialLevel, unlocked: specialLevel > 0 && level >= specialLevel
       }
     }))
-    return { slots, enemyNames, cooldown: SPECIAL_COOLDOWN_FRAMES }
+    return { slots, enemyNames }
   }
 })
 </script>
@@ -118,11 +116,11 @@ export default defineComponent({
 .hud {
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: 92px 46px 320px 38px repeat(2, 72px);
+  grid-template-rows: 124px 42px 308px 38px repeat(2, 68px);
   align-items: center;
   align-content: space-between;
   height: 100%;
-  padding: 20px 22px;
+  padding: 16px 22px;
   background-color: #101430;
   background-image: radial-gradient(ellipse at center, #28366566 0%, #0a0e2466 70%),
     linear-gradient(45deg, #202649 25%, transparent 25%, transparent 75%, #202649 75%),
@@ -139,6 +137,7 @@ export default defineComponent({
   align-items: center;
 }
 .player, .target { gap: 26px; padding: 0 10px; }
+.player .meter { height: 15px; margin-top: 8px; }
 .portrait {
   width: 84px;
   height: 84px;
@@ -202,6 +201,7 @@ h2 {
   grid-template-rows: 1fr 1fr;
   justify-content: space-between;
   padding: 0 6px;
+  &.burnout .slot { filter: grayscale(.85); opacity: .65; }
 }
 .compass {
   position: absolute;
@@ -246,23 +246,6 @@ h2 {
     -webkit-text-fill-color: #151433;
     text-shadow: none;
   }
-  &.ready::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: white;
-    box-shadow: 0 0 10px 3px #bcffff;
-    pointer-events: none;
-    animation: sp-ready 1.8s ease-in-out infinite;
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-      opacity: .1;
-    }
-  }
-}
-@keyframes sp-ready {
-  0%, 100% { opacity: 0; }
-  50% { opacity: .17; }
 }
 .icon { margin-top: 6px; width: 64px; height: 64px; filter: drop-shadow(2px 4px 0 #070922); }
 .dash { margin-top: 3px; }
@@ -291,17 +274,20 @@ h2 {
   min-height: 18px;
   color: #c0c7e3;
 }
-.special { font: bold 15px monospace; color: #85fffb; }
+.special {
+  color: #85fffb;
+  &.used { color: #ffbb63; }
+  &::before, &::after {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: currentColor;
+    transform: rotate(45deg);
+  }
+}
 .locked {
   background: repeating-linear-gradient(-45deg, #141b38 0 4px, #202847 4px 8px);
   box-shadow: inset 0 0 0 1px #4c577a;
-}
-.track {
-  flex: 1;
-  background: #07081c;
-  border: 2px solid #8896b5;
-  padding: 2px;
-  i { display: block; height: 8px; background: linear-gradient(#d0fffa 25%, #47e8de 25%, #47e8de 70%, #009fab 70%); }
 }
 .target {
   padding: 0 14px;

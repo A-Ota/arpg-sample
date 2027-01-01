@@ -23,9 +23,9 @@ export type MeleeWeaponSpec = WeaponHit & {
 }
 
 // 投げナイフは弾、近接攻撃は持ち主を吹き飛ばしの起点にする
-export function applyWeaponHit (weapon: Actor, other: Actor, attacker: Actor, hit: WeaponHit): void {
+export function applyWeaponHit (weapon: Actor, other: Actor, attacker: Actor, hit: WeaponHit, ctx: ActionContext): void {
   spawnHitMark(weapon, other, hit.sound)
-  getStage().comboSystem.recordHit(other)
+  getStage().comboSystem.recordHit(other, ctx)
   other.interrupt(new DamagedRoutine(hit.damage, hit.damageType))
   if (hit.knockBack) other.interrupt(new KnockBackRoutine(attacker, hit.knockBack))
   getStage().hitStop(hit.hitStop)
@@ -63,7 +63,6 @@ export class MeleeWeaponRoutine extends RoutineBase {
   onHit (other: Actor): void {
     if (this.hitActors.has(other)) return
     this.hitActors.add(other)
-    this.ctx.hit = true
-    applyWeaponHit(this.actor, other, this.ctx.actor, this.hit)
+    applyWeaponHit(this.actor, other, this.ctx.actor, this.hit, this.ctx)
   }
 }

@@ -63,15 +63,23 @@ export class Dir8Appearance extends AppearanceBase {
       this.drawWarp(this.state.warpProgress ?? 0)
     }
     const remaining = this.state.specialChargeFrames
+    const stage = getStage()
+    const stamina = stage.battle.stamina
+    const burnout = this.actor === stage.player && stamina.burnout
+    if (!remaining && this.actor.flashColor == null && !burnout) {
+      if (this.effect) this.effect.visible = false
+      return
+    }
+    const effect = this.prepareEffect()
     if (remaining) {
       // 歩行アニメが停止中でも、キャンセルで変えた向きを発動演出の最初から反映する
       this.body.texture = this.currentTexture()
-      this.prepareEffect().drawCharge(SPECIAL_CHARGE_FRAMES - remaining, SPECIAL_CHARGE_FRAMES)
+      effect.drawCharge(SPECIAL_CHARGE_FRAMES - remaining, SPECIAL_CHARGE_FRAMES)
     } else if (this.actor.flashColor != null) {
-      this.prepareEffect().drawFlash(this.actor.flashColor)
-    } else if (this.effect) {
-      this.effect.visible = false
+      effect.drawFlash(this.actor.flashColor)
     }
+    // 最後の必殺技の発動中や被弾中も、回復の進みに合わせて表示を続ける
+    if (burnout) effect.drawBurnout(stamina.points)
   }
   private drawWarp (progress: number): void {
     // 体と同じコマを背後に重ねる。影やデバッグ用の判定は複製しない

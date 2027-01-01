@@ -48,8 +48,8 @@ export function* swingRod (actor: Actor, state: Dir8State, release: (origin: Poi
 }
 
 // 命中通知はその魔法を放ったときの行動にだけ返す
-export function castSpell (ctx: ActionContext, release: (origin: PointData, onHit: () => void) => void): Generator<void, void, unknown> {
+export function castSpell (ctx: ActionContext, release: (origin: PointData, onHit: (enemy: Actor) => void) => void): Generator<void, void, unknown> {
   return swingRod(ctx.actor, ctx.state, origin => {
-    release(origin, () => { ctx.hit = true })
+    release(origin, enemy => getStage().comboSystem.recordHit(enemy, ctx))
   }, () => { ctx.cancelable = true })
 }

@@ -29,7 +29,7 @@ const WITCH_FIREBALL = { ...FIREBALL, ...WITCH_FLIGHT }
 const WITCH_FIREWALL = { ...FIREWALL, ...WITCH_FLIGHT }
 
 type FireCast =
-  | { group: 'playerShot', origin: PointData, wall: boolean, onHit: () => void }
+  | { group: 'playerShot', origin: PointData, wall: boolean, onHit: (enemy: Actor) => void }
   | { group: 'enemyShot', origin: PointData, wall: boolean }
 
 export function shootFire (caster: Actor, [dx, dy]: [number, number], cast: FireCast): void {
@@ -90,10 +90,7 @@ class FireballRoutine extends RoutineBase {
       this.nextHit.set(other, this.frame + WALL_HIT_INTERVAL)
     }
     spawnHitMark(this.actor, other)
-    if (this.cast.group === 'playerShot') {
-      this.cast.onHit()
-      getStage().comboSystem.recordHit(other)
-    }
+    if (this.cast.group === 'playerShot') this.cast.onHit(other)
     other.interrupt(new DamagedRoutine(this.spec.damage))
     other.interrupt(new KnockBackRoutine(this.actor, 'normal', this.cast.origin))
     getStage().hitStop(6)

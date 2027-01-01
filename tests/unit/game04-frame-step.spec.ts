@@ -100,18 +100,27 @@ describe('F3 の一時停止と F4 のコマ送り', () => {
     expect(stage.battle.frameInfo?.action).toMatchObject({ motion: 1, total: 30, hit: false })
   })
 
-  it('必殺技の発動停止と待ち時間は F4 の回数分だけ進み、槍はモーション 7F 目に現れる', () => {
+  it('スタミナを使い切った攻撃では受付時間になってもキャンセル不可と表示する', () => {
+    stage.battle.stamina.points = 1
+    tick(KEY_CODE_PAUSE)
+    key(KEY_CODE_A)
+    for (let i = 0; i < 15; i++) tick(KEY_CODE_STEP)
+    expect(stage.battle.stamina).toEqual({ points: 14, burnout: true })
+    expect(stage.battle.frameInfo?.action).toMatchObject({ motion: 15, cancelable: false })
+  })
+
+  it('必殺技の発動停止とスタミナ回復は F4 の回数分だけ進み、槍はモーション 7F 目に現れる', () => {
     stage.actions.A = ACTION_CATALOG.spear.build(3)
     tick(KEY_CODE_PAUSE)
     key(KEY_CODE_SPECIAL)
     key(KEY_CODE_A)
     tick(KEY_CODE_STEP)
-    const cooldown = stage.battle.cooldowns.A
+    const points = stage.battle.stamina.points
     for (let i = 0; i < 19; i++) {
       tick()
       tick(KEY_CODE_STEP)
     }
-    expect(stage.battle.cooldowns.A).toBe(cooldown - 19)
+    expect(stage.battle.stamina.points).toBe(points + 19)
     expect(stage.battle.frameInfo?.action).toMatchObject({ charging: true, motion: 0 })
     for (let i = 0; i < 6; i++) tick(KEY_CODE_STEP)
     expect(stage.battle.frameInfo?.action?.sprite).toBeUndefined()

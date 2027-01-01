@@ -7,7 +7,7 @@ const RADIUS = 54
 const CENTER_HEIGHT = 8
 const GOLD = 0xFFB624
 
-// 被弾と必殺技の発動演出。影と当たり判定の表示に影響しないように、体の絵だけを光らせる
+// 被弾・必殺技・バーンアウトの演出。影と当たり判定の表示に影響しないように、体の絵だけを光らせる
 export class CharacterEffect extends PIXI.Graphics {
   private readonly flash: PIXI.Texture
 
@@ -29,6 +29,24 @@ export class CharacterEffect extends PIXI.Graphics {
     this.flash.frame.copyFrom(this.body.texture.frame)
     this.flash.updateUvs()
     this.texture(this.flash, color, -this.flash.width / 2, this.body.y - this.y - this.flash.height)
+  }
+
+  // 頭上で空の電池が上下し、両肩から小さな煙が上がる
+  drawBurnout (frame: number): void {
+    for (let i = 0; i < 4; i++) {
+      const age = (frame + i * 12) % 48
+      const side = i % 2 ? 1 : -1
+      const x = side * Math.round(10 + age / 12 + 2 * Math.sin(age / 6))
+      const y = 2 - Math.floor(age / 2)
+      const alpha = 1 - age / 48
+      this.rect(x - 2, y - 1, 5, 4).fill({ color: 0x473553, alpha })
+      this.rect(x - 1, y - 2, 3, 3).fill({ color: 0xC2B0C6, alpha })
+    }
+    const y = -27 + Math.round(Math.sin(frame * Math.PI / 30))
+    this.rect(-8, y, 15, 9).rect(7, y + 2, 2, 5).fill(0x211531)
+    this.rect(-7, y + 1, 13, 7).rect(6, y + 3, 2, 3).fill(0xFFB461)
+    this.rect(-6, y + 2, 11, 5).fill(0x491C34)
+    this.rect(-5, y + 3, 2, 3).fill(frame % 60 < 30 ? 0xFF523E : 0xFFBA63)
   }
 
   drawCharge (frame: number, duration: number): void {

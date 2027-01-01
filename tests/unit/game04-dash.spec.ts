@@ -1,4 +1,5 @@
 import './game04-stage-mocks'
+import { MAX_STAMINA, STAMINA_PER_SEGMENT } from '@/game/04/system/Stamina'
 import type { Application } from 'pixi.js'
 import { ACTION_CATALOG, actionResources, assignAction, equipActions, initialLoadout } from '@/game/04/action/Loadout'
 import { Actor } from '@/game/04/actor/Actor'
@@ -11,7 +12,7 @@ import { Field } from '@/game/04/stage/Field'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
 import {
   KEY_CODE_A, KEY_CODE_B, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_UP, KEY_CODE_X,
-  KEY_CODE_Y, SPECIAL_COOLDOWN_FRAMES, Stage
+  KEY_CODE_Y, Stage
 } from '@/game/04/stage/Stage'
 import type { Dir8State } from '@/game/04/Util'
 
@@ -57,6 +58,7 @@ describe('ダッシュと衝撃波', () => {
 
   it('通常は 6F 構え、Lv.3 では等速 16F と減速 4F の後に 8F 動けない', () => {
     advance(1, KEY_CODE_Y, KEY_CODE_RIGHT)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT)
     advance(5, KEY_CODE_X, KEY_CODE_DOWN)
     expect(state.dash).toBe('ready')
     expect(player.x).toBe(96)
@@ -75,17 +77,45 @@ describe('ダッシュと衝撃波', () => {
     expect(shots()).toHaveLength(0)
     advance(1, undefined, KEY_CODE_LEFT)
     expect(player.x).toBeCloseTo(stop - 1.5)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT + 34)
+  })
+
+  it('ジャンプは開始時に 1 目盛り消費し、残量不足でも着地まで続く', () => {
+    const { stamina } = stage.battle
+    advance(1, KEY_CODE_X)
+    expect(stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT)
+    advance(40)
+    stamina.points = STAMINA_PER_SEGMENT / 2
+    advance(1, KEY_CODE_X)
+    expect(stamina).toEqual({ points: 0, burnout: true })
+    expect(state.jumpHeight).toBe(4)
+    advance(40)
+    expect(state.jumpHeight).toBe(0)
+    expect(player.holdsPitFall()).toBe(false)
+    advance(1, KEY_CODE_Y, KEY_CODE_RIGHT)
+    expect(state.dash).toBeUndefined()
+    expect(player.x).toBe(97.5)
   })
 
   it('走行から方向を変えて攻撃すると、慣性は元の向きに残り、走行アニメは終わる', () => {
     advance(7, KEY_CODE_Y, KEY_CODE_RIGHT)
     advance(1, KEY_CODE_A, KEY_CODE_DOWN)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT + 7)
     expect(state.dash).toBeUndefined()
     expect(player.invincible).toBe(false)
     expect(state.direction).toBe(2)
     expect(player.x).toBe(105)
     expect(player.y).toBe(120)
     expect(shots()[0].rotation).toBeCloseTo(Math.PI)
+  })
+
+  it('残り 1 目盛り未満でダッシュを通常攻撃にキャンセルしてもバーンアウトしない', () => {
+    const { stamina } = stage.battle
+    stamina.points = STAMINA_PER_SEGMENT + 1
+    advance(7, KEY_CODE_Y, KEY_CODE_RIGHT)
+    advance(1, KEY_CODE_B)
+    expect(state.attacking).toBe(true)
+    expect(stamina).toEqual({ points: 9, burnout: false })
   })
 
   it('被弾で走行が終わり、のけぞりから復帰しても走り続けない', () => {
@@ -112,7 +142,7 @@ describe('ダッシュと衝撃波', () => {
   it('発動時の斜め入力を保持し、20F の発動停止後にその方向へ移動して判定を出す', () => {
     advance(1, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_DOWN, KEY_CODE_RIGHT)
     expect(state.direction).toBe(3)
-    expect(stage.battle.cooldowns.Y).toBe(SPECIAL_COOLDOWN_FRAMES)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT)
     advance(19)
     expect(player.x).toBe(96)
     expect(shots()).toHaveLength(0)
@@ -158,7 +188,7 @@ describe('ダッシュと衝撃波', () => {
   })
 
   it.each(['longSword', 'knife', 'spear', 'largeSword', 'fireball', 'thunderbolt'] as const)(
-    '空振り中の SP ダッシュから %s を出すと無敵のまま攻撃方向に滑る', id => {
+    '空振り中の SP ダッシュから %s を出すと追加消費なしで無敵のまま攻撃方向に滑る', id => {
       stage.actions.A = ACTION_CATALOG[id].build(1)
       advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
       const [wave] = shots()
@@ -171,8 +201,7 @@ describe('ダッシュと衝撃波', () => {
       expect(state.direction).toBe(2)
       expect(player.x).toBe(120)
       expect(player.y).toBe(126)
-      expect(stage.battle.cooldowns.A).toBe(0)
-      expect(stage.battle.cooldowns.Y).toBe(SPECIAL_COOLDOWN_FRAMES - 24)
+      expect(stage.battle.stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT + 24)
       const startup = { longSword: 0, knife: 0, spear: 6, largeSword: 0, fireball: 7, thunderbolt: 7 }
       const motion = { longSword: 25, knife: 17, spear: 31, largeSword: 55, fireball: 30, thunderbolt: 30 }
       advance(startup[id])
@@ -206,9 +235,11 @@ describe('ダッシュと衝撃波', () => {
     advance(21, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
     expect(enemy.status?.hp).toBe(2)
     expect(stage.hitStopFrame).toBe(4)
+    const onHit = stage.battle.stamina.points
     advance(4, KEY_CODE_B)
     expect(state.dash).toBe('run')
     advance(1)
+    expect(stage.battle.stamina.points).toBe(onHit)
     expect(state.dash).toBeUndefined()
     expect(state.attacking).toBe(true)
     expect(player.invincible).toBe(true)
@@ -230,6 +261,7 @@ describe('ダッシュと衝撃波', () => {
   it('SP ダッシュの硬直が明けてから出す通常攻撃に無敵や慣性は付かない', () => {
     advance(44, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
     advance(1, KEY_CODE_B, KEY_CODE_LEFT)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - 2 * STAMINA_PER_SEGMENT + 44)
     expect(state.attacking).toBe(true)
     expect(state.direction).toBe(4)
     expect(player.invincible).toBe(false)
@@ -261,6 +293,7 @@ describe('ダッシュと衝撃波', () => {
   it('空振り中の SP ダッシュからジャンプすると、着地まで無敵が続く', () => {
     advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
     advance(1, KEY_CODE_X, KEY_CODE_DOWN)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - 2 * STAMINA_PER_SEGMENT + 24)
     expect(state.jumpHeight).toBe(4)
     expect(player.x).toBe(120)
     expect(player.y).toBe(126)
@@ -275,7 +308,7 @@ describe('ダッシュと衝撃波', () => {
     expect(player.invincible).toBe(false)
   })
 
-  it('SP ダッシュが空振りでも他の必殺技を発動でき、両方の再使用待ちが残る', () => {
+  it('SP ダッシュが空振りでも他の必殺技へキャンセルでき、合計 1.5 目盛り消費する', () => {
     stage.actions.A = ACTION_CATALOG.longSword.build(3)
     advance(24, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_RIGHT)
     advance(1, KEY_CODE_A, KEY_CODE_SPECIAL, KEY_CODE_DOWN)
@@ -284,8 +317,7 @@ describe('ダッシュと衝撃波', () => {
     expect(player.passThroughActors).toBe(false)
     expect(player.invincible).toBe(true)
     expect(shots()).toHaveLength(0)
-    expect(stage.battle.cooldowns.A).toBe(SPECIAL_COOLDOWN_FRAMES)
-    expect(stage.battle.cooldowns.Y).toBe(SPECIAL_COOLDOWN_FRAMES - 24)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - 1.5 * STAMINA_PER_SEGMENT + 24)
     advance(20)
     expect(player.y).toBe(128)
     expect(shots()).toHaveLength(1)
@@ -306,7 +338,7 @@ describe('ダッシュと衝撃波', () => {
     advance(1, KEY_CODE_Y, KEY_CODE_SPECIAL, KEY_CODE_DOWN)
     expect(state.dash).toBe('run')
     expect(player.x).toBe(105)
-    expect(stage.battle.cooldowns.Y).toBe(0)
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT + 7)
   })
 
   it('突進中に穴へ落ちたら、すり抜け・無敵・衝撃波を即座に解除する', () => {

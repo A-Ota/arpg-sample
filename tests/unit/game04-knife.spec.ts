@@ -1,4 +1,5 @@
 import './game04-stage-mocks'
+import { MAX_STAMINA, STAMINA_PER_SEGMENT } from '@/game/04/system/Stamina'
 import { equipActions, initialLoadout } from '@/game/04/action/Loadout'
 import { Application, Text } from 'pixi.js'
 import { calcMoveXY, Dir8State } from '@/game/04/Util'
@@ -8,7 +9,7 @@ import { PlayerRoutine } from '@/game/04/routine/actor/PlayerRoutine'
 import { EmptyRoutine } from '@/game/04/routine/EmptyRoutine'
 import { Field } from '@/game/04/stage/Field'
 import { CHARACTER_HIT_CIRCLES } from '@/game/04/stage/master/StageMasterBase'
-import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, SPECIAL_COOLDOWN_FRAMES, Stage } from '@/game/04/stage/Stage'
+import { KEY_CODE_A, KEY_CODE_B, KEY_CODE_DOWN, KEY_CODE_LEFT, KEY_CODE_RIGHT, KEY_CODE_SPECIAL, KEY_CODE_X, KEY_CODE_Y, Stage } from '@/game/04/stage/Stage'
 
 describe('長剣とナイフの連撃・必殺技', () => {
   let stage: Stage
@@ -93,19 +94,57 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(stage.battle.targets[1]).toBe(first.status)
   })
 
-  it('必殺技を発動した武器だけ再使用を待ち、一時停止中は計時しない', () => {
+  it('同じ必殺技を硬直明けに再び出せて、一時停止中はスタミナも回復しない', () => {
     frame(KEY_CODE_B, true)
-    expect(stage.battle.cooldowns).toEqual({ A: 0, B: SPECIAL_COOLDOWN_FRAMES, X: 0, Y: 0 })
+    const { stamina } = stage.battle
+    expect(stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT)
     stage.paused = true
     advance(10)
+    expect(stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT)
     stage.paused = false
-    advance(SPECIAL_COOLDOWN_FRAMES - 2)
-    frame(KEY_CODE_B, true)
-    expect(stage.battle.cooldowns.B).toBe(1)
-    expect(state.specialChargeFrames).toBeFalsy()
+    advance(47)
     frame(KEY_CODE_B, true)
     expect(state.specialChargeFrames).toBe(20)
-    expect(stage.battle.cooldowns.B).toBe(SPECIAL_COOLDOWN_FRAMES)
+    expect(stamina.points).toBe(MAX_STAMINA - 2 * STAMINA_PER_SEGMENT + 48)
+  })
+
+  it.each([false, true])('残り半目盛りでも攻撃が最後まで出て、満タンまで歩行だけできる（SP %s）', sp => {
+    const { stamina } = stage.battle
+    stamina.points = STAMINA_PER_SEGMENT / 2
+    const enemy = target(32)
+    frame(KEY_CODE_B, sp)
+    expect(stamina).toEqual({ points: 0, burnout: true })
+    advance(6)
+    frame(KEY_CODE_B) // 通常攻撃の命中後も次の段は出せない
+    advance(73)
+    expect(enemy.status?.hp).toBe(sp ? 3 : 4)
+    // バーンアウト中も、命中から最後ののけぞりが切れるまでは回復しない
+    expect(stamina.points).toBe(80 - (sp ? 37 : 25))
+    advance(MAX_STAMINA - stamina.points - 6)
+    directions = [KEY_CODE_RIGHT]
+    frame(KEY_CODE_X)
+    frame(KEY_CODE_Y)
+    frame(KEY_CODE_A, true)
+    frame(KEY_CODE_B)
+    expect(stamina.burnout).toBe(true)
+    expect(stage.actionLog).toBeUndefined()
+    expect(player.x).toBe(166)
+    directions = []
+    frame(KEY_CODE_A)
+    expect(stamina.points).toBe(MAX_STAMINA - 1)
+    frame()
+    expect(stamina).toEqual({ points: MAX_STAMINA, burnout: false })
+    expect(stage.actionLog).toBeUndefined()
+    frame(KEY_CODE_B)
+    expect(stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT)
+    expect(shots()).toHaveLength(1)
+  })
+
+  it('残りちょうど 1 目盛りを使い切ってもバーンアウトする', () => {
+    const { stamina } = stage.battle
+    stamina.points = STAMINA_PER_SEGMENT - 1 // 発動フレームの回復でちょうど 1 目盛り
+    frame(KEY_CODE_A)
+    expect(stamina).toEqual({ points: 0, burnout: true })
   })
 
   it.each([KEY_CODE_A, KEY_CODE_B])('2 撃目（キー %i）は先行入力後に変えた方向へ踏み込み、武器も同じ方向を向く', key => {
@@ -118,6 +157,8 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(state.direction).toBe(8)
     directions = [KEY_CODE_RIGHT]
     frame()
+    // 2 撃目では消費せず、初撃の命中時から残量を保つ
+    expect(stage.battle.stamina.points).toBe(MAX_STAMINA - STAMINA_PER_SEGMENT + (key === KEY_CODE_A ? 8 : 6))
     expect(state.direction).toBe(6)
     expect(player.x).toBe(key === KEY_CODE_A ? 165 : 161)
     expect(player.y).toBe(160)
@@ -187,13 +228,18 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(shots()).toHaveLength(0)
   })
 
-  it('1 撃目の命中から直接必殺技に繋がる', () => {
+  it.each([0.75, 0.5, 0.25])('初撃から残り %f 目盛りで必殺技に繋ぎ、使い切った場合だけバーンアウトする', remaining => {
     target(32)
+    const { stamina } = stage.battle
+    // 初撃で 1 目盛りを消費し、命中までの 7F 分だけ回復する
+    stamina.points = (1 + remaining) * STAMINA_PER_SEGMENT - 7
     frame(KEY_CODE_B)
     advance(6)
     frame(KEY_CODE_B, true)
     advance(8)
     expect(state.specialChargeFrames).toBe(20)
+    expect(stamina.points).toBe(Math.max(0, remaining - 0.5) * STAMINA_PER_SEGMENT)
+    expect(stamina.burnout).toBe(remaining <= 0.5)
     expect(shots()).toHaveLength(0)
   })
 
@@ -207,8 +253,11 @@ describe('長剣とナイフの連撃・必殺技', () => {
     }
     expect(enemy.status?.hp).toBe(5 - count * 2)
     expect(stage.hitStopFrame).toBe(6)
+    const before = stage.battle.stamina.points
     frame(KEY_CODE_B, true)
+    expect(stage.battle.stamina.points).toBe(before)
     advance(12)
+    expect(stage.battle.stamina.points).toBe(before - STAMINA_PER_SEGMENT / 2)
     expect(state.specialChargeFrames).toBe(20)
     expect(shots()).toHaveLength(0)
     advance(20)
@@ -229,6 +278,35 @@ describe('長剣とナイフの連撃・必殺技', () => {
     expect(state.specialChargeFrames).toBe(20)
     advance(28)
     expect(enemy.status?.hp).toBe(5 - count - 2)
+  })
+
+  it('長剣 SP → ナイフ SP → 長剣 SP は 3 手目を拒否し、コンボ終了後は再び使える', () => {
+    const { stamina, combo } = stage.battle
+    target(32)
+    frame(KEY_CODE_A, true)
+    advance(28)
+    expect(combo.usedSpecials).toEqual(['A'])
+    const onHit = stamina.points
+    frame(KEY_CODE_B, true)
+    advance(12)
+    expect(state.specialChargeFrames).toBe(20)
+    expect(combo.usedSpecials).toEqual(['A', 'B'])
+    const afterCancel = onHit - STAMINA_PER_SEGMENT / 2
+    expect(stamina.points).toBe(afterCancel)
+    advance(45)
+    expect(stage.actionLog?.snapshot()).toMatchObject({ hit: true, cancelable: true })
+    frame(KEY_CODE_A, true)
+    expect(state.specialChargeFrames).toBe(0)
+    expect(stamina.points).toBe(afterCancel)
+    for (let i = 0; combo.active && i < 40; i++) frame()
+    expect(combo).toEqual({ active: false, usedSpecials: [] })
+    expect(stamina.points).toBe(afterCancel)
+    frame()
+    expect(stamina.points).toBe(afterCancel + 1)
+    advance(15)
+    expect(stage.actionLog).toBeUndefined()
+    frame(KEY_CODE_A, true)
+    expect(state.specialChargeFrames).toBe(20)
   })
 
   it('長剣の必殺技から投げナイフに繋ぐと、長剣は消え、無敵は途切れず投げナイフ終了時に解ける', () => {
