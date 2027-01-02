@@ -34,7 +34,6 @@ module.exports = {
   transpileDependencies: [
     'pixi.js',
     '@pixi/tilemap',
-    '@pixi/sound',
-    'pixi-ease'
+    '@pixi/sound'
   ]
 }
