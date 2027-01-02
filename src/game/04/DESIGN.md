@@ -83,7 +83,13 @@ SP ダッシュから直接出した行動は、ジャンプも含めて硬直�
 - **経過** はモーションに SP 発動停止とヒットストップを加えたゲーム内フレーム数。F2 のスローや F3 の一時停止による実時間の変化は含めない。
 - **近接判定** は `addMeleeWeapon` で登録した武器に攻撃判定があった区間。モーションの最初を 1F とし、飛び道具の残存時間は含めない。
 
-## Tiled でベルトコンベアーと移動床を配置する
+## Tiled でマップを編集する
+
+森、下水道、トレーニング 00〜03 のマップは [map/](../../../public/images/game/04/map/) 直下に置き、外部タイルセット [mapchip.json](../../../public/images/game/04/map/mapchip.json) と [collision.json](../../../public/images/game/04/map/collision.json) を共有する。
+
+トレーニング用のチップは [mapchip.png](../../../public/images/game/04/map/mapchip.png) の右上、(768, 0) px から 16 列 × 19 行に配置している。1 マスは 16 × 16 px。地形ブラシ「壁・上面」「床・赤ライン」と、橙・青のランプのアニメーションは `mapchip.json` で設定する。
+
+### ベルトコンベアーと移動床を配置する
 
 - [森](../../../public/images/game/04/map/forest.json)（`#/game/04/stage/4`）では、開始位置から右（L）へ歩いてから下（K）へ進むと蓮の葉に乗れる。葉は南北に片道 128px を往復し、両岸で 150F 待つ。
 - [下水道](../../../public/images/game/04/map/sewers.json)（`#/game/04/stage/5`）では、開始位置から上（I）に歩くと木製の移動床、右下（K＋L）に歩くとベルトコンベアーに乗れる。

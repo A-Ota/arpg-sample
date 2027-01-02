@@ -2,9 +2,9 @@ import './game04-stage-mocks'
 import { Application, Assets } from 'pixi.js'
 import { Stage } from '@/game/04/stage/Stage'
 import { SPAWN_INTERVAL } from '@/game/04/stage/master/StageMasterSurvival'
-import training00 from '../../public/images/game/04/map/training/training-00.json'
-import training01 from '../../public/images/game/04/map/training/training-01.json'
-import training02 from '../../public/images/game/04/map/training/training-02.json'
+import training00 from '../../public/images/game/04/map/training-00.json'
+import training01 from '../../public/images/game/04/map/training-01.json'
+import training02 from '../../public/images/game/04/map/training-02.json'
 
 // 描画を省き、実際のマップの壁・穴を使って入口からの追跡を確認する
 jest.doMock('@pixi/tilemap', () => ({}))
@@ -26,7 +26,10 @@ describe('トレーニングの入口と障害物', () => {
       .mockReturnValueOnce({})
       .mockReturnValueOnce({ tilecount: 0 })
     stage.master.start(stage)
-    expect(get).toHaveBeenCalledWith('/arpg-sample/images/game/04/map/training/training-' + no + '.json')
+    const mapDir = '/arpg-sample/images/game/04/map/'
+    expect(get).toHaveBeenCalledWith(mapDir + 'training-' + no + '.json')
+    expect(get).toHaveBeenCalledWith(mapDir + 'mapchip.png')
+    expect(get).toHaveBeenCalledWith(mapDir + 'mapchip.json')
     expect(enemies()).toHaveLength(0)
     if (stage.player) stage.player.invincible = true
   }

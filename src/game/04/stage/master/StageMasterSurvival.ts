@@ -1,16 +1,10 @@
-import * as PIXI from "pixi.js"
-import { CHARACTER_HIT_CIRCLES, spritesheet, StageMasterBase } from "./StageMasterBase"
+import { CHARACTER_HIT_CIRCLES, StageMasterBase } from "./StageMasterBase"
 import type { Stage } from "../Stage"
 import { SURVIVAL_COUNT, TrainingMap } from "./TrainingMaps"
 import { Actor } from "../../actor/Actor"
-import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
+import { Dir8Appearance } from "../../appearance/Dir8Appearance"
 import { circlesOverlap } from "../../Util"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
-
-// Tiled で作ったマップ（JSON）と、そのマップチップ画像
-const MAP_DIR = '/arpg-sample/images/game/04/map/training/'
-const MAP_CHIP_URL = MAP_DIR + 'mapchip.png'
-const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
 // プレイヤーの最大 HP
 const PLAYER_HP = 10
@@ -23,28 +17,14 @@ const MAX_ENEMIES = 12
 
 // トレーニング。各マップの通路から敵が順に入ってくる
 export class StageMasterSurvival extends StageMasterBase {
-  readonly mapUrl: string
+  protected readonly mapName: string
 
   constructor (private readonly training: TrainingMap) {
     super(String(training.id))
-    this.mapUrl = MAP_DIR + 'training-' + training.no + '.json'
-  }
-  resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
-    return [
-      ...this.enemyResources(),
-      spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
-      spritesheet('/arpg-sample/images/game/04/actor/zundamon.json'),
-      spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
-      spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
-      spritesheet(SPIKES_URL),
-      MAP_CHIP_URL,
-      MAP_DIR + 'mapchip.json',
-      SHADOW_TEXTURE_URL
-    ]
+    this.mapName = 'training-' + training.no
   }
   setupField (stage: Stage): void {
     stage.battle.survivalCount = SURVIVAL_COUNT
-    stage.field.loadTiledMap(this.mapUrl, MAP_CHIP_URL)
     {
       const dir8State = { direction: 2 }
       const status = { hp: PLAYER_HP, maxHp: PLAYER_HP }

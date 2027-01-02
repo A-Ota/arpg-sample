@@ -248,6 +248,131 @@
       ]
     },
     {
+      "id": 944,
+      "animation": [
+        {
+          "tileid": 944,
+          "duration": 100
+        },
+        {
+          "tileid": 949,
+          "duration": 100
+        },
+        {
+          "tileid": 950,
+          "duration": 100
+        },
+        {
+          "tileid": 951,
+          "duration": 100
+        },
+        {
+          "tileid": 952,
+          "duration": 100
+        },
+        {
+          "tileid": 953,
+          "duration": 100
+        },
+        {
+          "tileid": 954,
+          "duration": 100
+        },
+        {
+          "tileid": 955,
+          "duration": 100
+        },
+        {
+          "tileid": 956,
+          "duration": 100
+        },
+        {
+          "tileid": 957,
+          "duration": 100
+        },
+        {
+          "tileid": 958,
+          "duration": 100
+        },
+        {
+          "tileid": 959,
+          "duration": 100
+        },
+        {
+          "tileid": 958,
+          "duration": 100
+        },
+        {
+          "tileid": 957,
+          "duration": 100
+        },
+        {
+          "tileid": 956,
+          "duration": 100
+        },
+        {
+          "tileid": 955,
+          "duration": 100
+        },
+        {
+          "tileid": 954,
+          "duration": 100
+        },
+        {
+          "tileid": 953,
+          "duration": 100
+        },
+        {
+          "tileid": 952,
+          "duration": 100
+        },
+        {
+          "tileid": 951,
+          "duration": 100
+        },
+        {
+          "tileid": 950,
+          "duration": 100
+        },
+        {
+          "tileid": 949,
+          "duration": 100
+        },
+        {
+          "tileid": 944,
+          "duration": 100
+        },
+        {
+          "tileid": 948,
+          "duration": 100
+        },
+        {
+          "tileid": 947,
+          "duration": 100
+        },
+        {
+          "tileid": 946,
+          "duration": 100
+        },
+        {
+          "tileid": 945,
+          "duration": 100
+        },
+        {
+          "tileid": 946,
+          "duration": 100
+        },
+        {
+          "tileid": 947,
+          "duration": 100
+        },
+        {
+          "tileid": 948,
+          "duration": 100
+        }
+      ]
+    },
+    {
       "id": 1037,
       "animation": [
         {
@@ -596,6 +721,283 @@
         {
           "tileid": 2572,
           "duration": 334
+        }
+      ]
+    },
+    {
+      "id": 1200,
+      "animation": [
+        {
+          "tileid": 1200,
+          "duration": 100
+        },
+        {
+          "tileid": 1204,
+          "duration": 100
+        },
+        {
+          "tileid": 1203,
+          "duration": 100
+        },
+        {
+          "tileid": 1202,
+          "duration": 100
+        },
+        {
+          "tileid": 1201,
+          "duration": 100
+        },
+        {
+          "tileid": 1202,
+          "duration": 100
+        },
+        {
+          "tileid": 1203,
+          "duration": 100
+        },
+        {
+          "tileid": 1204,
+          "duration": 100
+        },
+        {
+          "tileid": 1200,
+          "duration": 100
+        },
+        {
+          "tileid": 1205,
+          "duration": 100
+        },
+        {
+          "tileid": 1206,
+          "duration": 100
+        },
+        {
+          "tileid": 1207,
+          "duration": 100
+        },
+        {
+          "tileid": 1208,
+          "duration": 100
+        },
+        {
+          "tileid": 1209,
+          "duration": 100
+        },
+        {
+          "tileid": 1210,
+          "duration": 100
+        },
+        {
+          "tileid": 1211,
+          "duration": 100
+        },
+        {
+          "tileid": 1212,
+          "duration": 100
+        },
+        {
+          "tileid": 1213,
+          "duration": 100
+        },
+        {
+          "tileid": 1214,
+          "duration": 100
+        },
+        {
+          "tileid": 1215,
+          "duration": 100
+        },
+        {
+          "tileid": 1214,
+          "duration": 100
+        },
+        {
+          "tileid": 1213,
+          "duration": 100
+        },
+        {
+          "tileid": 1212,
+          "duration": 100
+        },
+        {
+          "tileid": 1211,
+          "duration": 100
+        },
+        {
+          "tileid": 1210,
+          "duration": 100
+        },
+        {
+          "tileid": 1209,
+          "duration": 100
+        },
+        {
+          "tileid": 1208,
+          "duration": 100
+        },
+        {
+          "tileid": 1207,
+          "duration": 100
+        },
+        {
+          "tileid": 1206,
+          "duration": 100
+        },
+        {
+          "tileid": 1205,
+          "duration": 100
+        }
+      ]
+    }
+  ],
+  "wangsets": [
+    {
+      "name": "壁・上面",
+      "type": "edge",
+      "tile": 377,
+      "colors": [
+        {
+          "color": "#ffce37",
+          "name": "黄ライン",
+          "tile": 377,
+          "probability": 1
+        }
+      ],
+      "wangtiles": [
+        {
+          "tileid": 312,
+          "wangid": [0, 0, 1, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 313,
+          "wangid": [0, 0, 1, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 314,
+          "wangid": [0, 0, 0, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 376,
+          "wangid": [1, 0, 1, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 377,
+          "wangid": [1, 0, 1, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 378,
+          "wangid": [1, 0, 0, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 379,
+          "wangid": [0, 0, 0, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 440,
+          "wangid": [1, 0, 1, 0, 0, 0, 0, 0]
+        },
+        {
+          "tileid": 441,
+          "wangid": [1, 0, 1, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 442,
+          "wangid": [1, 0, 0, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 443,
+          "wangid": [1, 0, 0, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 504,
+          "wangid": [0, 0, 1, 0, 0, 0, 0, 0]
+        },
+        {
+          "tileid": 505,
+          "wangid": [0, 0, 1, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 506,
+          "wangid": [0, 0, 0, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 507,
+          "wangid": [1, 0, 0, 0, 0, 0, 0, 0]
+        }
+      ]
+    },
+    {
+      "name": "床・赤ライン",
+      "type": "edge",
+      "tile": 369,
+      "colors": [
+        {
+          "color": "#e95852",
+          "name": "赤ライン",
+          "tile": 369,
+          "probability": 1
+        }
+      ],
+      "wangtiles": [
+        {
+          "tileid": 304,
+          "wangid": [0, 0, 1, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 305,
+          "wangid": [0, 0, 1, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 306,
+          "wangid": [0, 0, 0, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 368,
+          "wangid": [1, 0, 1, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 369,
+          "wangid": [1, 0, 1, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 370,
+          "wangid": [1, 0, 0, 0, 1, 0, 1, 0]
+        },
+        {
+          "tileid": 371,
+          "wangid": [0, 0, 0, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 432,
+          "wangid": [1, 0, 1, 0, 0, 0, 0, 0]
+        },
+        {
+          "tileid": 433,
+          "wangid": [1, 0, 1, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 434,
+          "wangid": [1, 0, 0, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 435,
+          "wangid": [1, 0, 0, 0, 1, 0, 0, 0]
+        },
+        {
+          "tileid": 496,
+          "wangid": [0, 0, 1, 0, 0, 0, 0, 0]
+        },
+        {
+          "tileid": 497,
+          "wangid": [0, 0, 1, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 498,
+          "wangid": [0, 0, 0, 0, 0, 0, 1, 0]
+        },
+        {
+          "tileid": 499,
+          "wangid": [1, 0, 0, 0, 0, 0, 0, 0]
         }
       ]
     }

@@ -1,6 +1,6 @@
 import * as PIXI from "pixi.js"
 import { Actor } from "../../actor/Actor"
-import { Dir8Appearance } from "../../appearance/Dir8Appearance"
+import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
 import { RodAppearance } from "../../appearance/WeaponAppearance"
 import { BatRoutine } from "../../routine/actor/BatRoutine"
 import { SlimeRoutine } from "../../routine/actor/SlimeRoutine"
@@ -11,6 +11,9 @@ import { step } from "../../Util"
 import type { Stage } from "../Stage"
 
 const ACTOR_DIR = '/arpg-sample/images/game/04/actor/'
+const MAP_DIR = '/arpg-sample/images/game/04/map/'
+const MAP_CHIP_URL = MAP_DIR + 'mapchip.png'
+export const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 const ENEMY_HP = 5
 const enemies = {
   witch: { animation: 'walk', routine: WitchRoutine },
@@ -31,13 +34,28 @@ export const CHARACTER_HIT_CIRCLES = [{ x: 0, y: 0, radius: 12 }]
 
 // ステージごとのマップ・キャラ配置・ルールを決める。ルール（敵全滅、ゴール到達など）ごとに派生クラスを作る
 export abstract class StageMasterBase {
-  abstract readonly mapUrl: string
+  protected abstract readonly mapName: string
   private updater: Generator | null = null
 
   constructor (public stageId: string) {
   }
+  get mapUrl (): string {
+    return MAP_DIR + this.mapName + '.json'
+  }
   // ステージ開始前に PIXI.Assets.load() で読み込むもの
-  abstract resourceUrls (): (string | PIXI.UnresolvedAsset)[]
+  resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
+    return [
+      ...this.enemyResources(),
+      spritesheet(ACTOR_DIR + 'alre.json'),
+      spritesheet(ACTOR_DIR + 'zundamon.json'),
+      spritesheet(ACTOR_DIR + 'metan.json'),
+      spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
+      spritesheet(SPIKES_URL),
+      MAP_CHIP_URL,
+      MAP_DIR + 'mapchip.json',
+      SHADOW_TEXTURE_URL
+    ]
+  }
   // プレイヤーの装備にかかわらず、ウィッチの杖・火球・火柱も読み込む
   protected enemyResources (): PIXI.UnresolvedAsset[] {
     return [...Object.keys(enemies).map(name => ACTOR_DIR + name + '.json'), RodAppearance.URL, FIREBALL.url, FIREWALL.url].map(spritesheet)
@@ -51,7 +69,7 @@ export abstract class StageMasterBase {
     enemy.position.set(x, y)
     stage.addActor(enemy, 'enemy')
   }
-  // 読み込み後に呼ばれ、マップを敷いて開始時のキャラを配置する
+  // タイルマップを読み込んだ後に、ステージごとのキャラや仕掛けを配置する
   protected abstract setupField (stage: Stage): void
   // 増援など、時間経過で動く仕掛けがあるステージだけ実装する
   protected generateUpdate? (stage: Stage): Generator<void, void, unknown>
@@ -59,6 +77,7 @@ export abstract class StageMasterBase {
   abstract isClear (stage: Stage): boolean
 
   start (stage: Stage): void {
+    stage.field.loadTiledMap(this.mapUrl, MAP_CHIP_URL)
     this.setupField(stage)
     this.updater = this.generateUpdate?.(stage) ?? null
   }

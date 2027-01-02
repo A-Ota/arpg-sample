@@ -1,17 +1,11 @@
-import * as PIXI from "pixi.js"
-import { CHARACTER_HIT_CIRCLES, spritesheet, StageMasterBase } from "./StageMasterBase"
+import { CHARACTER_HIT_CIRCLES, SPIKES_URL, StageMasterBase } from "./StageMasterBase"
 import { STAGES } from "../../scene/Scene"
 import type { Stage } from "../Stage"
 import { Actor, Z_FLOOR } from "../../actor/Actor"
-import { Dir8Appearance, SHADOW_TEXTURE_URL } from "../../appearance/Dir8Appearance"
+import { Dir8Appearance } from "../../appearance/Dir8Appearance"
 import { PlayerRoutine } from "../../routine/actor/PlayerRoutine"
 import { FrameSelectAppearance } from "../../appearance/FrameSelectAppearance"
 import { SpikesRoutine } from "../../routine/attack/SpikesRoutine"
-
-// Tiled で作ったマップ（JSON）と、そのマップチップ画像
-const MAP_DIR = '/arpg-sample/images/game/04/map/'
-const MAP_CHIP_URL = MAP_DIR + 'mapchip.png'
-const SPIKES_URL = '/arpg-sample/images/game/04/gimik/spikes.json'
 
 // プレイヤーの最大 HP
 const PLAYER_HP = 10
@@ -19,23 +13,9 @@ const PLAYER_HP = 10
 // 敵を全滅させるステージ
 export class StageMasterEliminate extends StageMasterBase {
   // 旧ステージの URL から開いた場合は森から開始する
-  private readonly mapName = (STAGES.find(stage => stage.id === Number(this.stageId)) ?? STAGES[0]).map
-  readonly mapUrl = MAP_DIR + this.mapName + '.json'
-  resourceUrls (): (string | PIXI.UnresolvedAsset)[] {
-    return [
-      ...this.enemyResources(),
-      spritesheet('/arpg-sample/images/game/04/actor/alre.json'),
-      spritesheet('/arpg-sample/images/game/04/actor/zundamon.json'),
-      spritesheet('/arpg-sample/images/game/04/actor/metan.json'),
-      spritesheet('/arpg-sample/images/game/04/effect/hit_mark.json'),
-      spritesheet(SPIKES_URL),
-      MAP_CHIP_URL,
-      MAP_DIR + 'mapchip.json',
-      SHADOW_TEXTURE_URL
-    ]
-  }
+  protected readonly mapName = (STAGES.find(stage => stage.id === Number(this.stageId)) ?? STAGES[0]).map
+
   setupField (stage: Stage): void {
-    stage.field.loadTiledMap(this.mapUrl, MAP_CHIP_URL)
     // 床のトゲ。マップのタイル（16px）2×2 に合わせて置き、右へいくほど 20 フレームずつ遅れて出る
     const sewers = this.mapName === 'sewers'
     const spikeY = sewers ? 112 : 144
